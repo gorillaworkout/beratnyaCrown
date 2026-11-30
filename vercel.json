@@ -1,4 +1,10 @@
 {
   "installCommand": "npm install",
-  "buildCommand": "next build"
+  "buildCommand": "next build",
+  "crons": [
+    {
+      "path": "/api/cron/strava-reminder",
+      "schedule": "0 2 * * 1,2"
+    }
+  ]
 }
