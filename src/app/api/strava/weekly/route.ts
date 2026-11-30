@@ -10,7 +10,7 @@ const iso = (v: unknown) => (v && typeof (v as { toDate?: unknown }).toDate === 
 /**
  * Members/admins (crown-athletes profile, like hasProfile() in firestore.rules).
  * GET            -> list of archived weeks + reminder status for last week
- * GET ?week=KEY  -> one week (entries); rawText only for admins
+ * GET ?week=KEY  -> one week (entries); rawText only for editors
  */
 export async function GET(request: Request) {
   const member = await requireMember(request);
@@ -26,7 +26,7 @@ export async function GET(request: Request) {
       exists: true,
       weekKey: d.weekKey, weekStart: d.weekStart, weekEnd: d.weekEnd, entries: d.entries ?? [], totals: d.totals,
       revision: d.revision, pastedBy: d.pastedBy?.name ?? null, pastedAt: iso(d.pastedAt), source: d.source,
-      ...(member.isAdmin ? { rawText: d.rawText } : {}),
+      ...(member.isEditor ? { rawText: d.rawText } : {}),
     });
   }
 
@@ -38,5 +38,5 @@ export async function GET(request: Request) {
     })
     .sort((a, b) => b.weekKey.localeCompare(a.weekKey));
   const status = reminderStatus(new Date(), new Set(weeks.map((w) => w.weekKey)));
-  return Response.json({ weeks, lastWeek: lastWeekKey(), status, isAdmin: member.isAdmin });
+  return Response.json({ weeks, lastWeek: lastWeekKey(), status, isEditor: member.isEditor });
 }

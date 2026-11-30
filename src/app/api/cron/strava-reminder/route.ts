@@ -9,7 +9,7 @@ export const runtime = "nodejs";
 /**
  * Check only (no Strava calls, no writes). Same auth as kas-sync: Authorization: Bearer $CRON_SECRET.
  * Run Mon/Tue WIB: if last week's snapshot is missing, log a warning (the app has no notification
- * channel yet; the /dashboard/lari page shows the same status to admins).
+ * channel yet; the /dashboard/lari page shows the same status to editors).
  */
 export async function GET(request: Request) {
   const secret = process.env.CRON_SECRET;
@@ -23,7 +23,7 @@ export async function GET(request: Request) {
   try {
     const status = reminderStatus(new Date(), await existingWeekKeys(await getDb()));
     if (status.remind) {
-      console.warn(`Strava reminder: leaderboard ${status.week} belum disimpan. Admin: tempel tab "Last Week" di /dashboard/lari sebelum reset Minggu 23:59 WIB.`);
+      console.warn(`Strava reminder: leaderboard ${status.week} belum disimpan. Editor: tempel tab "Last Week" di /dashboard/lari sebelum reset Minggu 23:59 WIB.`);
     }
     return NextResponse.json({ ok: true, ...status });
   } catch {

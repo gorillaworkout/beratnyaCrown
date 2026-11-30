@@ -9,7 +9,7 @@ import { shiftWeekKey, weekRange } from "@/lib/strava-week";
 type Entry = { rank: number; name: string; distanceM: number; runs: number; longestM: number; avgPaceSPerKm: number | null; elevationM: number; crownAthleteId: string | null; crownName: string | null };
 type Totals = { distanceM: number; runs: number; runners: number };
 type WeekSummary = { weekKey: string; weekStart: string; weekEnd: string; totals?: Totals; revision?: number; pastedAt: string | null; pastedBy: string | null };
-type ListResp = { weeks: WeekSummary[]; lastWeek: string; status: { week: string; missing: boolean; remind: boolean; daysLeft: number }; isAdmin: boolean };
+type ListResp = { weeks: WeekSummary[]; lastWeek: string; status: { week: string; missing: boolean; remind: boolean; daysLeft: number }; isEditor: boolean };
 type WeekResp = { exists: boolean; weekKey: string; weekStart?: string; weekEnd?: string; entries?: Entry[]; totals?: Totals; revision?: number; pastedBy?: string | null; pastedAt?: string | null };
 type Preview = { weekKey: string; start: string; end: string; entries: Entry[]; totals: Totals; skipped: string[]; exists: boolean; existingRevision: number; athletes: { id: string; name: string }[] };
 
@@ -110,7 +110,7 @@ export default function CatatanLariPage() {
     runPreview(ov);
   };
 
-  const isAdmin = list?.isAdmin ?? false;
+  const isEditor = list?.isEditor ?? false;
 
   return (
     <div className="space-y-6 p-4 md:p-8">
@@ -124,16 +124,16 @@ export default function CatatanLariPage() {
 
       {msg && <div className="rounded-lg border border-white/10 bg-white/5 px-4 py-2 text-sm">{msg}</div>}
 
-      {isAdmin && list?.status.missing && (
+      {isEditor && list?.status.missing && (
         <div className="flex items-start gap-2 rounded-lg border border-amber-500/40 bg-amber-500/10 px-4 py-3 text-sm text-amber-200">
           <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
           <span>Leaderboard <b>{weekLabel(list.status.week)}</b> belum disimpan. Tab &quot;Last Week&quot; di Strava hanya ada sampai reset Minggu 23:59 WIB (sisa {list.status.daysLeft} hari).</span>
         </div>
       )}
 
-      {isAdmin && (
+      {isEditor && (
         <section className="space-y-3 rounded-xl border border-white/10 bg-black/40 p-4">
-          <h2 className="font-semibold">Tempel leaderboard (admin)</h2>
+          <h2 className="font-semibold">Tempel leaderboard (editor)</h2>
           <p className="text-xs text-slate-400">Strava → club Crown → Leaderboard → tab &quot;Last Week&quot; → blok tabel dari peringkat 1 sampai terakhir → salin → tempel di sini → Cek dulu → Simpan.</p>
           <div className="flex flex-wrap items-center gap-2 text-sm">
             <span>Minggu:</span>

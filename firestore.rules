@@ -164,6 +164,25 @@ service cloud.firestore {
       allow read, write: if isAdmin();
     }
 
+    // ── Catatan Lari (leaderboard mingguan club Strava) ─────────────────────
+    // Aplikasi menulis lewat /api/strava/* (Admin SDK, melewati rules) dan
+    // server membatasi editor via env STRAVA_EDITOR_EMAILS. Rules ini lapisan
+    // tambahan: anggota hanya baca; tulis hanya editor yang uid-nya ada di
+    // crown-strava-editors (dikelola dari console/Admin SDK, tertutup untuk klien).
+    function isStravaEditor() {
+      return signedIn()
+        && exists(/databases/$(database)/documents/crown-strava-editors/$(request.auth.uid));
+    }
+    match /crown-strava-editors/{doc} { allow read, write: if false; }
+    match /crown-strava-weekly/{week} {
+      allow read: if hasProfile() || isAdmin();
+      allow write: if isStravaEditor();
+      match /revisions/{rev} {
+        allow read: if hasProfile() || isAdmin();
+        allow write: if isStravaEditor();
+      }
+    }
+
     // Penghitung nomor pendaftaran — hanya server.
     match /crown-counters/{doc}    { allow read, write: if false; }
     match /crown-ratelimits/{doc}  { allow read, write: if false; }

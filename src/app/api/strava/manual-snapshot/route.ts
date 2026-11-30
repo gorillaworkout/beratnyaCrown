@@ -1,6 +1,6 @@
 import { buildEntries, parseLeaderboardText, totals } from "@/lib/strava-manual";
 import { isValidWeekKey, lastWeekKey, weekRange } from "@/lib/strava-week";
-import { authErrorResponse, requireAdmin } from "@/lib/server-auth";
+import { requireStravaEditor } from "@/lib/strava-auth";
 import { getDb, loadAthleteRefs, saveWeek, WEEKLY } from "@/lib/strava-store";
 
 export const dynamic = "force-dynamic";
@@ -9,19 +9,14 @@ export const runtime = "nodejs";
 const MAX_TEXT = 100_000;
 
 /**
- * Admin only. POST { text, weekKey?, overrides?: { [name]: athleteId | null }, save?: boolean }
+ * Editors only (STRAVA_EDITOR_EMAILS). POST { text, weekKey?, overrides?: { [name]: athleteId | null }, save?: boolean }
  * - without save: preview (parsed rows + name matching + whether the week already exists)
  * - save: true: store crown-strava-weekly/{weekKey} (default: last week, i.e. Strava's "Last Week" tab)
  */
 export async function POST(request: Request) {
-  let admin;
-  try {
-    admin = await requireAdmin(request);
-  } catch (error) {
-    const res = authErrorResponse(error, { forbidden: "Hanya admin yang boleh menyimpan leaderboard." });
-    if (res) return res;
-    throw error;
-  }
+  // Enforced here (server-side), not only by hiding the form: STRAVA_EDITOR_EMAILS allowlist, fail closed.
+  const admin = await requireStravaEditor(request);
+  if (admin instanceof Response) return admin;
   const body = await request.json().catch(() => null);
   const text = typeof body?.text === "string" ? body.text : "";
   if (!text.trim()) return Response.json({ error: "Tempel teks leaderboard Strava dulu." }, { status: 400 });
