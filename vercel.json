@@ -1,4 +1,10 @@
 {
   "installCommand": "npm install",
-  "buildCommand": "next build"
+  "buildCommand": "next build",
+  "crons": [
+    {
+      "path": "/api/cron/strava-sync",
+      "schedule": "55 16 * * *"
+    }
+  ]
 }

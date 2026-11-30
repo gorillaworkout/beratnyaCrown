@@ -165,6 +165,12 @@ service cloud.firestore {
     }
 
     // Penghitung nomor pendaftaran — hanya server.
+    // Strava weekly archive: server-only (firebase-admin via /api/strava/*). Tokens live in connections.
+    match /crown-strava-connections/{doc}      { allow read, write: if false; }
+    match /crown-runs/{doc}                    { allow read, write: if false; }
+    match /crown-strava-weekly/{doc}           { allow read, write: if false; }
+    match /crown-strava-manual-snapshots/{doc=**} { allow read, write: if false; }
+    match /crown-strava-events/{doc}           { allow read, write: if false; }
     match /crown-counters/{doc}    { allow read, write: if false; }
     match /crown-ratelimits/{doc}  { allow read, write: if false; }
   }
