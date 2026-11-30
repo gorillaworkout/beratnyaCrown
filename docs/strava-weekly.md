@@ -1,104 +1,82 @@
-# Strava club weekly leaderboard archive (Catatan Lari)
+# Catatan Lari: Strava club weekly leaderboard archive (manual)
 
-Club: https://www.strava.com/clubs/2427630 (Crown, ~30 runners). Strava resets the club leaderboard
-every week (Mon 00:00 – Sun 23:59, club timezone = WIB / Asia/Jakarta). This feature keeps every week.
+Club: https://www.strava.com/clubs/2427630. Strava resets the club leaderboard every week at
+**Sunday 23:59 WIB**. This feature keeps every week permanently by having an admin paste the leaderboard text.
+No Strava API is used (the API needs a paid Strava subscription) and strava.com is never scraped.
 
-## Why this design (verified against Strava docs, Nov 2026)
+## Week key
 
-- Strava has **never** had a club-leaderboard API endpoint.
-- **Club Activities / Club Members / Club Admins endpoints were removed on 2026-09-01**
-  (https://developers.strava.com/docs/changelog/). Polling `/clubs/{id}/activities` is no longer possible.
-- New apps start in "Single Player Mode" (athlete capacity 1). From the API Settings dashboard the owner can
-  self-upgrade to **10 athletes**; more than 10 needs app review
-  (https://developers.strava.com/docs/getting-started/, https://developers.strava.com/docs/rate-limits/).
-  Upgraded limits: read 200 req/15 min & 2,000/day; overall 400/15 min & 4,000/day.
-- Webhooks push activity create/update/delete + athlete deauthorization; the callback must answer 200
-  within 2 s (https://developers.strava.com/docs/webhooks/). One subscription per app.
-- The API base URL moves to https://api-v3.strava.com from 2027-01-04 → set `STRAVA_API_BASE` then.
+`weekKey` = ISO week in WIB (Asia/Jakarta): Monday 00:00 – Sunday 23:59, e.g. `2026-W49` = 30 Nov – 6 Dec 2026.
+Sun 23:59:59 WIB belongs to the old week; Mon 00:00 WIB starts the new one (tested in `src/lib/strava-week.test.ts`).
 
-So it is a **hybrid**:
+## Weekly routine (admin)
 
-1. **Connected runners (max 10)** – OAuth (`read,activity:read`) + webhook + daily resync via
-   `GET /athlete/activities`. Exact per-activity data, our own weekly totals. Shown only if the runner
-   ticked the consent box (Strava API Agreement); they can hide it or disconnect any time.
-2. **Everyone else** – an admin pastes the Strava club leaderboard "Last Week" tab text on
-   `/dashboard/lari`. The parser reads rank, name, distance, runs, longest, avg pace, elevation
-   (tab-separated, one-cell-per-line, or space-separated; km/mi, m/ft, `42,5` or `42.5`).
-   Names like "Bayu D." are matched to `crown-athletes` (unique match only, never guessed);
-   unmatched names are kept as-is. An athlete doc may get an optional `stravaName` field to force a match.
-3. The weekly view merges both per runner: consented API data wins, the manual row fills the rest;
-   each row has a source label (Strava / Manual).
+1. **Every Monday** (or before Sunday 23:59 WIB at the latest) open Strava → club → Leaderboard → tab **"Last Week"**.
+   That tab only shows the previous week, so it is available for **about one week after the reset**. After the
+   next Sunday 23:59 WIB reset it is gone for good and cannot be recovered.
+2. Select the table from rank 1 to the last row, copy, and open **/dashboard/lari** ("Catatan Lari" in the sidebar).
+3. Paste. The week defaults to last week; use the arrows to pick another week.
+4. **Cek dulu** (preview): check the rows, totals, skipped text, and the "Atlet Crown" column. Change a mapping in the
+   dropdown if needed (pick "tidak dicocokkan" to keep the name only).
+5. **Simpan**. If the week already exists you are asked to confirm; the previous version is kept as history.
 
-**Limitation:** OAuth data only exists for runners who connected. Strava's web leaderboard for weeks
-that nobody pasted cannot be recovered later. Paste "Last Week" every Monday (before the next reset).
-Scraping strava.com is against the ToS and is not done.
+The event starts Tue 2026-12-01, so the first snapshot is **2026-W49, pasted on Mon 2026-12-07**.
 
-## Firestore collections (project gorillatix)
+Parser tolerates: tab-separated rows, one cell per line (typical browser copy), space-separated lines, units or
+pace on their own line (`42,5` + `km`, `5:32` + `/km`), `42.5` / `42,5`, `1,234 m` / `1.234 m`, km/mi, m/ft,
+`--` for empty pace/elevation, English or Indonesian headers, avatar-initial cells, non-breaking spaces.
+It never invents rows: anything it cannot read is listed as skipped.
 
-| Collection | Doc id | Contents | Client access |
-|---|---|---|---|
-| `crown-strava-connections` | Strava athlete id | crownAthleteId, displayName ("First L."), scope, OAuth tokens, shareConsent, revoked | none (server only) |
-| `crown-runs` | Strava activity id | stravaAthleteId, crownAthleteId, sportType, startDate, weekStart, distanceM, movingTimeS, elapsedTimeS, elevationM, isRun, deleted | none (served via API) |
-| `crown-strava-manual-snapshots` | `{clubId}_{weekStart}` | parsed rows (+crownAthleteId), rawText, revision, updatedBy; older pastes in `revisions/` | none |
-| `crown-strava-weekly` | `{clubId}_{weekStart}` | merged `entries[]` (rank, name, source, distance, runs, longest, pace, elevation), finalizedAt | none |
-| `crown-strava-events` | `{type}_{id}_{aspect}_{time}` | webhook queue (pending/done) | none |
+Name mapping (optional): Strava shows "First L.". It is matched to `crown-athletes.name` only when exactly one
+athlete fits (or an athlete has an optional `stravaName` field). Unmatched names are saved as typed.
 
-All reads go through `/api/strava/*` with the Firebase ID token (members only), so **no Firestore rules
-deploy is needed**; `firestore.rules` gets explicit deny lines for documentation only.
-`weekStart` = Monday (YYYY-MM-DD) in WIB. Runs = sport types Run, TrailRun, VirtualRun.
+## Data (Firestore project gorillatix)
 
-## Routes
+`crown-strava-weekly/{weekKey}`:
+`weekKey, weekStart, weekEnd, timezone: "Asia/Jakarta", clubId: "2427630", source: "manual",
+entries[] {rank, name, distanceM, runs, longestM, avgPaceSPerKm, elevationM, crownAthleteId, crownName},
+totals {distanceM, runs, runners}, rawText, revision, pastedBy {uid, name}, pastedAt`.
 
-- `POST /api/strava/connect` (member, `{consent}`) → Strava authorize URL (signed state, 10 min).
-- `GET  /api/strava/callback` → token exchange, store connection, backfill this + last week.
-  Redirect URI = `STRAVA_REDIRECT_BASE` or the request origin + `/api/strava/callback`.
-- `GET/POST /api/strava/webhook` → subscription validation / events (queued, processed within 1.2 s budget).
-- `GET  /api/strava/weekly?week=YYYY-MM-DD` (member) → merged leaderboard.
-- `GET/PATCH /api/strava/me` (member) → my connection; toggle consent; disconnect (revokes via `/oauth/revoke`).
-- `POST /api/strava/manual-snapshot` (admin) → preview, or `save: true` to store.
-- `GET  /api/cron/strava-sync` (`Authorization: Bearer $CRON_SECRET`, same as kas-sync) → retry queued
-  webhook events, refresh tokens, resync this + last week per connected runner, rewrite both weekly
-  archives (last week finalized; current week finalized when it runs on Sunday WIB). Idempotent.
+Re-paste: the old document is copied to `crown-strava-weekly/{weekKey}/revisions/{revision}` (with `archivedAt`)
+in the same transaction, so raw text history is never lost.
 
-## Env vars (Vercel → Project → Settings → Environment Variables)
+Access goes through API routes with the Firebase ID token, so **no Firestore rules deploy is required**
+(collections without a rule are denied to clients by default):
+- `POST /api/strava/manual-snapshot` — admins only (`requireAdmin`, same as savings): preview / `save: true`.
+- `GET /api/strava/weekly` — members with a crown-athletes profile or the owner (like `hasProfile()`): list of
+  weeks + missing-week status; `?week=2026-W49` returns one week (`rawText` only for admins).
 
-| Name | Required | Notes |
-|---|---|---|
-| `STRAVA_CLIENT_ID` | yes | Strava API app |
-| `STRAVA_CLIENT_SECRET` | yes | Strava API app (also signs the OAuth state) |
-| `STRAVA_WEBHOOK_VERIFY_TOKEN` | yes for webhook | any random string; same value when creating the subscription |
-| `STRAVA_CLUB_ID` | no | default 2427630 |
-| `STRAVA_CLUB_TIMEZONE` | no | default Asia/Jakarta |
-| `STRAVA_REDIRECT_BASE` | no | e.g. https://app.crownallstar.com (else request origin) |
-| `STRAVA_API_BASE` | no | default https://www.strava.com/api/v3 |
-| `CRON_SECRET` | yes | already used by kas-sync |
-
-Without `STRAVA_CLIENT_ID/SECRET` everything still works with manual snapshots; Strava routes reply "not configured".
-
-## Scheduling the sync
-
-`vercel.json` has `55 16 * * *` (23:55 WIB daily). On the Vercel Hobby plan crons run at most once a day
-and may fire anywhere inside that hour (23:00–23:59 WIB), still before the reset. Note: commit 783c83e
-removed the kas-sync Vercel cron without a stated reason, so do not rely on Vercel alone. Backup from the
-Oracle VPS (not installed yet):
-
-```bash
-# once, on the VPS (ubuntu, TZ=UTC): header file with the secret, readable only by ubuntu
-mkdir -p ~/.secrets ~/logs && umask 077 && read -rsp 'CRON_SECRET: ' S && printf 'Authorization: Bearer %s\n' "$S" > ~/.secrets/crown-cron-auth.header && unset S && chmod 600 ~/.secrets/crown-cron-auth.header
-# crontab -e   (UTC times: every 3 h + 16:50 UTC = 23:50 WIB Sunday-safe final run)
-0 */3 * * * curl -fsS -m 290 -H @/home/ubuntu/.secrets/crown-cron-auth.header https://app.crownallstar.com/api/cron/strava-sync >> /home/ubuntu/logs/strava-sync.log 2>&1
-50 16 * * * curl -fsS -m 290 -H @/home/ubuntu/.secrets/crown-cron-auth.header https://app.crownallstar.com/api/cron/strava-sync >> /home/ubuntu/logs/strava-sync.log 2>&1
+Optional rules diff (documentation only; deploy from the Mac after backing up the live rules):
+```diff
++    // Catatan Lari: server-only (firebase-admin via /api/strava/*)
++    match /crown-strava-weekly/{doc=**} { allow read, write: if false; }
+     match /crown-counters/{doc}    { allow read, write: if false; }
 ```
 
-Request budget: ~10 athletes × ≤3 calls per run → 9 runs/day ≈ 270 calls, far below 2,000/day.
+## Reminder cron (check only)
 
-## One-time setup after deploy
+`GET /api/cron/strava-reminder` with `Authorization: Bearer $CRON_SECRET` (same auth as kas-sync). It returns
+`{week, missing, remind, daysLeft}` and logs a warning when last week's snapshot is missing on Mon/Tue WIB.
+The app has no notification channel (no email/WA/Lark/push code), so the alert is a log line plus the amber
+banner admins see on /dashboard/lari. It writes nothing and calls no external service.
 
-1. Create the app at https://www.strava.com/settings/api: Authorization Callback Domain = `app.crownallstar.com`.
-   Upgrade athlete capacity to 10 in the API Settings dashboard.
-2. Set the env vars above in Vercel (Production), redeploy.
-3. Register the webhook:
-   `node --env-file=<file with STRAVA_* vars> scripts/strava-webhook-subscribe.mjs create https://app.crownallstar.com`
-   (`view` / `delete <id>` to manage). Check: `curl 'https://app.crownallstar.com/api/strava/webhook?hub.mode=subscribe&hub.verify_token=<token>&hub.challenge=x'` → `{"hub.challenge":"x"}`.
-4. Open `/dashboard/lari`, tick consent, "Hubungkan Strava". Invite up to 9 more runners.
-5. Every Monday an admin pastes the "Last Week" tab for everyone else.
+Not installed. Commit 783c83e ("hapus cron kas-sync dari vercel.json") removed the kas-sync Vercel cron
+(daily `30 1 * * *`) without a stated reason, so choose one:
+
+Vercel (`vercel.json`; 02:00 UTC = 09:00 WIB, Monday and Tuesday; fine on Hobby):
+```json
+"crons": [{ "path": "/api/cron/strava-reminder", "schedule": "0 2 * * 1,2" }]
+```
+
+Oracle VPS crontab (VPS clock is UTC). Create the header file once without echoing the secret:
+```bash
+mkdir -p ~/.secrets ~/logs && umask 077 && read -rsp 'CRON_SECRET: ' S && printf 'Authorization: Bearer %s\n' "$S" > ~/.secrets/crown-cron-auth.header && unset S && chmod 600 ~/.secrets/crown-cron-auth.header
+```
+```
+0 2 * * 1,2 curl -fsS -m 60 -H @/home/ubuntu/.secrets/crown-cron-auth.header https://app.crownallstar.com/api/cron/strava-reminder >> /home/ubuntu/logs/strava-reminder.log 2>&1
+```
+
+## Deploy
+
+1. Merge the PR → Vercel deploys. Env: only `CRON_SECRET` (already used by kas-sync) for the cron; nothing else.
+2. Optional: rules diff above; optional: one of the cron options.

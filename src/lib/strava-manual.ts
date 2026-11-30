@@ -1,6 +1,5 @@
-// Parser for text copied from the Strava club leaderboard ("This Week" / "Last Week" tab),
-// name matching to crown-athletes, and merging with connected-athlete (API) data.
-import { aggregateRuns, type WeeklyStats } from "./strava.ts";
+// Parser for text copied from the Strava club leaderboard ("Last Week" tab) and optional
+// name matching to crown-athletes. Pure (no Firebase) so node:test can run it.
 
 export type ManualRow = {
   rank: number;
@@ -16,8 +15,9 @@ const KM_PER_MI = 1.609344;
 const M_PER_FT = 0.3048;
 
 /** Parses "42.5", "42,5", "1,234.5", "1.234,5" as numbers. */
-export function parseLocaleNumber(raw: string): number | null {
+export function parseLocaleNumber(raw: string, integer = false): number | null {
   let s = raw.trim().replace(/\s/g, "");
+  if (integer && /^\d{1,3}([.,]\d{3})+$/.test(s)) return Number(s.replace(/[.,]/g, ""));
   if (!s) return null;
   const hasDot = s.includes(".");
   const hasComma = s.includes(",");
@@ -41,7 +41,8 @@ const DIST_RE = new RegExp(String.raw`^(${NUM})\s*(km|mi)$`, "i");
 const PACE_RE = /^(\d{1,2}):(\d{2})(?::(\d{2}))?\s*(?:\/\s*(km|mi))?$/i;
 const ELEV_RE = new RegExp(String.raw`^(${NUM})\s*(m|ft)?$`, "i");
 const EMPTY_RE = /^(?:[-–—]+|n\/a)$/i;
-const HEADER_RE = /^(rank|athlete|atlet|distance|jarak|runs?|lari|longest|terpanjang|avg\.?\s*pace|rata-rata\s*pace|pace|elev\.?\s*gain|elevation|elevasi|this week|last week|minggu ini|minggu lalu|leaderboard|papan peringkat)$/i;
+const HEADER_RE = /^(rank|peringkat|athlete|atlet|distance|jarak|runs?|lari|longest|terpanjang|terjauh|avg\.?\s*pace|rata-rata\s*(pace|kecepatan|laju)|pace|laju|elev\.?\s*gain|elevation|elevasi|peningkatan\s*elev\.?|this week|last week|minggu ini|minggu lalu|leaderboard|papan peringkat|show all|tampilkan semua)$/i;
+const UNIT_CELL_RE = /^(km|mi|m|ft|\/\s*km|\/\s*mi)$/i;
 
 function parseDistance(cell: string): number | null {
   const m = cell.match(DIST_RE);
@@ -63,18 +64,25 @@ function parseElevation(cell: string): number | null {
   if (EMPTY_RE.test(cell)) return 0;
   const m = cell.match(ELEV_RE);
   if (!m) return null;
-  const n = parseLocaleNumber(m[1]);
+  const n = parseLocaleNumber(m[1], true);
   if (n === null) return null;
   return Math.round(m[2]?.toLowerCase() === "ft" ? n * M_PER_FT : n);
 }
 
 /** Splits pasted text into cells: tabs/newlines always separate; runs of 2+ spaces too. */
 function cellsOf(text: string): string[] {
-  return text
+  const raw = text
     .replace(/\r/g, "")
     .split(/\t|\n| {2,}/)
     .map((c) => c.replace(/\u00a0/g, " ").trim())
     .filter((c) => c && !HEADER_RE.test(c));
+  // "42.5" + "km" or "5:32" + "/km" copied as separate cells -> join the unit onto the number
+  const out: string[] = [];
+  for (const c of raw) {
+    if (UNIT_CELL_RE.test(c) && out.length && /\d$/.test(out[out.length - 1])) out[out.length - 1] += ` ${c}`;
+    else out.push(c);
+  }
+  return out;
 }
 
 /** Single-line rows separated by single spaces, e.g. "1 Bayu D. 42.5 km 5 12.3 km 5:32 /km 120 m". */
@@ -97,6 +105,7 @@ function rowFromParts(rank: number, name: string, dist: string, runs: string, lo
 export type ParseResult = { rows: ManualRow[]; skipped: string[] };
 
 export function parseLeaderboardText(text: string): ParseResult {
+  text = text.replace(/\u00a0/g, " ");
   const lines = text.replace(/\r/g, "").split("\n").map((l) => l.trim()).filter(Boolean);
   // 1) one row per line (tab separated or space separated)
   const lineRows: ManualRow[] = [];
@@ -191,59 +200,29 @@ export function matchAthlete(displayName: string, athletes: AthleteRef[]): strin
   return candidates.length === 1 ? candidates[0].id : null;
 }
 
-/* ------------------------------ merging ----------------------------- */
+/* ------------------------------ entries ----------------------------- */
 
-export type ConnectedAthlete = {
-  stravaAthleteId: string;
-  crownAthleteId: string | null;
-  displayName: string;
-  shareConsent: boolean;
-  runs: { distanceM: number; movingTimeS: number; elevationM: number; isRun: boolean }[];
-};
-
-export type WeeklyEntry = WeeklyStats & {
-  key: string;
-  name: string;
-  crownAthleteId: string | null;
-  source: "strava_api" | "manual";
-  rank: number;
-};
+export type WeeklyEntry = ManualRow & { crownAthleteId: string | null; crownName: string | null };
 
 /**
- * Merge per runner: connected + consented athletes use API data; everyone else uses the
- * manual leaderboard snapshot. A manual row is dropped when it belongs to a runner whose
- * API data is shown (same crownAthleteId, or same Strava short name).
+ * Attach optional crown-athletes mapping. overrides: { [stravaName]: athleteId | null }
+ * (null = force "not matched"; unknown ids are ignored). Unmatched names stay as typed.
  */
-export function mergeWeekly(connected: ConnectedAthlete[], manual: (ManualRow & { crownAthleteId?: string | null })[]): WeeklyEntry[] {
-  const entries: WeeklyEntry[] = [];
-  const coveredCrown = new Set<string>();
-  const coveredNames = new Set<string>();
-  for (const c of connected) {
-    if (!c.shareConsent) continue;
-    const stats = aggregateRuns(c.runs);
-    entries.push({ ...stats, key: c.crownAthleteId ?? `strava:${c.stravaAthleteId}`, name: c.displayName, crownAthleteId: c.crownAthleteId, source: "strava_api", rank: 0 });
-    if (c.crownAthleteId) coveredCrown.add(c.crownAthleteId);
-    coveredNames.add(normalizeName(c.displayName));
+export function buildEntries(rows: ManualRow[], athletes: AthleteRef[], overrides: Record<string, unknown> = {}): WeeklyEntry[] {
+  const byId = new Map(athletes.map((a) => [a.id, a.name]));
+  return rows.map((r) => {
+    const o = overrides[r.name];
+    const crownAthleteId = o === null ? null : typeof o === "string" && byId.has(o) ? o : matchAthlete(r.name, athletes);
+    return { ...r, crownAthleteId, crownName: crownAthleteId ? byId.get(crownAthleteId) ?? null : null };
+  });
+}
+
+export function totals(entries: Pick<ManualRow, "distanceM" | "runs">[]): { distanceM: number; runs: number; runners: number } {
+  let distanceM = 0;
+  let runs = 0;
+  for (const e of entries) {
+    distanceM += e.distanceM;
+    runs += e.runs;
   }
-  for (const m of manual) {
-    const crownId = m.crownAthleteId ?? null;
-    if (crownId && coveredCrown.has(crownId)) continue;
-    if (coveredNames.has(normalizeName(m.name))) continue;
-    entries.push({
-      key: crownId ?? `manual:${normalizeName(m.name)}`,
-      name: m.name,
-      crownAthleteId: crownId,
-      source: "manual",
-      rank: 0,
-      distanceM: m.distanceM,
-      runs: m.runs,
-      longestM: m.longestM,
-      movingTimeS: m.avgPaceSPerKm !== null ? Math.round((m.avgPaceSPerKm * m.distanceM) / 1000) : 0,
-      elevationM: m.elevationM,
-      avgPaceSPerKm: m.avgPaceSPerKm,
-    });
-    if (crownId) coveredCrown.add(crownId);
-  }
-  entries.sort((a, b) => b.distanceM - a.distanceM || a.name.localeCompare(b.name));
-  return entries.map((e, i) => ({ ...e, rank: i + 1 }));
+  return { distanceM, runs, runners: entries.length };
 }

@@ -1,31 +1,42 @@
-import { addDays, isValidWeekStart, stravaConfig, weekStartOf, DEFAULT_CLUB_ID, DEFAULT_CLUB_TIMEZONE } from "@/lib/strava";
+import { isValidWeekKey, lastWeekKey, reminderStatus } from "@/lib/strava-week";
 import { requireMember } from "@/lib/strava-auth";
-import { COL, computeWeek, getDb, weeklyDocId } from "@/lib/strava-store";
+import { getDb, WEEKLY } from "@/lib/strava-store";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
 
-/** GET ?week=YYYY-MM-DD (a Monday) -> merged leaderboard for members. Works with manual data even before Strava is configured. */
+const iso = (v: unknown) => (v && typeof (v as { toDate?: unknown }).toDate === "function" ? (v as { toDate: () => Date }).toDate().toISOString() : null);
+
+/**
+ * Members/admins (crown-athletes profile, like hasProfile() in firestore.rules).
+ * GET            -> list of archived weeks + reminder status for last week
+ * GET ?week=KEY  -> one week (entries); rawText only for admins
+ */
 export async function GET(request: Request) {
   const member = await requireMember(request);
   if (member instanceof Response) return member;
-  const cfg = stravaConfig() ?? { clientId: "", clientSecret: "", verifyToken: "", apiBase: "", clubId: process.env.STRAVA_CLUB_ID || DEFAULT_CLUB_ID, timezone: process.env.STRAVA_CLUB_TIMEZONE || DEFAULT_CLUB_TIMEZONE };
-  const param = new URL(request.url).searchParams.get("week");
-  const week = isValidWeekStart(param) ? param : weekStartOf(new Date(), cfg.timezone);
   const db = await getDb();
-  const [{ entries, manualSavedAt, connectedCount }, archived] = await Promise.all([
-    computeWeek(db, cfg, week),
-    db.collection(COL.weekly).doc(weeklyDocId(cfg.clubId, week)).get(),
-  ]);
-  return Response.json({
-    week,
-    weekEnd: addDays(week, 6),
-    timezone: cfg.timezone,
-    clubId: cfg.clubId,
-    stravaConfigured: Boolean(stravaConfig()),
-    entries,
-    connectedCount,
-    manualSavedAt,
-    finalizedAt: archived.data()?.finalizedAt?.toDate?.()?.toISOString?.() ?? null,
-  });
+  const week = new URL(request.url).searchParams.get("week");
+
+  if (isValidWeekKey(week)) {
+    const snap = await db.collection(WEEKLY).doc(week).get();
+    if (!snap.exists) return Response.json({ weekKey: week, exists: false });
+    const d = snap.data()!;
+    return Response.json({
+      exists: true,
+      weekKey: d.weekKey, weekStart: d.weekStart, weekEnd: d.weekEnd, entries: d.entries ?? [], totals: d.totals,
+      revision: d.revision, pastedBy: d.pastedBy?.name ?? null, pastedAt: iso(d.pastedAt), source: d.source,
+      ...(member.isAdmin ? { rawText: d.rawText } : {}),
+    });
+  }
+
+  const snap = await db.collection(WEEKLY).select("weekKey", "weekStart", "weekEnd", "totals", "revision", "pastedAt", "pastedBy").get();
+  const weeks = snap.docs
+    .map((s) => {
+      const d = s.data();
+      return { weekKey: s.id, weekStart: d.weekStart, weekEnd: d.weekEnd, totals: d.totals, revision: d.revision, pastedAt: iso(d.pastedAt), pastedBy: d.pastedBy?.name ?? null };
+    })
+    .sort((a, b) => b.weekKey.localeCompare(a.weekKey));
+  const status = reminderStatus(new Date(), new Set(weeks.map((w) => w.weekKey)));
+  return Response.json({ weeks, lastWeek: lastWeekKey(), status, isAdmin: member.isAdmin });
 }

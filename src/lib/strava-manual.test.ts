@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { matchAthlete, mergeWeekly, parseLeaderboardText, parseLocaleNumber } from "./strava-manual.ts";
+import { buildEntries, matchAthlete, parseLeaderboardText, parseLocaleNumber, totals } from "./strava-manual.ts";
 
 test("locale numbers", () => {
   assert.equal(parseLocaleNumber("42.5"), 42.5);
@@ -68,23 +68,22 @@ test("name matching: First L., exact, explicit stravaName, ambiguous -> null", (
   assert.equal(matchAthlete("Unknown X.", athletes), null);
 });
 
-test("merge prefers consented API data, falls back to manual, keeps unmatched names", () => {
-  const merged = mergeWeekly(
-    [
-      { stravaAthleteId: "7", crownAthleteId: "a1", displayName: "Bayu D.", shareConsent: true, runs: [{ distanceM: 10000, movingTimeS: 3000, elevationM: 10, isRun: true }] },
-      { stravaAthleteId: "8", crownAthleteId: "a3", displayName: "Siti A.", shareConsent: false, runs: [{ distanceM: 99000, movingTimeS: 30000, elevationM: 0, isRun: true }] },
-    ],
-    [
-      { rank: 1, name: "Bayu D.", distanceM: 42500, runs: 5, longestM: 12300, avgPaceSPerKm: 332, elevationM: 120, crownAthleteId: "a1" },
-      { rank: 2, name: "Siti A.", distanceM: 30000, runs: 3, longestM: 15000, avgPaceSPerKm: 360, elevationM: 20, crownAthleteId: "a3" },
-      { rank: 3, name: "Random R.", distanceM: 5000, runs: 1, longestM: 5000, avgPaceSPerKm: null, elevationM: 0, crownAthleteId: null },
-    ],
-  );
-  assert.deepEqual(merged.map((e) => [e.rank, e.name, e.source, e.distanceM]), [
-    [1, "Siti A.", "manual", 30000],
-    [2, "Bayu D.", "strava_api", 10000],
-    [3, "Random R.", "manual", 5000],
-  ]);
-  assert.equal(merged[2].key, "manual:random r");
-  assert.equal(merged[1].crownAthleteId, "a1");
+test("units/pace in separate cells, Indonesian headers, dotted thousands elevation", () => {
+  const text = "Peringkat\nAtlet\nJarak\nLari\nTerpanjang\nRata-Rata Laju\nPeningkatan Elev.\n1\nBayu D.\n42,5\nkm\n5\n12,3\nkm\n5:32\n/km\n1.234\nm\n";
+  const { rows } = parseLeaderboardText(text);
+  assert.deepEqual(rows, [{ rank: 1, name: "Bayu D.", distanceM: 42500, runs: 5, longestM: 12300, avgPaceSPerKm: 332, elevationM: 1234 }]);
+});
+
+test("non-breaking spaces and CRLF from browsers", () => {
+  const { rows } = parseLeaderboardText("1\tBayu D.\t42.5\u00a0km\t5\t12.3\u00a0km\t5:32\u00a0/km\t120\u00a0m\r\n");
+  assert.equal(rows.length, 1);
+  assert.equal(rows[0].distanceM, 42500);
+});
+
+test("buildEntries maps optional names, honours overrides, keeps unmatched", () => {
+  const { rows } = parseLeaderboardText("1\tBayu D.\t42.5 km\t5\t12.3 km\t5:32 /km\t120 m\n2\tSiti A.\t30 km\t3\t15 km\t6:00 /km\t20 m\n3\tRandom R.\t5 km\t1\t5 km\t--\t--");
+  const e = buildEntries(rows, athletes, { "Siti A.": "a4", "Bayu D.": null, "Random R.": "nope" });
+  assert.deepEqual(e.map((x) => [x.name, x.crownAthleteId, x.crownName]), [["Bayu D.", null, null], ["Siti A.", "a4", "Siti Anisa"], ["Random R.", null, null]]);
+  assert.equal(buildEntries(rows, athletes)[0].crownAthleteId, "a1");
+  assert.deepEqual(totals(e), { distanceM: 77500, runs: 9, runners: 3 });
 });
