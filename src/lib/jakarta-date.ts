@@ -15,6 +15,8 @@ export function daysBetween(start: string, end: string): number {
 }
 
 export const KAS_START = "2026-08-29";
+/** kas-sync only deletes or moves rows dated from here on; older rows predate the current schedule rules and stay as they are. */
+export const KAS_CLEANUP_FROM = "2026-12-06";
 export const KAS_SYNC_BATCH = 400;
 
 export function isBillableTrainingDate(date: string, todayJakarta: string): boolean {

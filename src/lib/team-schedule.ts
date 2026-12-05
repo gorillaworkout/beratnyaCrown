@@ -22,6 +22,8 @@ export type TrainingSession = {
 };
 
 const TRAINING_START = "2026-04-01";
+/** From this date Sunday is no longer a regular day; Sunday sessions are added by hand in Jadwal. */
+export const SUNDAY_REGULAR_UNTIL = "2026-12-06";
 
 export function addIsoDays(iso: string, days: number): string {
   const [year, month, day] = iso.split("-").map(Number);
@@ -57,19 +59,47 @@ export function holidayWarningFor(
   return null;
 }
 
-function cityOf(city?: string | null): ScheduleCity {
+export function cityOf(city?: string | null): ScheduleCity {
   return city === "Jakarta" || city === "Gabungan" ? city : "Bandung";
 }
 
+/** Bandung's regular days: Wednesday and Saturday (Sunday too, before SUNDAY_REGULAR_UNTIL). */
+export function isRegularTrainingDay(date: string): boolean {
+  if (date < TRAINING_START) return false;
+  const weekday = isoWeekday(date);
+  return weekday === 3 || weekday === 6 || (weekday === 0 && date < SUNDAY_REGULAR_UNTIL);
+}
+
 /**
- * Sesi latihan yang benar-benar terjadi. Dokumen tersimpan tidak diubah.
- * Hari rutin Bandung dibuat virtual hanya bila tanggal itu belum punya dokumen,
- * dan libur nasional tanpa override tidak dihitung latihan.
+ * Whether Bandung trains on a regular day without a stored document of its own.
+ * Only a Bandung or Gabungan document (any status) replaces the regular session; a Jakarta-only
+ * document does not. Holidays and event days (crown-events) have no regular session.
+ */
+export function hasRegularBandungSession(
+  date: string,
+  storedOnDate: readonly { city?: string | null }[],
+  eventDates?: ReadonlySet<string>,
+): boolean {
+  if (!isRegularTrainingDay(date) || isHoliday(date) || eventDates?.has(date)) return false;
+  return !storedOnDate.some((schedule) => cityOf(schedule.city) !== "Jakarta");
+}
+
+/** Whether an athlete of `city` has a session on `date` (empty city = every session, Gabungan = everyone). */
+export function hasSessionFor(sessions: readonly { date: string; city?: string | null }[], date: string, city?: string | null): boolean {
+  const own = city?.trim();
+  return sessions.some((session) => session.date === date && (session.city === "Gabungan" || !own || session.city === own));
+}
+
+/**
+ * Training sessions that actually happen: stored latihan/tambahan documents, plus Bandung's regular
+ * day as a virtual session (see hasRegularBandungSession). Stored documents are not changed.
+ * This is the one rule for kas-sync, bulk pay, the Kas page and Jadwal.
  */
 export function listTrainingSessions(
   schedules: StoredSchedule[],
   start: string,
   end: string,
+  eventDates?: ReadonlySet<string>,
 ): TrainingSession[] {
   const byDate = new Map<string, StoredSchedule[]>();
   for (const schedule of schedules) {
@@ -80,31 +110,20 @@ export function listTrainingSessions(
   const sessions: TrainingSession[] = [];
   for (let date = start; date <= end; date = addIsoDays(date, 1)) {
     const stored = byDate.get(date) ?? [];
-    if (stored.length > 0) {
-      for (const schedule of stored) {
-        if (schedule.status !== "latihan" && schedule.status !== "tambahan") continue;
-        sessions.push({
-          id: schedule.id,
-          date,
-          city: cityOf(schedule.city),
-          status: schedule.status,
-          timeStart: schedule.timeStart,
-          timeEnd: schedule.timeEnd,
-          virtual: false,
-        });
-      }
-      continue;
-    }
-
-    const regular = (isoWeekday(date) === 0 || isoWeekday(date) === 3 || isoWeekday(date) === 6) && date >= TRAINING_START;
-    if (regular && !isHoliday(date)) {
+    for (const schedule of stored) {
+      if (schedule.status !== "latihan" && schedule.status !== "tambahan") continue;
       sessions.push({
-        id: `virtual:Bandung:${date}`,
+        id: schedule.id,
         date,
-        city: "Bandung",
-        status: "latihan",
-        virtual: true,
+        city: cityOf(schedule.city),
+        status: schedule.status,
+        timeStart: schedule.timeStart,
+        timeEnd: schedule.timeEnd,
+        virtual: false,
       });
+    }
+    if (hasRegularBandungSession(date, stored, eventDates)) {
+      sessions.push({ id: `virtual:Bandung:${date}`, date, city: "Bandung", status: "latihan", virtual: true });
     }
   }
   return sessions;

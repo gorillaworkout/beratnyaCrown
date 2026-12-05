@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { isHoliday } from "@/lib/holidays";
+import { hasRegularBandungSession, isRegularTrainingDay } from "@/lib/team-schedule";
 
 // Dynamic import firebase admin to avoid build issues
 let adminDb: any = null;
@@ -26,7 +27,6 @@ const SHIRT_COLORS = [
   { name: "Hijau", hex: "#22c55e", emoji: "🟢" },
 ];
 
-const REGULAR_DAYS = new Set([0, 3, 6]); // Sun, Wed, Sat
 const TRAINING_START = new Date(2026, 3, 1); // April 1, 2026
 
 function getDeterministicShirtColor(dateStr: string): number {
@@ -109,6 +109,7 @@ async function generateSchedule(monthsAhead: number = 6): Promise<ScheduleEntry[
   // Satu tanggal bisa punya beberapa jadwal (Bandung & Jakarta), jadi map-nya
   // menyimpan array — bukan satu doc yang saling menimpa.
   const customEventsMap = new Map<string, any[]>();
+  const eventDates = new Set<string>();
   if (db) {
     try {
       const snap = await db.collection("crown-schedules")
@@ -119,6 +120,9 @@ async function generateSchedule(monthsAhead: number = 6): Promise<ScheduleEntry[
         const list = customEventsMap.get(data.date) ?? [];
         list.push(data);
         customEventsMap.set(data.date, list);
+      });
+      (await db.collection("crown-events").get()).forEach((doc: { data: () => any }) => {
+        if (typeof doc.data().date === "string") eventDates.add(doc.data().date);
       });
     } catch (err) {
       console.warn("Could not fetch custom schedules from Firestore (ICS sync)", err);
@@ -181,20 +185,31 @@ async function generateSchedule(monthsAhead: number = 6): Promise<ScheduleEntry[
                 : DEFAULT_CITY,
           });
         }
+        // Same rule as kas: a Jakarta-only document keeps Bandung's regular session.
+        if (hasRegularBandungSession(dateStr, customList, eventDates)) {
+          const colorIdx = getDeterministicShirtColor(dateStr);
+          schedule.push({
+            date: dateStr,
+            status: "latihan",
+            timeStart: getDefaultTimeStart(d.getDay(), DEFAULT_CITY),
+            timeEnd: d.getDay() === 0 ? "13:00" : "22:00",
+            shirtColor: SHIRT_COLORS[colorIdx],
+            city: DEFAULT_CITY,
+          });
+        }
         continue;
       }
 
       // Libur nasional tanpa override tersimpan bukan sesi latihan.
       const holidayCheck = isHoliday(dateStr);
       if (holidayCheck) {
-        if (REGULAR_DAYS.has(d.getDay())) {
+        if (isRegularTrainingDay(dateStr)) {
           schedule.push({ date: dateStr, status: "libur", holidayName: holidayCheck });
         }
         continue;
       }
 
-      // Regular schedule
-      if (REGULAR_DAYS.has(d.getDay())) {
+      if (hasRegularBandungSession(dateStr, [], eventDates)) {
         const colorIdx = getDeterministicShirtColor(dateStr);
         prevColorIdx = colorIdx;
         schedule.push({

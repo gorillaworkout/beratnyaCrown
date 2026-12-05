@@ -42,7 +42,7 @@ import { useAuth } from "@/lib/auth-context";
 import { db } from "@/lib/firebase";
 import { isHoliday } from "@/lib/holidays";
 import { daysBetween, jakartaDateString, jakartaParts } from "@/lib/jakarta-date";
-import { holidayWarningFor } from "@/lib/team-schedule";
+import { hasRegularBandungSession, holidayWarningFor, isRegularTrainingDay } from "@/lib/team-schedule";
 import { defaultSessionStart, izinCutoffAt } from "@/lib/attendance";
 import { getKasRecordsByDate, saveKasRecord } from "@/lib/firebase/kas";
 import { kasStatusPatch } from "@/lib/kas-status";
@@ -78,8 +78,6 @@ const DAY_NAMES_ID = [
 ];
 
 const SHORT_DAY_NAMES = ["Sen", "Sel", "Rab", "Kam", "Jum", "Sab", "Min"];
-const REGULAR_DAYS = new Set([0, 3, 6]); // Sun, Wed, Sat
-const TRAINING_START = new Date(2026, 3, 1); // April 1, 2026
 
 const FALLBACK_ATHLETES = [
   "Bayu", "Helmi", "Kurniawan", "Karysa", "Amalia",
@@ -420,12 +418,11 @@ export default function JadwalPage() {
       const isEventDay = events.find((e) => e.date === dateStr);
 
       let currentShirtColor = undefined;
-      const isRegular = REGULAR_DAYS.has(dayOfWeek) && date >= TRAINING_START;
-      
-      // Hari Latihan = jika ada custom jadwal Latihan, atau (hari reguler, TIDAK ADA event, TIDAK ADA jadwal libur)
-      const isTrainingDay = 
-        customSchedules.some((s) => s.status === "latihan" || s.status === "tambahan") || 
-        (!customSchedule && isRegular && !isEventDay && !holidayName);
+      const isRegular = isRegularTrainingDay(dateStr);
+      // Same rule as kas: a Jakarta-only document keeps Bandung's regular session.
+      const regularBandung = hasRegularBandungSession(dateStr, customSchedules, isEventDay ? new Set([dateStr]) : undefined);
+      const isTrainingDay =
+        customSchedules.some((s) => s.status === "latihan" || s.status === "tambahan") || regularBandung;
       
       if (isTrainingDay) {
         const colorIndex = getDeterministicShirtColor(dateStr);
@@ -442,7 +439,7 @@ export default function JadwalPage() {
             ...cs,
             date: dateStr,
             dayName,
-            isRegular: REGULAR_DAYS.has(dayOfWeek),
+            isRegular,
             timeStart: cs.timeStart || getDefaultTimeStart(dayOfWeek, cs.city || DEFAULT_CITY),
             timeEnd: cs.timeEnd || defaultTimeEnd,
             shirtColor: cs.shirtColor || currentShirtColor,
@@ -450,6 +447,19 @@ export default function JadwalPage() {
             holidayName,
             eventName: isEventDay ? isEventDay.name : undefined,
             eventEmoji: isEventDay ? isEventDay.emoji : undefined,
+          });
+        }
+        if (regularBandung) {
+          entries.push({
+            date: dateStr,
+            dayName,
+            isRegular: true,
+            status: "latihan",
+            timeStart: getDefaultTimeStart(dayOfWeek, DEFAULT_CITY),
+            timeEnd: dayOfWeek === 0 ? "13:00" : "22:00",
+            shirtColor: currentShirtColor,
+            city: DEFAULT_CITY,
+            holidayName,
           });
         }
       } else if (isEventDay) {
@@ -621,7 +631,7 @@ export default function JadwalPage() {
     const scheduleEntry: Omit<ScheduleEntry, "id"> = {
       date: editingDate,
       dayName: DAY_NAMES_ID[dayOfWeek],
-      isRegular: REGULAR_DAYS.has(dayOfWeek),
+      isRegular: isRegularTrainingDay(editingDate),
       status: editForm.status,
       timeStart: editForm.timeStart,
       timeEnd: editForm.timeEnd,
@@ -665,7 +675,7 @@ export default function JadwalPage() {
       await addDoc(collection(db, "crown-schedules"), {
         date: editingDate,
         dayName: DAY_NAMES_ID[dayOfWeek],
-        isRegular: REGULAR_DAYS.has(dayOfWeek),
+        isRegular: isRegularTrainingDay(editingDate),
         status: "libur",
         note: editForm.note || "Latihan ditiadakan",
       });
@@ -772,7 +782,7 @@ export default function JadwalPage() {
       const dateStr = `${current.getFullYear()}-${String(current.getMonth() + 1).padStart(2, "0")}-${String(current.getDate()).padStart(2, "0")}`;
       const dayOfWeek = current.getDay();
       
-      const isRegular = REGULAR_DAYS.has(dayOfWeek) && current >= TRAINING_START;
+      const isRegular = isRegularTrainingDay(dateStr);
       const customSchedule = pickDaySchedule(scheduleData, dateStr);
       const isEvent = events.some((e) => e.date === dateStr);
       const holidayName = isHoliday(dateStr);
@@ -919,7 +929,7 @@ export default function JadwalPage() {
     while (current < targetDate) {
       const dateStr = `${current.getFullYear()}-${String(current.getMonth() + 1).padStart(2, "0")}-${String(current.getDate()).padStart(2, "0")}`;
       const dayOfWeek = current.getDay();
-      const isRegular = REGULAR_DAYS.has(dayOfWeek) && current >= TRAINING_START;
+      const isRegular = isRegularTrainingDay(dateStr);
       const customSchedule = pickDaySchedule(scheduleData, dateStr);
       const isEvent = events.some(e => e.date === dateStr);
       const holidayName = isHoliday(dateStr);

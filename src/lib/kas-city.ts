@@ -25,6 +25,15 @@ export function summarizeCityKas<T extends {
   let settled = 0;
   let unknown = 0;
   for (const record of records) {
+    // Deleted athletes: what they paid still counts, what they still owed is written off.
+    const deleted = !!record.athleteId && !athleteCities.has(record.athleteId) && !record.city?.trim();
+    if (deleted) {
+      if (city === "all") {
+        billed += kasPaidAmount(record);
+        settled += kasPaidAmount(record);
+      }
+      continue;
+    }
     const recordCity = kasRecordCity(record, athleteCities);
     if (!recordCity) {
       unknown += 1;
@@ -96,26 +105,6 @@ export function athletesForSession<T extends { city?: string | null }>(
     if (!city) return true;
     return city === session;
   });
-}
-
-/**
- * Apakah atlet kota `city` (kosong = tanpa kota, ikut semua sesi) punya sesi
- * latihan pada tanggal `date`. Dipakai kas-sync untuk membersihkan tagihan
- * tanggal yang belakangan diubah jadi libur: libur satu kota hanya
- * membatalkan kota itu (sesi Gabungan tetap berlaku untuk semua).
- */
-export function hasSessionForAthlete(
-  sessions: readonly { date: string; city?: string | null }[],
-  date: string,
-  athleteCity?: string | null,
-): boolean {
-  const city = athleteCity?.trim();
-  for (const session of sessions) {
-    if (session.date !== date) continue;
-    const sessionCity = session.city?.trim();
-    if (sessionCity === "Gabungan" || !city || sessionCity === city) return true;
-  }
-  return false;
 }
 
 /**

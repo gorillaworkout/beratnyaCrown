@@ -1,5 +1,3 @@
-import { isHoliday } from "./holidays.ts";
-
 type KasPayment = {
   totalBilled?: number;
   paidAmount?: number;
@@ -98,27 +96,10 @@ export function isDefaultAlpaRow(record: DefaultAlpaRow): boolean {
   );
 }
 
-export type KasSchedule = {
-  date: string;
-  city?: string;
-  status?: string;
-};
-
 export function isRealISODate(date: string): boolean {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return false;
   const parsed = new Date(`${date}T00:00:00Z`);
   return !Number.isNaN(parsed.getTime()) && parsed.toISOString().slice(0, 10) === date;
-}
-
-export function isTrainingDateForCity(date: string, city: string, schedules: KasSchedule[]): boolean {
-  if (!isRealISODate(date) || date < "2026-04-01") return false;
-  const sameDate = schedules.filter((schedule) => schedule.date === date);
-  const applies = sameDate.filter((schedule) => schedule.city === "Gabungan" || (schedule.city ?? "Bandung") === city);
-  if (applies.length > 0) return applies.some((schedule) => schedule.status === "latihan" || schedule.status === "tambahan");
-  if (isHoliday(date)) return false;
-
-  const weekday = new Date(`${date}T00:00:00Z`).getUTCDay();
-  return city === "Bandung" && (weekday === 0 || weekday === 3 || weekday === 6);
 }
 
 export function nextTrainingDates(dates: string[], today: string, count: number): string[] {

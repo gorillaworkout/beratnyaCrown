@@ -633,7 +633,7 @@ export default function KasPage() {
           <div className="rounded-xl border border-white/10 bg-black/40 p-3 backdrop-blur-xl">
             <p className="text-[10px] text-slate-400 uppercase tracking-wider">Piutang</p>
             <p className="mt-1 text-lg font-bold text-red-400">
-              Rp {(cityFilter === "all" ? Math.max(0, summary.totalBilled - summary.totalSettled) : cityKas.outstanding).toLocaleString("id-ID")}
+              Rp {cityKas.outstanding.toLocaleString("id-ID")}
             </p>
           </div>
         </section>

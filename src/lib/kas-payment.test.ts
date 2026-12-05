@@ -3,7 +3,6 @@ import assert from "node:assert/strict";
 import {
   kasOutstanding,
   kasPaidAmount,
-  isTrainingDateForCity,
   nextTrainingDates,
   reconcileKasPayment,
   summarizeArrears,
@@ -82,34 +81,6 @@ test("next training dates respects requested session count", () => {
 test("session count must be a positive integer", () => {
   assert.throws(() => nextTrainingDates(["2026-10-10"], "2026-10-08", 0), /positive integer/);
   assert.throws(() => nextTrainingDates(["2026-10-10"], "2026-10-08", 1.5), /positive integer/);
-});
-
-test("training date validates real dates and city-specific overrides", () => {
-  const jakartaOnly = [{ date: "2026-10-10", city: "Jakarta", status: "tambahan" }];
-  assert.equal(isTrainingDateForCity("2026-10-10", "Bandung", jakartaOnly), true, "Jakarta extra session must not suppress Bandung regular Saturday");
-  assert.equal(isTrainingDateForCity("2026-10-12", "Bandung", jakartaOnly), false);
-  assert.equal(isTrainingDateForCity("2026-02-31", "Bandung", []), false);
-});
-
-test("national holiday is not a default Bandung training day", () => {
-  assert.equal(isTrainingDateForCity("2026-05-27", "Bandung", []), false);
-  assert.equal(isTrainingDateForCity("2026-05-24", "Bandung", []), false);
-  assert.equal(
-    isTrainingDateForCity("2026-05-27", "Bandung", [{ date: "2026-05-27", city: "Bandung", status: "latihan" }]),
-    true,
-  );
-});
-
-test("gabungan applies to both cities and city libur overrides only that city", () => {
-  const gabungan = [{ date: "2026-10-13", city: "Gabungan", status: "tambahan" }];
-  assert.equal(isTrainingDateForCity("2026-10-13", "Bandung", gabungan), true);
-  assert.equal(isTrainingDateForCity("2026-10-13", "Jakarta", gabungan), true);
-  const mixed = [
-    { date: "2026-10-14", city: "Bandung", status: "libur" },
-    { date: "2026-10-14", city: "Jakarta", status: "latihan" },
-  ];
-  assert.equal(isTrainingDateForCity("2026-10-14", "Bandung", mixed), false);
-  assert.equal(isTrainingDateForCity("2026-10-14", "Jakarta", mixed), true);
 });
 
 test("excusedNamesByDate groups izin names per date and trims (Bundel A)", () => {

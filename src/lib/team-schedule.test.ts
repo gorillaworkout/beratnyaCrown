@@ -1,15 +1,42 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { listTrainingSessions, monthBounds, holidayWarningFor } from "./team-schedule.ts";
+import { hasSessionFor, holidayWarningFor, isRegularTrainingDay, listTrainingSessions, monthBounds } from "./team-schedule.ts";
 
-test("a stored Jakarta session does not invent a second Bandung session", () => {
+test("a stored Jakarta session keeps Bandung's regular session", () => {
   const sessions = listTrainingSessions(
     [{ id: "jkt", date: "2026-10-07", city: "Jakarta", status: "latihan" }],
     "2026-10-07",
     "2026-10-07",
   );
-  assert.deepEqual(sessions.map((session) => session.city), ["Jakarta"]);
-  assert.equal(sessions[0].virtual, false);
+  assert.deepEqual(sessions.map((session) => [session.city, session.virtual]), [["Jakarta", false], ["Bandung", true]]);
+});
+
+test("a Bandung or Gabungan document replaces the regular session, a city-less one counts as Bandung", () => {
+  for (const city of ["Bandung", "Gabungan", undefined]) {
+    const sessions = listTrainingSessions([{ id: "x", date: "2026-10-07", city, status: "libur" }], "2026-10-07", "2026-10-07");
+    assert.deepEqual(sessions, [], String(city));
+  }
+});
+
+test("Sunday stops being a regular day on 2026-12-06", () => {
+  assert.equal(isRegularTrainingDay("2026-11-29"), true);
+  assert.equal(isRegularTrainingDay("2026-12-06"), false);
+  assert.equal(isRegularTrainingDay("2026-12-09"), true);
+  assert.equal(isRegularTrainingDay("2026-12-12"), true);
+  const added = listTrainingSessions([{ id: "s", date: "2026-12-13", city: "Bandung", status: "tambahan" }], "2026-12-13", "2026-12-13");
+  assert.equal(added.length, 1);
+});
+
+test("event days have no regular session", () => {
+  assert.deepEqual(listTrainingSessions([], "2026-12-09", "2026-12-09", new Set(["2026-12-09"])), []);
+});
+
+test("hasSessionFor: own city, Gabungan for everyone, no city joins every session", () => {
+  const sessions = [{ date: "2026-12-09", city: "Jakarta" }, { date: "2026-12-12", city: "Gabungan" }];
+  assert.equal(hasSessionFor(sessions, "2026-12-09", "Bandung"), false);
+  assert.equal(hasSessionFor(sessions, "2026-12-09", "Jakarta"), true);
+  assert.equal(hasSessionFor(sessions, "2026-12-09", ""), true);
+  assert.equal(hasSessionFor(sessions, "2026-12-12", "Bandung"), true);
 });
 
 test("regular Bandung days are virtual until a document exists, and national holidays are not", () => {

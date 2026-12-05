@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import { FieldValue } from "firebase-admin/firestore";
 import { adminDb } from "@/lib/firebase-admin";
-import { isTrainingDateForCity } from "@/lib/kas-payment";
+import { hasSessionFor, listTrainingSessions, type StoredSchedule } from "@/lib/team-schedule";
 import { authErrorResponse, requireAdmin } from "@/lib/server-auth";
 import { isValidRequestId } from "@/lib/savings-client";
 
@@ -44,12 +44,11 @@ export async function POST(request: Request) {
       }
       if (!athlete.exists || athlete.data()?.kasExempt) throw new Error("ATHLETE_INVALID");
 
-      const city = athlete.data()?.city || "Bandung";
-      const scheduleRows = [
-        ...schedules.docs.map((doc) => doc.data() as { date: string; city?: string; status?: string }),
-        ...events.docs.map((doc) => ({ ...doc.data(), city: "Gabungan" }) as { date: string; city?: string; status?: string }),
-      ];
-      if (normalizedDates.some((date) => !isTrainingDateForCity(date, city, scheduleRows))) {
+      const city = String(athlete.data()?.city ?? "").trim();
+      const stored = schedules.docs.map((doc) => ({ ...(doc.data() as Omit<StoredSchedule, "id">), id: doc.id }));
+      const eventDates = new Set(events.docs.map((doc) => doc.data().date).filter((date): date is string => typeof date === "string"));
+      const sessions = listTrainingSessions(stored, normalizedDates[0], normalizedDates[normalizedDates.length - 1], eventDates);
+      if (normalizedDates.some((date) => !hasSessionFor(sessions, date, city))) {
         throw new Error("INVALID_TRAINING_DATE");
       }
 

@@ -1,9 +1,9 @@
 import { NextResponse } from "next/server";
 import { FieldValue } from "firebase-admin/firestore";
 import { bearerMatches } from "@/lib/cron-auth";
-import { athleteJoinDate, chunkList, jakartaDateString, KAS_START, KAS_SYNC_BATCH } from "@/lib/jakarta-date";
-import { addIsoDays, listTrainingSessions, type StoredSchedule } from "@/lib/team-schedule";
-import { athletesForSession, hasSessionForAthlete, nextUnpaidTrainingDates } from "@/lib/kas-city";
+import { athleteJoinDate, chunkList, jakartaDateString, KAS_CLEANUP_FROM, KAS_START, KAS_SYNC_BATCH } from "@/lib/jakarta-date";
+import { addIsoDays, hasSessionFor, listTrainingSessions, type StoredSchedule } from "@/lib/team-schedule";
+import { athletesForSession, nextUnpaidTrainingDates } from "@/lib/kas-city";
 import { excusedNamesByDate, isExcusedOn, kasDailyDocId } from "@/lib/kas-payment";
 
 // Dynamic import to avoid build issues
@@ -50,7 +50,9 @@ export async function GET(request: Request) {
     // Sesi dipertahankan beserta kotanya: satu tanggal bisa punya dua sesi
     // (mis. Bandung + Jakarta di hari yang sama), dan tiap sesi hanya menagih
     // atlet kotanya sendiri. Sesi Gabungan menagih semua kota.
-    const sessions = listTrainingSessions(stored, KAS_START, yesterday);
+    const eventSnap = await db.collection("crown-events").get();
+    const eventDates = new Set<string>(eventSnap.docs.map((d: any) => d.data().date).filter((date: unknown): date is string => typeof date === "string"));
+    const sessions = listTrainingSessions(stored, KAS_START, yesterday, eventDates);
     const dates = [...new Set(sessions.map((session) => session.date))].sort();
 
     // 2. Non-exempt athletes (tanggal join diterapkan pada langkah 4).
@@ -158,7 +160,7 @@ export async function GET(request: Request) {
     for (const d of kasSnap.docs) {
       const data = d.data();
       if (!data.date || !data.athleteId) continue;
-      if (data.date < KAS_START || data.date > yesterday) continue;
+      if (data.date < KAS_CLEANUP_FROM || data.date > yesterday) continue;
       if (data.isSettled || (data.paidAmount ?? 0) > 0) continue;
       if (
         data.totalBilled !== 26000 ||
@@ -171,7 +173,7 @@ export async function GET(request: Request) {
       ) continue;
       const athleteCity = cityByAthlete.get(data.athleteId);
       if (athleteCity === undefined) continue; // atlet sudah dihapus: jangan sentuh
-      if (hasSessionForAthlete(sessions, data.date, athleteCity)) continue;
+      if (hasSessionFor(sessions, data.date, athleteCity)) continue;
       toDelete.push({ ref: d.ref });
     }
     for (const group of chunkList(toDelete, KAS_SYNC_BATCH)) {
@@ -200,7 +202,7 @@ export async function GET(request: Request) {
     for (const d of kasSnap.docs) {
       const data = d.data();
       if (!data.date || !data.athleteId) continue;
-      if (data.date < KAS_START || data.date > yesterday) continue;
+      if (data.date < KAS_CLEANUP_FROM || data.date > yesterday) continue;
       if (data.isSettled || (data.paidAmount ?? 0) > 0) continue;
       if (
         data.totalBilled !== 26000 ||
@@ -234,7 +236,7 @@ export async function GET(request: Request) {
     //    satu batch per kelompok, supaya tidak ada pembayaran yang ganda
     //    atau hilang di tengah jalan (maks 150 pindah per batch: 2 buat +
     //    1 hapus = 450 operasi, di bawah batas 500 Firestore).
-    const futureSessions = listTrainingSessions(stored, today, addIsoDays(today, 120));
+    const futureSessions = listTrainingSessions(stored, today, addIsoDays(today, 120), eventDates);
     const athleteById = new Map(athletes.map((a) => [a.id, a]));
     const datesByAthlete = new Map<string, Set<string>>();
     for (const d of kasSnap.docs) {
@@ -254,13 +256,13 @@ export async function GET(request: Request) {
     for (const d of kasSnap.docs) {
       const data = d.data();
       if (!data.date || !data.athleteId) continue;
-      if (data.date < KAS_START || data.date > yesterday) continue;
+      if (data.date < KAS_CLEANUP_FROM || data.date > yesterday) continue;
       if (data.isSettled !== true || data.paidKas !== true) continue;
       if (data.paidAmount !== 13000 && data.paidAmount !== 26000) continue;
       const athlete = athleteById.get(data.athleteId);
       if (!athlete) continue; // bukan atlet yang masih ditagih (bebas kas / vakum / dihapus)
       const athleteCity = (athlete.city ?? "").trim();
-      if (hasSessionForAthlete(sessions, data.date, athleteCity)) continue;
+      if (hasSessionFor(sessions, data.date, athleteCity)) continue;
       const sessionsToRoll = Math.floor(data.paidAmount / 13000);
       const ownedDates = datesByAthlete.get(data.athleteId) ?? new Set<string>();
       const targets = nextUnpaidTrainingDates(futureSessions, athleteCity, ownedDates, yesterday, sessionsToRoll);

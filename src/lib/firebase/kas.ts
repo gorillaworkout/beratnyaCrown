@@ -1,7 +1,7 @@
 import { db } from "../firebase";
 import { collection, doc, getDocs, setDoc, query, orderBy, where, serverTimestamp, deleteDoc } from "firebase/firestore";
 import type { KasRecord, KasAthlete, KasTransaction, KasDebt } from "../types/kas";
-import { addIsoDays, listTrainingSessions, monthBounds, type StoredSchedule, type TrainingSession } from "../team-schedule";
+import { addIsoDays, hasSessionFor, listTrainingSessions, monthBounds, type StoredSchedule, type TrainingSession } from "../team-schedule";
 import { jakartaDateString } from "../jakarta-date";
 
 export async function getKasAthletes(): Promise<KasAthlete[]> {
@@ -132,58 +132,43 @@ export async function getKasSummary() {
   };
 }
 
+/** Adds a manually picked date as an extra Bandung session in crown-schedules, so Jadwal and kas-sync see it too. */
 export async function addCustomTrainingEvent(dateStr: string) {
-  // If the user selects a manual date that is not a regular Wed/Sat/Sun training day, 
-  // we record it as 'tambahan' in crown-events so it persists across the calendar and kas features
-  const newRef = doc(collection(db, "crown-events"));
-  await setDoc(newRef, {
+  await setDoc(doc(collection(db, "crown-schedules")), {
     date: dateStr,
+    city: "Bandung",
     status: "tambahan",
-    note: "Latihan Tambahan (Auto-created from Kas)",
+    note: "Latihan tambahan (dari Kas)",
     timeStart: "19:00",
-    timeEnd: "21:00"
+    timeEnd: "21:00",
   });
 }
 
-/** Jadwal tersimpan (crown-schedules + crown-events) untuk listTrainingSessions. */
-async function getStoredSchedules(): Promise<StoredSchedule[]> {
-  const snapshotEvents = await getDocs(query(collection(db, "crown-events")));
-  const customEvents = new Map<string, { status?: string }>();
-  snapshotEvents.forEach((doc) => {
-    const data = doc.data();
-    if (data.date) customEvents.set(data.date, data);
+/** Stored schedules plus event dates (crown-events), the inputs of listTrainingSessions. */
+async function getScheduleInputs(): Promise<{ stored: StoredSchedule[]; eventDates: Set<string> }> {
+  const [eventSnap, scheduleSnap] = await Promise.all([
+    getDocs(query(collection(db, "crown-events"))),
+    getDocs(query(collection(db, "crown-schedules"))),
+  ]);
+  const eventDates = new Set(eventSnap.docs.map((d) => d.data().date).filter((date): date is string => typeof date === "string"));
+  const stored = scheduleSnap.docs.map((d) => {
+    const data = d.data();
+    return { id: d.id, date: data.date as string, status: data.status as string | undefined, city: data.city as string | undefined };
   });
-
-  const snapshotSchedules = await getDocs(query(collection(db, "crown-schedules")));
-  const stored = snapshotSchedules.docs.map((doc) => {
-    const data = doc.data();
-    return { id: doc.id, date: data.date as string, status: data.status as string | undefined, city: data.city as string | undefined };
-  });
-  const scheduledDates = new Set(stored.map((schedule) => schedule.date));
-  for (const [date, event] of customEvents) {
-    if (!scheduledDates.has(date)) {
-      stored.push({ id: `event:${date}`, date, status: event.status === "libur" ? "libur" : "tambahan", city: "Bandung" });
-    }
-  }
-  return stored;
+  return { stored, eventDates };
 }
 
 /** Semua sesi latihan (tanggal + kota) dalam satu bulan, dari jadwal tersimpan. */
 export async function getTrainingSessionsForMonth(yearMonth: string): Promise<TrainingSession[]> {
   const { start, end } = monthBounds(yearMonth);
-  return listTrainingSessions(await getStoredSchedules(), start, end);
+  const { stored, eventDates } = await getScheduleInputs();
+  return listTrainingSessions(stored, start, end, eventDates);
 }
 
 export async function getTrainingDates(athleteCity?: string): Promise<string[]> {
   const today = jakartaDateString();
-  const start = addIsoDays(today, -70);
-  const end = addIsoDays(today, 100);
-
-  const stored = await getStoredSchedules();
-
-  const dates = new Set<string>();
-  for (const session of listTrainingSessions(stored, start, end)) {
-    if (!athleteCity || session.city === "Gabungan" || session.city === athleteCity) dates.add(session.date);
-  }
+  const { stored, eventDates } = await getScheduleInputs();
+  const sessions = listTrainingSessions(stored, addIsoDays(today, -70), addIsoDays(today, 100), eventDates);
+  const dates = new Set(sessions.filter((session) => hasSessionFor([session], session.date, athleteCity)).map((session) => session.date));
   return Array.from(dates).sort((a, b) => b.localeCompare(a));
 }

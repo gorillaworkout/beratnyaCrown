@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { athletesForSession, hasSessionForAthlete, nextUnpaidTrainingDates, kasRecordCity, kasCityBalance, monthlyProjection, sessionDatesForCity, summarizeCityKas, summarizeCityTransactions } from "./kas-city.ts";
+import { hasSessionFor } from "./team-schedule.ts";
+import { athletesForSession, nextUnpaidTrainingDates, kasRecordCity, kasCityBalance, monthlyProjection, sessionDatesForCity, summarizeCityKas, summarizeCityTransactions } from "./kas-city.ts";
 
 test("kas city comes from the record, then the athlete, and never invents one", () => {
   const athletes = new Map<string, string | undefined>([["a", "Jakarta"], ["b", "  "]]);
@@ -138,13 +139,13 @@ test("session coverage is per city: a libur in one city does not cancel the othe
     { date: "2026-10-17", city: "Bandung" },
     { date: "2026-10-18", city: "Gabungan" },
   ];
-  assert.equal(hasSessionForAthlete(sessions, "2026-10-17", "Jakarta"), false);
-  assert.equal(hasSessionForAthlete(sessions, "2026-10-17", "Bandung"), true);
-  assert.equal(hasSessionForAthlete(sessions, "2026-10-17", ""), true);
-  assert.equal(hasSessionForAthlete(sessions, "2026-10-18", "Jakarta"), true);
-  assert.equal(hasSessionForAthlete(sessions, "2026-10-18", "Bandung"), true);
-  assert.equal(hasSessionForAthlete(sessions, "2026-10-19", "Bandung"), false);
-  assert.equal(hasSessionForAthlete([], "2026-10-17", "Jakarta"), false);
+  assert.equal(hasSessionFor(sessions, "2026-10-17", "Jakarta"), false);
+  assert.equal(hasSessionFor(sessions, "2026-10-17", "Bandung"), true);
+  assert.equal(hasSessionFor(sessions, "2026-10-17", ""), true);
+  assert.equal(hasSessionFor(sessions, "2026-10-18", "Jakarta"), true);
+  assert.equal(hasSessionFor(sessions, "2026-10-18", "Bandung"), true);
+  assert.equal(hasSessionFor(sessions, "2026-10-19", "Bandung"), false);
+  assert.equal(hasSessionFor([], "2026-10-17", "Jakarta"), false);
 });
 
 test("next unpaid training dates: rolls over to the next sessions for the athlete's city", () => {
@@ -166,4 +167,15 @@ test("next unpaid training dates: rolls over to the next sessions for the athlet
   // Hanya tanggal sesudah afterDate, dan limit berlaku.
   assert.deepEqual(nextUnpaidTrainingDates(sessions, "Jakarta", new Set(), "2026-11-14", 1), ["2026-11-18"]);
   assert.deepEqual(nextUnpaidTrainingDates(sessions, "Jakarta", new Set(), "2026-11-21", 10), []);
+});
+
+test("summarizeCityKas writes off what deleted athletes still owed but keeps what they paid", () => {
+  const cities = new Map([["a", "Bandung"]]);
+  const records = [
+    { athleteId: "a", totalBilled: 26000, paidAmount: 0 },
+    { athleteId: "gone", totalBilled: 26000, paidAmount: 0 },
+    { athleteId: "gone", totalBilled: 13000, isSettled: true },
+  ];
+  assert.deepEqual(summarizeCityKas(records, cities, "all"), { billed: 39000, settled: 13000, outstanding: 26000, unknown: 0 });
+  assert.deepEqual(summarizeCityKas(records, cities, "Bandung"), { billed: 26000, settled: 0, outstanding: 26000, unknown: 0 });
 });
