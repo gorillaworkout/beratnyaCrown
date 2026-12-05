@@ -210,6 +210,7 @@ export default function KasPage() {
   const [futureBulkAthleteId, setFutureBulkAthleteId] = useState("");
   const [futureBulkDates, setFutureBulkDates] = useState<string[]>([]);
   const [futureBulkSelected, setFutureBulkSelected] = useState<string[]>([]);
+  const [futureBulkDebts, setFutureBulkDebts] = useState<{ date: string; outstanding: number }[]>([]);
   const [futureBulkRequestId, setFutureBulkRequestId] = useState("");
   const futureBulkLoadVersion = useRef(0);
 
@@ -1069,7 +1070,7 @@ export default function KasPage() {
               <div className="mb-4 flex items-start justify-between gap-3">
                 <div>
                   <h3 className="text-xl font-bold text-white">Bayar Kas Bulk</h3>
-                  <p className="mt-1 text-sm text-slate-400">Pilih atlet dan tanggal latihan dari Calendar.</p>
+                  <p className="mt-1 text-sm text-slate-400">Pilih atlet, lalu tunggakan dan latihan yang mau dibayar.</p>
                 </div>
                 <button onClick={() => setShowFutureBulkModal(false)} aria-label="Tutup"><XCircle className="h-6 w-6 text-slate-400 hover:text-white" /></button>
               </div>
@@ -1083,15 +1084,23 @@ export default function KasPage() {
                   setFutureBulkAthleteId(athleteId);
                   setFutureBulkDates([]);
                   setFutureBulkSelected([]);
+                  setFutureBulkDebts([]);
                   setStatusMessage(null);
                   const athlete = athletes.find((a) => a.id === athleteId);
                   if (!athlete) return;
+                  const today = jakartaDateString();
+                  const debts = allRecords
+                    .filter((r) => r.athleteId === athleteId && r.date <= today && kasOutstanding(r) > 0)
+                    .map((r) => ({ date: r.date, outstanding: kasOutstanding(r) }))
+                    .sort((a, b) => a.date.localeCompare(b.date));
+                  setFutureBulkDebts(debts);
+                  setFutureBulkSelected(debts.map((d) => d.date));
                   try {
                     const paidDates = new Set(allRecords.filter((r) => r.athleteId === athleteId && kasPaidAmount(r) >= 13000).map((r) => r.date));
-                    const dates = nextTrainingDates(await getTrainingDates(athlete.city), new Date().toLocaleDateString("sv-SE"), 24).filter((date) => !paidDates.has(date));
+                    const dates = nextTrainingDates(await getTrainingDates(athlete.city), today, 24).filter((date) => !paidDates.has(date));
                     if (futureBulkLoadVersion.current !== loadVersion) return;
                     setFutureBulkDates(dates);
-                    setFutureBulkSelected(dates.slice(0, 8));
+                    setFutureBulkSelected(debts.map((d) => d.date));
                   } catch {
                     if (futureBulkLoadVersion.current === loadVersion) setStatusMessage({ ok: false, text: "Gagal memuat Calendar. Coba pilih atlet lagi." });
                   }
@@ -1104,11 +1113,32 @@ export default function KasPage() {
 
               {futureBulkAthleteId && (
                 <>
+                  <div className="min-h-0 flex-1 overflow-y-auto">
                   <div className="my-3 flex items-center justify-between gap-3">
-                    <p className="text-sm font-semibold text-slate-300">Tanggal latihan mendatang</p>
-                    <button onClick={() => setFutureBulkSelected(futureBulkDates.slice(0, 8))} className="shrink-0 text-xs font-medium text-cyan-400 hover:text-cyan-300">Pilih 8 Terdekat</button>
+                    <p className="text-sm font-semibold text-slate-300">Tunggakan</p>
+                    {futureBulkDebts.length > 0 && <p className="text-xs font-medium text-rose-300">Rp {futureBulkDebts.reduce((sum, d) => sum + d.outstanding, 0).toLocaleString("id-ID")}</p>}
                   </div>
-                  <div className="min-h-0 flex-1 overflow-y-auto rounded-xl border border-white/10 bg-white/5">
+                  <div className="rounded-xl border border-white/10 bg-white/5">
+                    {futureBulkDebts.length === 0 ? <p className="p-4 text-sm text-slate-400">Tidak ada tunggakan.</p> : (
+                      <ul className="divide-y divide-white/5">
+                        {futureBulkDebts.map(({ date, outstanding }) => {
+                          const checked = futureBulkSelected.includes(date);
+                          return <li key={date}>
+                            <label className={`flex cursor-pointer items-center gap-3 px-4 py-3 ${checked ? "bg-rose-500/10" : "hover:bg-white/[0.03]"}`}>
+                              <input type="checkbox" checked={checked} onChange={() => setFutureBulkSelected((prev) => checked ? prev.filter((d) => d !== date) : [...prev, date].sort())} className="h-4 w-4 accent-rose-500" />
+                              <span className="flex-1 text-sm text-white">{format(new Date(`${date}T00:00:00`), "EEEE, dd MMM yyyy", { locale: idLocale })}</span>
+                              <span className="text-sm font-bold text-rose-300">Rp {outstanding.toLocaleString("id-ID")}</span>
+                            </label>
+                          </li>;
+                        })}
+                      </ul>
+                    )}
+                  </div>
+                  <div className="my-3 flex items-center justify-between gap-3">
+                    <p className="text-sm font-semibold text-slate-300">Bayar di muka</p>
+                    <button onClick={() => setFutureBulkSelected((prev) => [...prev.filter((d) => futureBulkDebts.some((x) => x.date === d)), ...futureBulkDates.slice(0, 8)].sort())} className="shrink-0 text-xs font-medium text-cyan-400 hover:text-cyan-300">Pilih 8 Terdekat</button>
+                  </div>
+                  <div className="rounded-xl border border-white/10 bg-white/5">
                     {futureBulkDates.length === 0 ? <p className="p-4 text-sm text-slate-500">Tidak ada jadwal mendatang untuk kota atlet ini.</p> : (
                       <ul className="divide-y divide-white/5">
                         {futureBulkDates.map((date) => {
@@ -1124,9 +1154,10 @@ export default function KasPage() {
                       </ul>
                     )}
                   </div>
+                  </div>
                   <div className="mt-4 rounded-xl border border-white/10 bg-white/5 p-4">
-                    <p className="text-xs text-slate-400">{futureBulkSelected.length} sesi dipilih</p>
-                    <p className="mt-0.5 text-lg font-black text-cyan-400">Rp {(futureBulkSelected.length * 13000).toLocaleString("id-ID")}</p>
+                    <p className="text-xs text-slate-400">{futureBulkSelected.length} tanggal dipilih</p>
+                    <p className="mt-0.5 text-lg font-black text-cyan-400">Rp {futureBulkSelected.reduce((sum, date) => sum + (futureBulkDebts.find((d) => d.date === date)?.outstanding ?? 13000), 0).toLocaleString("id-ID")}</p>
                   </div>
                 </>
               )}
@@ -1152,6 +1183,7 @@ export default function KasPage() {
                       setFutureBulkAthleteId("");
                       setFutureBulkDates([]);
                       setFutureBulkSelected([]);
+                      setFutureBulkDebts([]);
                       await loadData();
                     } catch (error) {
                       console.error(error);
@@ -1161,7 +1193,7 @@ export default function KasPage() {
                     }
                   }}
                   className="flex-1 rounded-xl bg-cyan-500 px-4 py-3 text-sm font-bold text-black hover:bg-cyan-400 disabled:opacity-50"
-                >{isSubmitting ? "Memproses..." : `Bayar ${futureBulkSelected.length} Sesi`}</button>
+                >{isSubmitting ? "Memproses..." : `Bayar ${futureBulkSelected.length} Tanggal`}</button>
               </div>
             </div>
           </div>

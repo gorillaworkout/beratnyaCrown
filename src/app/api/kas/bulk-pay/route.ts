@@ -4,6 +4,7 @@ import { adminDb } from "@/lib/firebase-admin";
 import { hasSessionFor, listTrainingSessions, type StoredSchedule } from "@/lib/team-schedule";
 import { authErrorResponse, requireAdmin } from "@/lib/server-auth";
 import { isValidRequestId } from "@/lib/savings-client";
+import { kasOutstanding } from "@/lib/kas-payment";
 
 export async function POST(request: Request) {
   try {
@@ -16,8 +17,8 @@ export async function POST(request: Request) {
     if (!isValidRequestId(body?.requestId) || typeof body?.athleteId !== "string" || !body.athleteId) {
       return Response.json({ error: "Data pembayaran tidak valid." }, { status: 400 });
     }
-    if (dates.length < 1 || dates.length > 24 || dates.some((date) => typeof date !== "string" || date <= today)) {
-      return Response.json({ error: "Pilih 1–24 tanggal latihan mendatang." }, { status: 400 });
+    if (dates.length < 1 || dates.length > 60 || dates.some((date) => !/^\d{4}-\d{2}-\d{2}$/.test(date))) {
+      return Response.json({ error: "Pilih 1–60 tanggal (tunggakan atau latihan mendatang)." }, { status: 400 });
     }
 
     const normalizedDates = [...dates].sort();
@@ -44,12 +45,16 @@ export async function POST(request: Request) {
       }
       if (!athlete.exists || athlete.data()?.kasExempt) throw new Error("ATHLETE_INVALID");
 
-      const city = String(athlete.data()?.city ?? "").trim();
-      const stored = schedules.docs.map((doc) => ({ ...(doc.data() as Omit<StoredSchedule, "id">), id: doc.id }));
-      const eventDates = new Set(events.docs.map((doc) => doc.data().date).filter((date): date is string => typeof date === "string"));
-      const sessions = listTrainingSessions(stored, normalizedDates[0], normalizedDates[normalizedDates.length - 1], eventDates);
-      if (normalizedDates.some((date) => !hasSessionFor(sessions, date, city))) {
-        throw new Error("INVALID_TRAINING_DATE");
+      // Future dates must be training dates for the athlete; past dates are arrears and must already have a row.
+      const futureDates = normalizedDates.filter((date) => date > today);
+      if (futureDates.length > 0) {
+        const city = String(athlete.data()?.city ?? "").trim();
+        const stored = schedules.docs.map((doc) => ({ ...(doc.data() as Omit<StoredSchedule, "id">), id: doc.id }));
+        const eventDates = new Set(events.docs.map((doc) => doc.data().date).filter((date): date is string => typeof date === "string"));
+        const sessions = listTrainingSessions(stored, futureDates[0], futureDates[futureDates.length - 1], eventDates);
+        if (futureDates.some((date) => !hasSessionFor(sessions, date, city))) {
+          throw new Error("INVALID_TRAINING_DATE");
+        }
       }
 
       const recordsByDate = new Map<string, typeof kasRecords.docs>();
@@ -63,6 +68,12 @@ export async function POST(request: Request) {
         if (matches.length > 1) throw new Error("DUPLICATE_KAS_RECORD");
         const existing = matches[0];
         const old = existing?.data();
+        if (date <= today) {
+          // Arrears: settle what is still owed on the existing row.
+          if (!existing || kasOutstanding(old ?? {}) <= 0) throw new Error("NOTHING_OWED");
+          transaction.set(existing.ref, { paidAmount: old?.totalBilled ?? 0, isSettled: true, updatedAt: FieldValue.serverTimestamp() }, { merge: true });
+          return;
+        }
         const ref = existing?.ref ?? adminDb.collection("crown-kas-daily").doc(`${body.athleteId}_${date}`);
         const totalBilled = Math.max(old?.totalBilled ?? 0, 13_000);
         const legacyPaid = old?.paidAmount ?? (old?.isSettled ? old?.totalBilled ?? 0 : 0);
@@ -105,6 +116,7 @@ export async function POST(request: Request) {
     const message = error instanceof Error ? error.message : "";
     if (message === "ATHLETE_INVALID") return Response.json({ error: "Atlet tidak ditemukan atau bebas kas." }, { status: 400 });
     if (message === "INVALID_TRAINING_DATE") return Response.json({ error: "Tanggal harus berasal dari Calendar atlet tersebut." }, { status: 400 });
+    if (message === "NOTHING_OWED") return Response.json({ error: "Ada tanggal lampau yang tidak punya tunggakan. Muat ulang lalu coba lagi." }, { status: 409 });
     if (message === "REQUEST_ID_CONFLICT") return Response.json({ error: "Permintaan pembayaran berubah. Muat ulang lalu coba lagi." }, { status: 409 });
     if (message === "DUPLICATE_KAS_RECORD") return Response.json({ error: "Ada data kas ganda. Rapikan data sebelum pembayaran." }, { status: 409 });
     console.error("Failed to bulk pay kas", error);
