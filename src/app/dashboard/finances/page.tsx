@@ -307,7 +307,6 @@ export default function FinancesPage() {
     <main className="min-h-screen bg-[radial-gradient(circle_at_top,_#1a1a1a,_#050505_55%,_#000_100%)] p-3 text-slate-100 sm:p-4">
       <div className="mx-auto flex w-full max-w-6xl flex-col gap-4">
 
-        {/* Header */}
         <header className="flex flex-col gap-4 rounded-2xl border border-white/10 bg-black/40 p-4 sm:p-6 backdrop-blur-xl">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
@@ -339,7 +338,6 @@ export default function FinancesPage() {
           </div>
         </header>
 
-        {/* Summary Cards */}
         <section className="grid grid-cols-2 gap-3 sm:grid-cols-4">
           <div className="rounded-xl border border-emerald-500/20 bg-emerald-500/5 p-4 backdrop-blur-xl">
             <p className="text-[10px] font-bold text-emerald-400/80 uppercase tracking-wider mb-1 flex items-center gap-1"><TrendingUp className="w-3 h-3"/> Pemasukan</p>
@@ -367,7 +365,6 @@ export default function FinancesPage() {
           </div>
         </section>
 
-        {/* Tabs */}
         <div className="flex gap-1 border-b border-white/10 pb-1 mt-4 overflow-x-auto whitespace-nowrap">
           <button 
             onClick={() => setActiveTab("income")} 
@@ -395,7 +392,6 @@ export default function FinancesPage() {
           </button>
         </div>
 
-        {/* Tab Content: Income */}
         {activeTab === "income" && (
           <div className="rounded-2xl border border-white/10 bg-black/40 backdrop-blur-xl overflow-hidden">
             <div className="overflow-x-auto">
@@ -442,7 +438,6 @@ export default function FinancesPage() {
           </div>
         )}
 
-        {/* Tab Content: Expense */}
         {activeTab === "expense" && (
           <div className="rounded-2xl border border-white/10 bg-black/40 backdrop-blur-xl overflow-hidden">
             <div className="overflow-x-auto">
@@ -497,7 +492,6 @@ export default function FinancesPage() {
           </div>
         )}
 
-        {/* Tab Content: Debt */}
         {activeTab === "debt" && (
           <div className="rounded-2xl border border-white/10 bg-black/40 backdrop-blur-xl overflow-hidden">
              <div className="overflow-x-auto">
@@ -549,7 +543,6 @@ export default function FinancesPage() {
           </div>
         )}
 
-        {/* Tab Content: Needs */}
         {activeTab === "needs" && (
           <div className="rounded-2xl border border-white/10 bg-black/40 backdrop-blur-xl overflow-hidden flex flex-col">
             <div className="p-4 sm:p-6 border-b border-white/10 flex flex-col sm:flex-row justify-between sm:items-center gap-4">
@@ -614,7 +607,6 @@ export default function FinancesPage() {
 
       </div>
 
-      {/* Modal Add Record */}
       {showModal && (
         <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/80 px-4 backdrop-blur-sm">
           <div className="w-full max-w-md rounded-2xl border border-white/10 bg-zinc-950 p-6 shadow-2xl">
@@ -680,7 +672,6 @@ export default function FinancesPage() {
         </div>
       )}
 
-      {/* Modal Add Need (Wishlist) */}
       {showNeedModal && (
         <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/80 px-4 backdrop-blur-sm">
           <div className="w-full max-w-md rounded-2xl border border-white/10 bg-zinc-950 p-6 shadow-2xl">
@@ -726,7 +717,6 @@ export default function FinancesPage() {
         </div>
       )}
 
-      {/* Modal Mark Need Bought */}
       {showMarkBoughtModal && markBoughtNeed && (
         <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/80 px-4 backdrop-blur-sm">
           <div className="w-full max-w-md rounded-2xl border border-white/10 bg-zinc-950 p-6 shadow-2xl">

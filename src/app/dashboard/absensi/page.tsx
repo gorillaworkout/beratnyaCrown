@@ -214,7 +214,6 @@ export default function AbsensiPage() {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [todayStr, user?.uid, authLoading]);
 
-  // Check in
   const handleCheckIn = async () => {
     if (!user || !activeLoc) return;
     setChecking(true);
@@ -336,7 +335,6 @@ export default function AbsensiPage() {
     <main className="min-h-screen bg-[radial-gradient(circle_at_top,_#1a1a1a,_#050505_55%,_#000_100%)] p-4 text-slate-100 sm:p-6">
       <div className="mx-auto flex w-full max-w-6xl flex-col gap-6">
 
-        {/* Header */}
         <header className={`flex flex-wrap items-center justify-between gap-4 rounded-2xl border p-6 ${glassCardClass}`}>
           <div className="flex items-center gap-4">
             <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-gradient-to-br from-emerald-500 to-green-600 shadow-lg shadow-emerald-500/20">
@@ -352,7 +350,6 @@ export default function AbsensiPage() {
           </Badge>
         </header>
 
-        {/* Check-in Card */}
         <Card className={glassCardClass}>
           <CardHeader>
             <CardTitle className="text-white">📍 Absen Sekarang</CardTitle>
@@ -393,7 +390,6 @@ export default function AbsensiPage() {
               </div>
             )}
 
-            {/* Location selector */}
             {locations.length > 1 && (
               <div className="space-y-2">
                 <p className="text-xs font-medium text-slate-400">Pilih Lokasi Latihan:</p>
@@ -409,7 +405,6 @@ export default function AbsensiPage() {
               </div>
             )}
 
-            {/* Location info */}
             {activeLoc && (
               <div className="flex items-center gap-2 rounded-lg border border-white/5 bg-white/[0.02] px-4 py-3">
                 <MapPin className="h-4 w-4 text-cyan-400" />
@@ -420,7 +415,6 @@ export default function AbsensiPage() {
               </div>
             )}
 
-            {/* Admin: Location manager */}
             {isAdmin && (
               <div className="space-y-3">
                 <button onClick={() => setShowLocManager(!showLocManager)} className="text-xs text-slate-500 hover:text-slate-300 transition-colors">
@@ -466,7 +460,6 @@ export default function AbsensiPage() {
           </CardContent>
         </Card>
 
-        {/* Today's Attendance */}
         <Card className={glassCardClass}>
           <CardHeader>
             <div className="flex flex-wrap items-center justify-between gap-3">
@@ -505,7 +498,6 @@ export default function AbsensiPage() {
           </CardContent>
         </Card>
 
-        {/* Monthly Summary */}
         <Card className={glassCardClass}>
           <CardHeader>
             <CardTitle className="text-white">📊 Rekap Absensi Bulan Ini</CardTitle>
@@ -547,7 +539,6 @@ export default function AbsensiPage() {
           </CardContent>
         </Card>
 
-        {/* Riwayat Personal */}
         {user && (
           <Card className={glassCardClass}>
             <CardHeader>

@@ -102,7 +102,6 @@ export function Sidebar() {
 
   return (
     <>
-      {/* Mobile toggle */}
       <button
         onClick={() => setOpen(!open)}
         className="fixed left-4 top-4 z-50 rounded-xl border border-white/20 bg-black/60 p-2 backdrop-blur-md md:hidden"
@@ -115,7 +114,6 @@ export function Sidebar() {
         )}
       </button>
 
-      {/* Overlay */}
       {open && (
         <div
           className="fixed inset-0 z-30 bg-black/50 md:hidden"
@@ -123,13 +121,11 @@ export function Sidebar() {
         />
       )}
 
-      {/* Sidebar */}
       <aside
         className={`fixed left-0 top-0 z-40 flex h-full w-64 flex-col border-r border-white/10 bg-black/90 backdrop-blur-xl transition-transform md:translate-x-0 ${
           open ? "translate-x-0" : "-translate-x-full"
         }`}
       >
-        {/* Logo */}
         <div className="flex items-center gap-3 border-b border-white/10 p-5">
           <div className="flex h-10 w-10 items-center justify-center rounded-xl border border-white/20 bg-white/10">
             <Image
@@ -146,7 +142,6 @@ export function Sidebar() {
           </div>
         </div>
 
-        {/* Nav */}
         <nav className="flex-1 space-y-1 p-3">
           {navItems.map((item) => {
             const isActive =
@@ -175,7 +170,6 @@ export function Sidebar() {
           })}
         </nav>
 
-        {/* User + Logout */}
         <div className="border-t border-white/10 p-4">
           {user && (
             <div className="flex items-center gap-3">

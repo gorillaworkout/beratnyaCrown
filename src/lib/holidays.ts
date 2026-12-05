@@ -1,4 +1,3 @@
-// Helper untuk daftar tanggal merah statis
 export const PUBLIC_HOLIDAYS_2026: Record<string, string> = {
   "2026-01-01": "Tahun Baru Masehi",
   "2026-02-14": "Isra Mikraj Nabi Muhammad SAW",

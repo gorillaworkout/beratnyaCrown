@@ -164,7 +164,6 @@ function renumber(rows: ManualRow[]): ManualRow[] {
   return rows.map((r, i) => ({ ...r, rank: r.rank > 0 ? r.rank : i + 1 }));
 }
 
-/* --------------------------- name matching -------------------------- */
 
 export type AthleteRef = { id: string; name: string; stravaName?: string };
 
@@ -214,7 +213,6 @@ export function matchAthlete(displayName: string, athletes: AthleteRef[]): strin
   return candidates.length === 1 ? candidates[0].id : null;
 }
 
-/* ------------------------------ entries ----------------------------- */
 
 export type WeeklyEntry = ManualRow & { crownAthleteId: string | null; crownName: string | null };
 

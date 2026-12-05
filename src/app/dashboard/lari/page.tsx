@@ -5,6 +5,7 @@ import { AlertTriangle, CalendarClock, ChevronLeft, ChevronRight, ClipboardPaste
 import { useAuth } from "@/lib/auth-context";
 import { bearerHeaders } from "@/lib/client-auth";
 import { shiftWeekKey, weekKeyOf, weekRange } from "@/lib/strava-week";
+import { seasonWeekNumber } from "@/lib/strava-season";
 import { km, RankBadge, SeasonTable, WeekTable, type SeasonRow, type WeekEntry } from "@/components/lari/season-table";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -21,8 +22,8 @@ const fmt = (date?: string, year = true) => (date ? new Date(`${date}T00:00:00Z`
 const fmtTime = (iso?: string | null) => (iso ? new Date(iso).toLocaleString("id-ID", { timeZone: "Asia/Jakarta", dateStyle: "medium", timeStyle: "short" }) + " WIB" : "");
 const weekDates = (key: string) => { const r = weekRange(key); return `${fmt(r.start, false)} – ${fmt(r.end)}`; };
 const weekNo = (key: string) => {
-  const [year, n] = key.split("-W");
-  return `Minggu ${Number(n)}${year !== weekKeyOf(new Date()).slice(0, 4) ? ` ${year}` : ""}`;
+  const n = seasonWeekNumber(key);
+  return n >= 1 ? `Minggu ke-${n}` : `Pra-musim (${key})`;
 };
 
 const field = "h-11 w-full rounded-md border border-input bg-background px-3 text-base sm:text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";

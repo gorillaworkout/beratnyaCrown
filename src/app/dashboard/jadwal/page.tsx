@@ -302,7 +302,6 @@ export default function JadwalPage() {
       }));
       setScheduleData(schedules);
       
-      // Fetch calendar version
       try {
         const verDoc = await getDoc(doc(db, "crown-system", "calendar-version"));
         if (verDoc.exists()) {
@@ -964,7 +963,6 @@ export default function JadwalPage() {
   return (
     <div className="min-h-screen bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-slate-900 via-gray-900 to-black p-4 text-slate-100">
       <div className="mx-auto max-w-5xl space-y-6">
-        {/* Header */}
         <div className="text-center space-y-2 py-6 relative">
           <div className="flex items-center justify-center gap-3">
             <Calendar className="h-8 w-8 text-cyan-400" />
@@ -988,7 +986,6 @@ export default function JadwalPage() {
           </Button>
         </div>
 
-        {/* Summary Cards */}
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
           <Card className={glassCardClass}>
             <CardContent className="p-4 text-center">
@@ -1046,7 +1043,6 @@ export default function JadwalPage() {
           </Card>
         </div>
 
-        {/* Events & Lomba Card */}
         <Card className={glassCardClass}>
           <CardHeader>
             <CardTitle className="text-white flex items-center gap-2">
@@ -1057,7 +1053,6 @@ export default function JadwalPage() {
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-3">
-            {/* Full Team Summary */}
             {(() => {
               const kejurda = events.find(e => e.name.toLowerCase().includes("kejurda"));
               const kejurnas = events.find(e => e.name.toLowerCase().includes("kejurnas"));
@@ -1170,13 +1165,11 @@ export default function JadwalPage() {
           </CardContent>
         </Card>
 
-        {/* Calendar View Card */}
         <Card className={glassCardClass}>
           <CardHeader>
             <CardTitle className="text-white flex items-center gap-2">📅 Kalender <span className="text-xs font-normal text-slate-400 bg-white/5 px-2 py-0.5 rounded-full border border-white/10">v0.1.{calendarVersion}</span></CardTitle>
           </CardHeader>
           <CardContent className="space-y-4">
-            {/* Month Navigation */}
             <div className="flex items-center justify-between">
               <Button
                 variant="ghost"
@@ -1225,7 +1218,6 @@ export default function JadwalPage() {
               </a>
             </div>
 
-            {/* Day Headers */}
             <div className="grid grid-cols-7 gap-1 text-center text-xs font-semibold">
               {SHORT_DAY_NAMES.map((d, i) => (
                 <div
@@ -1237,7 +1229,6 @@ export default function JadwalPage() {
               ))}
             </div>
 
-            {/* Calendar Grid */}
             <div className="grid grid-cols-7 gap-1">
               {calendarGrid.map((cell, idx) => {
                 if (cell === null) {
@@ -1355,7 +1346,6 @@ export default function JadwalPage() {
               })}
             </div>
 
-            {/* Legend */}
             <div className="flex flex-wrap gap-4 text-xs text-slate-400 pt-2 border-t border-white/10">
               <div className="flex items-center gap-1.5">
                 <div className="w-3 h-3 rounded-full ring-2 ring-cyan-400" />
@@ -1406,7 +1396,6 @@ export default function JadwalPage() {
           </CardContent>
         </Card>
 
-        {/* Schedule List Card */}
         <Card className={glassCardClass}>
           <CardHeader className="flex flex-row items-center justify-between">
             <div>
@@ -1618,7 +1607,6 @@ export default function JadwalPage() {
         </Card>
 
         
-        {/* Rekap Izin Bulan Ini */}
         <Card className={glassCardClass}>
           <CardHeader className="pb-3">
             <CardTitle className="text-lg text-white">📊 Rekap Izin Bulan Ini</CardTitle>
@@ -1646,13 +1634,11 @@ export default function JadwalPage() {
           </CardContent>
         </Card>
 
-        {/* Footer */}
         <div className="text-center text-xs text-slate-600 pb-4">
           👑 Crown Allstar Cheerleading
         </div>
       </div>
 
-      {/* Edit Schedule Dialog */}
       <Dialog open={editDialogOpen} onOpenChange={setEditDialogOpen}>
         <DialogContent className="bg-slate-900 border-white/10 text-white max-w-md">
           <DialogHeader>
@@ -1812,7 +1798,6 @@ export default function JadwalPage() {
               </Button>
             </div>
 
-            {/* Izin Button — inside dialog, clean layout */}
             {(editForm.status === "latihan" || editForm.status === "tambahan") && (
               <Button
                 onClick={() => { setEditDialogOpen(false); openAbsenceDialog(editingDate || ""); }}
@@ -1853,7 +1838,6 @@ export default function JadwalPage() {
         </DialogContent>
       </Dialog>
 
-      {/* Add Schedule Dialog */}
       <Dialog open={addDialogOpen} onOpenChange={setAddDialogOpen}>
         <DialogContent className="bg-slate-900 border-white/10 text-white max-w-md">
           <DialogHeader>
@@ -1995,10 +1979,8 @@ export default function JadwalPage() {
         </DialogContent>
       </Dialog>
 
-        {/* Absence Dialog — Redesigned */}
         <Dialog open={absenceDialogOpen} onOpenChange={setAbsenceDialogOpen}>
           <DialogContent className="bg-slate-900 border-white/10 text-white max-w-lg max-h-[90vh] flex flex-col p-0 gap-0">
-            {/* Header */}
             <div className="p-4 pb-3 border-b border-white/10">
               <DialogHeader>
                 <DialogTitle className="text-white flex items-center gap-2">
@@ -2025,7 +2007,6 @@ export default function JadwalPage() {
                 )}
               </DialogHeader>
 
-              {/* Division Filter Tabs */}
               <div className={`flex gap-1.5 mt-3 ${absenceMode === "self" ? "hidden" : ""}`}>
                 {(["all", "All Girl", "Coed"] as const).map(div => (
                   <button
@@ -2051,7 +2032,6 @@ export default function JadwalPage() {
                 ))}
               </div>
 
-              {/* Search */}
               <div className={`relative mt-3 ${absenceMode === "self" ? "hidden" : ""}`}>
                 <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-500" />
                 <Input
@@ -2063,7 +2043,6 @@ export default function JadwalPage() {
               </div>
             </div>
 
-            {/* Athlete List — scrollable */}
             <div className="flex-1 overflow-y-auto p-4 space-y-1.5 min-h-0">
               {(absenceMode === "self" && selfAthlete ? [selfAthlete] : athleteList)
                 .filter(a => {
@@ -2119,7 +2098,6 @@ export default function JadwalPage() {
                 })}
             </div>
 
-            {/* Sticky Save Button */}
             <div className="p-4 pt-3 border-t border-white/10 bg-slate-900/80 backdrop-blur-sm">
               <Button
                 onClick={saveAbsences}
@@ -2132,7 +2110,6 @@ export default function JadwalPage() {
           </DialogContent>
         </Dialog>
 
-        {/* Toast Notification */}
         {toast && (
           <div className={`fixed bottom-6 left-1/2 -translate-x-1/2 z-[100] px-5 py-3 rounded-xl text-sm font-medium shadow-2xl transition-all duration-300 ${
             toast.type === 'success'

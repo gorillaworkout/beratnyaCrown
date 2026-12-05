@@ -60,7 +60,6 @@ function Board({ items, showWeeks }: { items: Item[]; showWeeks: boolean }) {
         ))}
       </ol>
 
-      {/* laptop: full table */}
       <div className="hidden md:block">
         <table className="w-full text-sm">
           <thead>

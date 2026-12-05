@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import type { WeeklyEntry } from "./strava-manual.ts";
-import { aggregateSeason, daysUntil, seasonEnd, seasonSummary, weeksBetween } from "./strava-season.ts";
+import { aggregateSeason, daysUntil, seasonEnd, seasonSummary, seasonWeekNumber, weeksBetween } from "./strava-season.ts";
 
 const e = (name: string, km: number, runs: number, extra: Partial<WeeklyEntry> = {}): WeeklyEntry => ({
   rank: 0, name, distanceM: km * 1000, runs, longestM: km * 500, avgPaceSPerKm: 360, elevationM: 10, crownAthleteId: null, crownName: null, ...extra,
@@ -85,4 +85,11 @@ test("daysUntil", () => {
   assert.equal(daysUntil("2026-12-05", "2026-12-05"), 0);
   assert.equal(daysUntil("2026-12-05", "2027-01-01"), 27);
   assert.equal(daysUntil("2026-12-05", "2026-12-01"), -4);
+});
+
+test("seasonWeekNumber counts from the season start, across the year boundary", () => {
+  assert.equal(seasonWeekNumber("2026-W49"), 1);
+  assert.equal(seasonWeekNumber("2026-W53"), 5);
+  assert.equal(seasonWeekNumber("2027-W01"), 6);
+  assert.equal(seasonWeekNumber("2026-W48"), 0);
 });

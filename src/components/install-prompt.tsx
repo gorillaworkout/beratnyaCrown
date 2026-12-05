@@ -121,7 +121,6 @@ export function InstallPrompt() {
 
   return (
     <div className="relative overflow-hidden rounded-2xl border border-amber-500/30 bg-gradient-to-r from-amber-500/10 via-amber-600/5 to-transparent p-4 backdrop-blur-md shadow-lg shadow-amber-500/5">
-      {/* Dismiss */}
       <button
         onClick={handleDismiss}
         className="absolute top-2 right-2 p-1.5 rounded-full text-slate-400 hover:text-white hover:bg-white/10 transition-colors z-10"
@@ -130,7 +129,6 @@ export function InstallPrompt() {
         <X className="h-4 w-4" />
       </button>
 
-      {/* Header */}
       <div className="flex items-center gap-3 mb-3">
         <div className="flex-shrink-0 rounded-xl bg-gradient-to-br from-amber-500 to-amber-700 p-2.5 shadow-lg shadow-amber-500/20">
           <Download className="h-5 w-5 text-white" />
@@ -249,7 +247,6 @@ export function InstallPrompt() {
         </div>
       )}
 
-      {/* Desktop */}
       {!canInstall && platform === "desktop" && (
         <div className="space-y-2.5">
           <p className="text-xs font-semibold text-amber-400 uppercase tracking-wider">

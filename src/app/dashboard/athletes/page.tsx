@@ -444,7 +444,6 @@ export default function AthletesDashboardPage() {
     <main className="min-h-screen bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-slate-900 via-gray-900 to-black p-3 text-slate-100 sm:p-6 lg:p-8">
       <div className="mx-auto max-w-5xl space-y-6">
         
-        {/* Header */}
         <div className="space-y-1 pt-2 pb-1">
           <div className="flex items-center gap-3">
             <div className="rounded-xl bg-gradient-to-br from-rose-500 to-rose-700 p-2.5 shadow-lg shadow-rose-500/20">
@@ -475,11 +474,9 @@ export default function AthletesDashboardPage() {
             </TabsTrigger>
           </TabsList>
 
-          {/* ===== ATHLETES TAB ===== */}
           <TabsContent value="athletes" className="mt-0">
             <div className="space-y-4">
 
-              {/* Stats Cards */}
               <div className="grid grid-cols-4 gap-2 sm:gap-3">
                 <button
                   onClick={() => setFilterDivision("all")}
@@ -528,7 +525,6 @@ export default function AthletesDashboardPage() {
                 <span>{kasLoaded ? `${arrearsByAthlete.size} atlit` : "memuat…"}</span>
               </button>
 
-              {/* Add Button / Form */}
               {!showAddForm ? (
                 <button
                   onClick={() => setShowAddForm(true)}
@@ -573,7 +569,6 @@ export default function AthletesDashboardPage() {
                       );
                     })}
                   </div>
-                  {/* Gender */}
                   <div className="space-y-1.5">
                     <p className="text-[11px] text-slate-500 font-medium uppercase tracking-wider">Gender</p>
                     <div className="flex gap-2">
@@ -595,7 +590,6 @@ export default function AthletesDashboardPage() {
                     </div>
                   </div>
                   <select value={newAthleteCity} onChange={(e) => setNewAthleteCity(e.target.value)} className="h-9 w-full rounded-md border border-white/10 bg-black/40 px-3 text-sm text-white"><option value="">Pilih kota</option><option value="Bandung">Bandung</option><option value="Jakarta">Jakarta</option></select>
-                  {/* Role */}
                   <div className="space-y-1.5">
                     <p className="text-[11px] text-slate-500 font-medium uppercase tracking-wider">Role</p>
                     <div className="flex gap-2">
@@ -627,7 +621,6 @@ export default function AthletesDashboardPage() {
                 </div>
               )}
 
-              {/* Athletes Grid */}
               {filteredAthletes.length === 0 ? (
                 <div className="rounded-xl border border-white/10 bg-white/5 p-8 text-center">
                   <Users className="h-8 w-8 text-slate-600 mx-auto mb-2" />
@@ -681,7 +674,6 @@ export default function AthletesDashboardPage() {
                               );
                             })}
                           </div>
-                          {/* Gender Edit */}
                           <div className="flex gap-1.5">
                             {([["L", "♂ L", "sky"], ["P", "♀ P", "pink"]] as const).map(([val, label, color]) => (
                               <button
@@ -700,7 +692,6 @@ export default function AthletesDashboardPage() {
                             ))}
                           </div>
                           <select value={editingAthleteCity} onChange={(e) => setEditingAthleteCity(e.target.value)} className="h-8 w-full rounded-md border border-white/10 bg-black/40 px-2 text-xs text-white"><option value="">Pilih kota</option><option value="Bandung">Bandung</option><option value="Jakarta">Jakarta</option></select>
-                          {/* Role Edit */}
                           <div className="flex gap-1.5">
                             {([["athlete", "🏃 Atlet"], ["coach", "🎓 Coach"]] as const).map(([val, label]) => (
                               <button
@@ -740,7 +731,6 @@ export default function AthletesDashboardPage() {
                       ) : (
                         /* Display Mode — Compact Card */
                         <div className="p-3 flex flex-col items-center text-center">
-                          {/* Avatar */}
                           <div className={`h-11 w-11 rounded-full flex items-center justify-center text-base font-bold mb-2 ${
                             ath.divisions.length > 1
                               ? MULTI.avatar
@@ -749,10 +739,8 @@ export default function AthletesDashboardPage() {
                             {ath.name.charAt(0).toUpperCase()}
                           </div>
                           
-                          {/* Name */}
                           <p className="text-xs font-medium text-white truncate w-full leading-tight">{ath.name}</p>
                           
-                          {/* Division Pill */}
                           <div className="mt-1.5 flex items-center gap-1 flex-wrap justify-center">
                             <DivisionPills divisions={ath.divisions} size="xs" />
                             {ath.gender && (
@@ -767,32 +755,27 @@ export default function AthletesDashboardPage() {
                             {ath.city && <span className="inline-flex items-center rounded-full border border-white/10 bg-white/5 px-1.5 py-0.5 text-[10px] text-slate-300">{ath.city}</span>}
                           </div>
 
-                          {/* Role Badge */}
                           {ath.role === "coach" && (
                             <span className="mt-1 inline-flex items-center text-[9px] px-1.5 py-0.5 rounded-full bg-amber-500/15 text-amber-400 border border-amber-500/20 font-medium">
                               🎓 Coach
                             </span>
                           )}
 
-                          {/* Kas Exempt Badge */}
                           {ath.kasExempt && (
                             <span className="mt-1 inline-flex items-center text-[9px] px-1.5 py-0.5 rounded-full bg-amber-500/15 text-amber-400 border border-amber-500/20 font-medium">
                               Bebas Kas
                             </span>
                           )}
 
-                          {/* Vakum Badge */}
                           {ath.vakum && (
                             <span className="mt-1 inline-flex items-center text-[9px] px-1.5 py-0.5 rounded-full bg-violet-500/15 text-violet-300 border border-violet-500/30 font-medium">
                               Vakum
                             </span>
                           )}
 
-                          {/* Badge tunggakan / lunas kas */}
                           <KasArrearsBadge athleteId={ath.id} kasExempt={ath.kasExempt} loaded={kasLoaded} arrears={arrearsByAthlete} />
                           <AttendanceLine athleteId={ath.id} loaded={kasLoaded} attendance={attendanceByAthlete} />
 
-                          {/* Coach Fee Exempt Badge */}
                           {ath.coachFeeExempt && (
                             <span className="mt-1 inline-flex items-center text-[9px] px-1.5 py-0.5 rounded-full bg-cyan-500/15 text-cyan-400 border border-cyan-500/20 font-medium">
                               Bebas Iuran Pelatih
@@ -861,7 +844,6 @@ export default function AthletesDashboardPage() {
                 </div>
               )}
 
-              {/* Footer count */}
               {filteredAthletes.length > 0 && (
                 <p className="text-center text-[11px] text-slate-600 pb-4">
                   {filteredAthletes.length} dari {crownAthletes.length} atlit
@@ -870,7 +852,6 @@ export default function AthletesDashboardPage() {
             </div>
           </TabsContent>
 
-          {/* ===== USERS TAB ===== */}
           <TabsContent value="users" className="mt-0">
             <Card className="border-white/10 bg-white/5 backdrop-blur-md shadow-xl text-slate-100">
               <CardHeader className="pb-3 border-b border-white/5 px-4 sm:px-6">
@@ -890,7 +871,6 @@ export default function AthletesDashboardPage() {
                 </div>
               </CardHeader>
               <CardContent className="p-0">
-                {/* Mobile Card Layout */}
                 <div className="divide-y divide-white/5">
                   {isLoadingUsers ? (
                     <div className="p-8 text-center text-sm text-slate-500">Memuat data...</div>
@@ -899,7 +879,6 @@ export default function AthletesDashboardPage() {
                   ) : (
                     usersList.map((usr) => (
                       <div key={usr.uid} className="p-4 sm:px-6 space-y-3">
-                        {/* User info row */}
                         <div className="flex items-center gap-3">
                           {usr.photoURL ? (
                             <img src={usr.photoURL} alt="" className="h-10 w-10 rounded-full border border-white/10 shrink-0" referrerPolicy="no-referrer" />
@@ -922,7 +901,6 @@ export default function AthletesDashboardPage() {
                             </div>
                             <p className="text-[11px] text-slate-500 truncate">{usr.email}</p>
                           </div>
-                          {/* Status */}
                           {usr.disabled ? (
                             <span className="shrink-0 h-2 w-2 rounded-full bg-rose-500" title="Diblokir" />
                           ) : (
@@ -930,7 +908,6 @@ export default function AthletesDashboardPage() {
                           )}
                         </div>
 
-                        {/* Meta + Actions */}
                         <div className="flex items-center justify-between pl-[52px]">
                           <div className="text-[11px] text-slate-500 space-y-0.5">
                             <p>Join {new Date(usr.creationTime).toLocaleDateString('id-ID')}</p>
@@ -987,7 +964,6 @@ export default function AthletesDashboardPage() {
             </Card>
           </TabsContent>
 
-          {/* ===== LOGIN ACTIVITY TAB ===== */}
           <TabsContent value="logins" className="mt-0">
             <div className="space-y-4">
               <div className="rounded-xl border border-white/10 bg-white/5 p-4 space-y-2">

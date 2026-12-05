@@ -163,7 +163,6 @@ export default function InfoDashboardPage() {
   return (
     <main className="min-h-screen bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-slate-900 via-gray-900 to-black p-4 text-slate-100 sm:p-6 lg:p-8">
       <div className="mx-auto max-w-5xl space-y-8">
-        {/* Header Section */}
         <div className="space-y-2 py-4">
           <div className="flex items-center gap-3">
             <div className="rounded-xl bg-gradient-to-br from-amber-500 to-amber-700 p-2.5 shadow-lg shadow-amber-500/20">
@@ -178,10 +177,8 @@ export default function InfoDashboardPage() {
           </p>
         </div>
 
-        {/* Install App Banner */}
         <InstallPrompt />
 
-        {/* Progress Tracker (Timeline) */}
         <div className="pt-2">
           <h2 className="flex items-center gap-2 text-xl font-semibold text-white mb-4">
             <Flag className="h-5 w-5 text-emerald-400" />
@@ -202,7 +199,6 @@ export default function InfoDashboardPage() {
             </CardHeader>
             <CardContent className="pt-6">
 
-              {/* Timeline Container */}
               <div className="relative border-l-2 border-white/10 ml-3 md:ml-4 space-y-6">
 
                 {isMilestonesLoading ? (
@@ -211,7 +207,6 @@ export default function InfoDashboardPage() {
                   <p className="text-slate-400 ml-6 text-sm">Belum ada target yang dibuat.</p>
                 ) : milestones.map((ms, index) => (
                   <div key={ms.id} className="relative pl-6 md:pl-8 group">
-                    {/* Dot Indicator */}
                     <div className={`absolute -left-[9px] top-1.5 h-4 w-4 rounded-full border-2 border-black flex items-center justify-center text-[8px]
                       ${ms.status === 'done' ? 'bg-emerald-400' : ms.status === 'current' ? 'bg-amber-400 ring-2 ring-amber-400/30' : ms.status === 'delayed' ? 'bg-rose-400' : 'bg-slate-600'}
                     `}>
@@ -268,7 +263,6 @@ export default function InfoDashboardPage() {
                             </p>
                           )}
 
-                          {/* Admin Controls */}
                           {isAdmin && (
                             <div className="flex items-center gap-2 mt-3 pt-3 border-t border-white/5 opacity-0 group-hover:opacity-100 transition-opacity">
                               <button onClick={() => startEditing(ms)} className="text-xs flex items-center gap-1 text-amber-400 hover:text-amber-300 bg-amber-500/10 px-2 py-1 rounded">
@@ -289,7 +283,6 @@ export default function InfoDashboardPage() {
                 ))}
               </div>
 
-              {/* Admin Add Form */}
               {isAdmin && (
                 <div className="mt-8 pt-6 border-t border-white/10">
                   <h4 className="text-sm font-semibold text-emerald-400 mb-3 flex items-center gap-2">
@@ -325,9 +318,7 @@ export default function InfoDashboardPage() {
 
         <PaymentMethods />
 
-        {/* Main Grid */}
         <div className="grid gap-6 md:grid-cols-2">
-          {/* Section: Pembayaran & Administrasi */}
           <div className="space-y-6">
             <h2 className="flex items-center gap-2 text-xl font-semibold text-white">
               <Receipt className="h-5 w-5 text-emerald-400" />
@@ -341,7 +332,6 @@ export default function InfoDashboardPage() {
 
           </div>
 
-          {/* Section: Events & Team Info */}
           <div className="space-y-6">
             <h2 className="flex items-center gap-2 text-xl font-semibold text-white">
               <Trophy className="h-5 w-5 text-cyan-400" />
@@ -353,7 +343,6 @@ export default function InfoDashboardPage() {
           </div>
         </div>
 
-        {/* PR Latihan Libur Lebaran */}
         <div className="pt-4">
           <h2 className="flex items-center gap-2 text-xl font-semibold text-white mb-4">
             <CalendarDays className="h-5 w-5 text-fuchsia-400" />
@@ -403,9 +392,7 @@ export default function InfoDashboardPage() {
                 </div>
               </div>
 
-              {/* Tabel Program Latihan */}
               <div className="grid gap-6 lg:grid-cols-2">
-                {/* Strength Table */}
                 <div className="overflow-x-auto rounded-xl border border-white/10 bg-black/20">
                   <div className="bg-cyan-900/30 py-2 px-3 border-b border-white/10">
                     <h4 className="font-semibold text-cyan-100 text-sm">💪 STRENGTH TRAINING (Lower & Upper)</h4>
@@ -458,7 +445,6 @@ export default function InfoDashboardPage() {
                   </Table>
                 </div>
 
-                {/* Cardio Table */}
                 <div className="overflow-x-auto rounded-xl border border-white/10 bg-black/20">
                   <div className="bg-amber-900/30 py-2 px-3 border-b border-white/10">
                     <h4 className="font-semibold text-amber-100 text-sm">🏃‍♀️ CARDIO TRAINING</h4>
@@ -551,7 +537,6 @@ export default function InfoDashboardPage() {
 */}
 
 
-        {/* Struktur Organisasi Tim */}
         <div className="pt-8 mb-4">
           <h2 className="flex items-center gap-2 text-xl font-semibold text-white mb-4">
             <Users className="h-5 w-5 text-indigo-400" />
@@ -568,7 +553,6 @@ export default function InfoDashboardPage() {
             <CardContent className="pt-6">
               <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
                 
-                {/* Inti */}
                 <div className="rounded-xl border border-indigo-500/20 bg-indigo-500/5 p-4 space-y-3">
                   <h3 className="font-bold text-indigo-300 text-sm border-b border-indigo-500/20 pb-2 uppercase tracking-wider">Pimpinan Tim</h3>
                   <div className="space-y-2">
@@ -583,7 +567,6 @@ export default function InfoDashboardPage() {
                   </div>
                 </div>
 
-                {/* Keuangan */}
                 <div className="rounded-xl border border-amber-500/20 bg-amber-500/5 p-4 space-y-3">
                   <h3 className="font-bold text-amber-300 text-sm border-b border-amber-500/20 pb-2 uppercase tracking-wider">Divisi Keuangan</h3>
                   <div className="space-y-2">
@@ -598,7 +581,6 @@ export default function InfoDashboardPage() {
                   </div>
                 </div>
 
-                {/* Logistik & Medis */}
                 <div className="rounded-xl border border-emerald-500/20 bg-emerald-500/5 p-4 space-y-3">
                   <h3 className="font-bold text-emerald-300 text-sm border-b border-emerald-500/20 pb-2 uppercase tracking-wider">Logistik & Medis</h3>
                   <div className="space-y-2">
@@ -617,7 +599,6 @@ export default function InfoDashboardPage() {
                   </div>
                 </div>
 
-                {/* Media & Komunikasi */}
                 <div className="rounded-xl border border-cyan-500/20 bg-cyan-500/5 p-4 space-y-3">
                   <h3 className="font-bold text-cyan-300 text-sm border-b border-cyan-500/20 pb-2 uppercase tracking-wider">Humas & Kreatif</h3>
                   <div className="space-y-2">
@@ -632,7 +613,6 @@ export default function InfoDashboardPage() {
                   </div>
                 </div>
 
-                {/* Official */}
                 <div className="rounded-xl border border-fuchsia-500/20 bg-fuchsia-500/5 p-4 space-y-3">
                   <h3 className="font-bold text-fuchsia-300 text-sm border-b border-fuchsia-500/20 pb-2 uppercase tracking-wider">Official & Lapangan</h3>
                   <div className="space-y-2">
@@ -648,7 +628,6 @@ export default function InfoDashboardPage() {
           </Card>
         </div>
 
-        {/* Footer */}
         <div className="mt-8 border-t border-white/10 pt-6 text-center space-y-3">
           <p className="text-xs text-slate-500">
             Punya pertanyaan terkait informasi di atas? Silakan hubungi pengurus tim atau pelatih.

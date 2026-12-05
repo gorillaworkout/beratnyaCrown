@@ -175,7 +175,6 @@ export default function DanusSupportPage() {
     <div className="min-h-screen bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-slate-900 via-gray-900 to-black p-4 text-slate-100">
       <div className="max-w-6xl mx-auto space-y-6">
         
-        {/* Header */}
         <div className="text-center space-y-2 py-6">
           <div className="flex items-center justify-center gap-3">
             <div className="p-3 bg-red-500/10 rounded-2xl border border-red-500/20 shadow-[0_0_20px_rgba(239,68,68,0.2)]">
@@ -190,7 +189,6 @@ export default function DanusSupportPage() {
           </p>
         </div>
 
-        {/* Stats Row */}
         <div className="grid grid-cols-3 gap-3">
           <div className="bg-white/5 border border-white/10 rounded-xl p-4 text-center">
             <p className="text-xs text-slate-400 uppercase font-bold tracking-widest">Total Pesanan</p>
@@ -206,7 +204,6 @@ export default function DanusSupportPage() {
           </div>
         </div>
 
-        {/* Size Summary */}
         <div className="bg-white/5 border border-white/10 rounded-xl p-4 shadow-lg">
           <p className="text-xs text-slate-400 uppercase font-bold tracking-widest mb-3">Rekap Ukuran Kaos</p>
           <div className="flex flex-wrap gap-2">
@@ -223,7 +220,6 @@ export default function DanusSupportPage() {
           </div>
         </div>
 
-        {/* Search & Filter */}
         <div className="flex flex-col md:flex-row gap-3">
           <input 
             type="text" 
@@ -367,7 +363,6 @@ export default function DanusSupportPage() {
         </div>
       </div>
 
-      {/* Admin Dialog */}
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent className="bg-slate-900 border-white/10 text-white max-w-sm">
           <DialogHeader>
@@ -510,7 +505,6 @@ export default function DanusSupportPage() {
           </div>
         </DialogContent>
       </Dialog>
-      {/* Image Preview Dialog */}
       <Dialog open={!!previewImage} onOpenChange={() => setPreviewImage(null)}>
         <DialogContent className="bg-zinc-900 border-white/10 p-6 max-w-3xl flex flex-col items-center">
           <DialogHeader className="w-full text-left mb-4">
