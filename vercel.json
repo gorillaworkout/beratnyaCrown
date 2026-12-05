@@ -5,6 +5,10 @@
     {
       "path": "/api/cron/strava-reminder",
       "schedule": "0 2 * * 1,2"
+    },
+    {
+      "path": "/api/cron/kas-sync",
+      "schedule": "30 17 * * *"
     }
   ]
 }
