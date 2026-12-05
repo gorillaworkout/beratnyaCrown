@@ -9,7 +9,7 @@ No Strava API is used (the API needs a paid Strava subscription) and strava.com 
 `weekKey` = ISO week in WIB (Asia/Jakarta): Monday 00:00 – Sunday 23:59, e.g. `2026-W49` = 30 Nov – 6 Dec 2026.
 Sun 23:59:59 WIB belongs to the old week; Mon 00:00 WIB starts the new one (tested in `src/lib/strava-week.test.ts`).
 
-## Weekly routine (editor)
+## Weekly routine (admin)
 
 1. **Every Monday** (or before Sunday 23:59 WIB at the latest) open Strava → club → Leaderboard → tab **"Last Week"**.
    That tab only shows the previous week, so it is available for **about one week after the reset**. After the
@@ -62,12 +62,11 @@ in the same transaction, so raw text history is never lost.
 
 ## Who can edit
 
-Only **editors** may paste/save/overwrite running data; every other member is read-only.
+Only **admins** may paste/save/overwrite running data; every other member is read-only. Admin = the owner email
+or `role: "admin"` in `crown-athletes`, the same rule as `requireAdmin` (server-auth) and `isAdmin()` (firestore.rules).
 
-- **Server (the real gate):** `POST /api/strava/manual-snapshot` checks the verified Firebase ID token against
-  env `STRAVA_EDITOR_EMAILS` (comma list, case-insensitive, `email_verified` must be true). Unset/empty = nobody
-  can write (fail closed). No email is hardcoded for this feature (public repo).
-- **UI:** the paste form and the "missing week" banner only show for editors.
+- **Server (the real gate):** `POST /api/strava/manual-snapshot` verifies the Firebase ID token and checks admin.
+- **UI:** the paste form and the "missing week" banner only show for admins.
 - **Firestore rules (defense in depth):** the API writes with the Admin SDK, which bypasses rules. The rules only
   matter if a browser ever writes directly: `crown-strava-weekly` (and `revisions/`) are readable by members
   (`hasProfile() || isAdmin()`) and writable only if `crown-strava-editors/{uid}` exists. `crown-strava-editors`
@@ -76,7 +75,7 @@ Only **editors** may paste/save/overwrite running data; every other member is re
 
 Read routes:
 - `GET /api/strava/weekly` — members with a crown-athletes profile or the owner (like `hasProfile()`): list of
-  weeks + missing-week status; `?week=2026-W49` returns one week (`rawText` only for editors).
+  weeks + missing-week status; `?week=2026-W49` returns one week (`rawText` only for admins).
 
 ## Reminder cron (check only)
 
@@ -99,7 +98,7 @@ mkdir -p ~/.secrets ~/logs && umask 077 && read -rsp 'CRON_SECRET: ' S && printf
 
 ## Deploy
 
-1. Vercel env (Production): `STRAVA_EDITOR_EMAILS=<Bayu's login email>`; `CRON_SECRET` must exist (kas-sync used it).
-2. Create `crown-strava-editors/<Bayu uid>` (Firebase console or Admin SDK).
+1. Vercel env (Production): `CRON_SECRET` must exist (kas-sync used it). `STRAVA_EDITOR_EMAILS` is no longer read.
+2. Create `crown-strava-editors/<uid>` only if a browser should ever write directly (Firebase console or Admin SDK).
 3. Back up the live rules, then from the Mac: `firebase deploy --only firestore:rules --project gorillatix`.
 4. Merge the PR → Vercel deploys (cron included).

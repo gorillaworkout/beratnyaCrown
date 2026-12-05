@@ -1,5 +1,4 @@
 import { OWNER_EMAIL } from "@/lib/access";
-import { isStravaEditor } from "@/lib/strava-editor";
 
 export type Member = { uid: string; name: string; isEditor: boolean };
 
@@ -14,9 +13,12 @@ async function verify(request: Request) {
   }
 }
 
+/** Same rule as requireAdmin in server-auth and isAdmin() in firestore.rules: the owner, or role "admin". */
+const isAdmin = (email: string | undefined, role: unknown) => email === OWNER_EMAIL || role === "admin";
+
 /**
  * Read access: any logged-in user with a crown-athletes profile, or the owner
- * (mirrors hasProfile() || isAdmin() in firestore.rules). isEditor = STRAVA_EDITOR_EMAILS allowlist.
+ * (mirrors hasProfile() || isAdmin() in firestore.rules). isEditor = admin.
  */
 export async function requireMember(request: Request): Promise<Member | Response> {
   const decoded = await verify(request);
@@ -27,18 +29,18 @@ export async function requireMember(request: Request): Promise<Member | Response
   return {
     uid: decoded.uid,
     name: String(snap.data()?.name || decoded.name || decoded.email || "Anggota"),
-    isEditor: isStravaEditor(decoded, process.env.STRAVA_EDITOR_EMAILS),
+    isEditor: isAdmin(decoded.email, snap.data()?.role),
   };
 }
 
-/** Write access to running data: only emails in STRAVA_EDITOR_EMAILS (verified). Unset env = nobody. */
+/** Write access to running data: admins only. */
 export async function requireStravaEditor(request: Request): Promise<Member | Response> {
   const decoded = await verify(request);
   if (!decoded) return Response.json({ error: "Silakan login kembali." }, { status: 401 });
-  if (!isStravaEditor(decoded, process.env.STRAVA_EDITOR_EMAILS)) {
-    return Response.json({ error: "Hanya editor Catatan Lari yang boleh menempel atau mengubah data." }, { status: 403 });
-  }
   const { adminDb } = await import("@/lib/firebase-admin");
   const snap = await adminDb.collection("crown-athletes").doc(decoded.uid).get();
+  if (!isAdmin(decoded.email, snap.data()?.role)) {
+    return Response.json({ error: "Hanya admin yang boleh menempel atau mengubah data lari." }, { status: 403 });
+  }
   return { uid: decoded.uid, name: String(snap.data()?.name || decoded.name || decoded.email || "Editor"), isEditor: true };
 }

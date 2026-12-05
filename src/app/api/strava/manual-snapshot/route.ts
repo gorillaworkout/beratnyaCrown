@@ -9,12 +9,12 @@ export const runtime = "nodejs";
 const MAX_TEXT = 100_000;
 
 /**
- * Editors only (STRAVA_EDITOR_EMAILS). POST { text, weekKey?, overrides?: { [name]: athleteId | null }, save?: boolean }
+ * Admins only. POST { text, weekKey?, overrides?: { [name]: athleteId | null }, save?: boolean }
  * - without save: preview (parsed rows + name matching + whether the week already exists)
  * - save: true: store crown-strava-weekly/{weekKey} (default: last week, i.e. Strava's "Last Week" tab)
  */
 export async function POST(request: Request) {
-  // Enforced here (server-side), not only by hiding the form: STRAVA_EDITOR_EMAILS allowlist, fail closed.
+  // Enforced here (server-side), not only by hiding the form.
   const admin = await requireStravaEditor(request);
   if (admin instanceof Response) return admin;
   const body = await request.json().catch(() => null);

@@ -11,7 +11,7 @@ const iso = (v: unknown) => (v && typeof (v as { toDate?: unknown }).toDate === 
 /**
  * Members/admins (crown-athletes profile, like hasProfile() in firestore.rules).
  * GET            -> list of archived weeks + reminder status for last week
- * GET ?week=KEY  -> one week (entries); rawText only for editors
+ * GET ?week=KEY  -> one week (entries); rawText only for admins
  * GET ?view=season -> cumulative leaderboard from SEASON_START_WEEK to the next Kejurnas (crown-events)
  */
 export async function GET(request: Request) {
