@@ -176,6 +176,12 @@ export function normalizeName(s: string): string {
  * Maps a Strava display name ("Bayu D.", or a full name) to a crown athlete id.
  * Returns null when there is no match or the match is ambiguous (never guesses).
  */
+/** short[i] is a prefix of long[i] for every word, the first word is equal, and a cut-off word keeps at least 3 letters. */
+function wordPrefixMatch(short: string[], long: string[]): boolean {
+  if (!short[0] || short.length > long.length || short[0] !== long[0]) return false;
+  return short.every((w, i) => w === long[i] || (w.length >= 3 && long[i].startsWith(w)));
+}
+
 export function matchAthlete(displayName: string, athletes: AthleteRef[]): string | null {
   const target = normalizeName(displayName);
   if (!target) return null;
@@ -186,7 +192,15 @@ export function matchAthlete(displayName: string, athletes: AthleteRef[]): strin
 
   const raw = displayName.trim();
   const initialMatch = raw.match(/^(.*\S)\s+([A-Za-zÀ-ÿ])\.?$/);
-  if (!initialMatch) return null;
+  if (!initialMatch) {
+    // Full names that differ in length: "Mira Nurhasanah" ~ "Mira", "fatikha resma" ~ "fatikha resmadisty alviantina rossy".
+    const words = target.split(" ");
+    const fuzzy = athletes.filter((a) => {
+      const other = normalizeName(a.name).split(" ");
+      return wordPrefixMatch(words, other) || wordPrefixMatch(other, words);
+    });
+    return fuzzy.length === 1 ? fuzzy[0].id : null;
+  }
   const first = normalizeName(initialMatch[1]);
   const initial = normalizeName(initialMatch[2]);
   if (!first) return null;

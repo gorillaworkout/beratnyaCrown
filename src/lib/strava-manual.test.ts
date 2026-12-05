@@ -87,3 +87,23 @@ test("buildEntries maps optional names, honours overrides, keeps unmatched", () 
   assert.equal(buildEntries(rows, athletes)[0].crownAthleteId, "a1");
   assert.deepEqual(totals(e), { distanceM: 77500, runs: 9, runners: 3 });
 });
+
+test("matches full names of different length, only when exactly one athlete fits", () => {
+  const athletes = [
+    { id: "mira", name: "Mira" },
+    { id: "fat", name: "fatikha resmadisty alviantina rossy" },
+    { id: "mei", name: "Meiselia Adetari Rahmah" },
+    { id: "ren", name: "Renaldy Hardyanto" },
+    { id: "rd", name: "Raden Dani Trisnadi" },
+    { id: "re", name: "Raden Estha" },
+    { id: "zak", name: "Zacky Anugrah gumelar" },
+  ];
+  assert.equal(matchAthlete("Mira Nurhasanah", athletes), "mira");
+  assert.equal(matchAthlete("fatikha resma", athletes), "fat");
+  assert.equal(matchAthlete("meiselia adetari", athletes), "mei");
+  assert.equal(matchAthlete("Renaldy Hardyant", athletes), "ren");
+  assert.equal(matchAthlete("Raden", athletes), null); // two Radens
+  assert.equal(matchAthlete("Anugrah Alhamdulillah", athletes), null); // first word differs
+  assert.equal(matchAthlete("Mia Aulia", athletes), null);
+  assert.equal(matchAthlete("Renaldy Ha", athletes), null); // cut-off word shorter than 3 letters
+});
