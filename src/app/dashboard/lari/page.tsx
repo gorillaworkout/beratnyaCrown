@@ -1,57 +1,65 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { AlertTriangle, ChevronLeft, ChevronRight, Footprints, Trophy } from "lucide-react";
+import { AlertTriangle, CalendarClock, ChevronLeft, ChevronRight, ClipboardPaste, Footprints, Route, Trophy, Users } from "lucide-react";
 import { useAuth } from "@/lib/auth-context";
 import { bearerHeaders } from "@/lib/client-auth";
-import { shiftWeekKey, weekRange } from "@/lib/strava-week";
-import { SeasonTable, type SeasonRow } from "@/components/lari/season-table";
+import { shiftWeekKey, weekKeyOf, weekRange } from "@/lib/strava-week";
+import { km, RankBadge, SeasonTable, WeekTable, type SeasonRow, type WeekEntry } from "@/components/lari/season-table";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
-type Entry = { rank: number; name: string; distanceM: number; runs: number; longestM: number; avgPaceSPerKm: number | null; elevationM: number; crownAthleteId: string | null; crownName: string | null };
 type Totals = { distanceM: number; runs: number; runners: number };
 type WeekSummary = { weekKey: string; weekStart: string; weekEnd: string; totals?: Totals; revision?: number; pastedAt: string | null; pastedBy: string | null };
 type ListResp = { weeks: WeekSummary[]; lastWeek: string; status: { week: string; missing: boolean; remind: boolean; daysLeft: number }; isEditor: boolean };
-type WeekResp = { exists: boolean; weekKey: string; weekStart?: string; weekEnd?: string; entries?: Entry[]; totals?: Totals; revision?: number; pastedBy?: string | null; pastedAt?: string | null };
+type WeekResp = { exists: boolean; weekKey: string; weekStart?: string; weekEnd?: string; entries?: WeekEntry[]; totals?: Totals; revision?: number; pastedBy?: string | null; pastedAt?: string | null };
 type SeasonResp = { startWeek: string; endWeek: string | null; currentWeek: string; rows: SeasonRow[]; totals: Totals; countedWeeks: string[]; missingWeeks: string[]; kejurnas: { week: string; date: string; name: string; daysLeft: number } | null };
-type Preview = { weekKey: string; start: string; end: string; entries: Entry[]; totals: Totals; skipped: string[]; exists: boolean; existingRevision: number; athletes: { id: string; name: string }[] };
+type Preview = { weekKey: string; start: string; end: string; entries: WeekEntry[]; totals: Totals; skipped: string[]; exists: boolean; existingRevision: number; athletes: { id: string; name: string }[] };
 
-const km = (m: number) => `${(m / 1000).toLocaleString("id-ID", { maximumFractionDigits: 1, minimumFractionDigits: 1 })} km`;
-const pace = (s: number | null) => (s === null ? "—" : `${Math.floor(s / 60)}:${String(Math.round(s % 60)).padStart(2, "0")} /km`);
-const fmt = (date?: string) => (date ? new Date(`${date}T00:00:00Z`).toLocaleDateString("id-ID", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }) : "");
+const fmt = (date?: string, year = true) => (date ? new Date(`${date}T00:00:00Z`).toLocaleDateString("id-ID", { day: "numeric", month: "short", ...(year ? { year: "numeric" } : {}), timeZone: "UTC" }) : "");
 const fmtTime = (iso?: string | null) => (iso ? new Date(iso).toLocaleString("id-ID", { timeZone: "Asia/Jakarta", dateStyle: "medium", timeStyle: "short" }) + " WIB" : "");
-const weekLabel = (key: string) => { const r = weekRange(key); return `${key} · ${fmt(r.start)} – ${fmt(r.end)}`; };
+const weekDates = (key: string) => { const r = weekRange(key); return `${fmt(r.start, false)} – ${fmt(r.end)}`; };
+const weekNo = (key: string) => {
+  const [year, n] = key.split("-W");
+  return `Minggu ${Number(n)}${year !== weekKeyOf(new Date()).slice(0, 4) ? ` ${year}` : ""}`;
+};
 
-function Table({ entries, editable, athletes, overrides, setOverride }: {
-  entries: Entry[]; editable?: boolean; athletes?: { id: string; name: string }[];
-  overrides?: Record<string, string | null>; setOverride?: (name: string, id: string | null) => void;
-}) {
+const field = "h-11 w-full rounded-md border border-input bg-background px-3 text-base sm:text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
+
+function Stat({ icon: Icon, label, value, unit }: { icon: typeof Users; label: string; value: string; unit?: string }) {
   return (
-    <div className="overflow-x-auto">
-      <table className="w-full text-sm">
-        <thead className="text-left text-xs text-slate-400">
-          <tr><th className="py-2 pr-2">#</th><th className="pr-2">Pelari</th><th className="pr-2 text-right">Jarak</th><th className="pr-2 text-right">Lari</th><th className="pr-2 text-right">Terjauh</th><th className="pr-2 text-right">Pace</th><th className="pr-2 text-right">Elev.</th><th className="pl-2">Atlet Crown</th></tr>
-        </thead>
-        <tbody>
-          {entries.map((e) => (
-            <tr key={`${e.rank}-${e.name}`} className="border-t border-white/5">
-              <td className="py-2 pr-2">{e.rank}</td><td className="pr-2">{e.name}</td>
-              <td className="pr-2 text-right">{km(e.distanceM)}</td><td className="pr-2 text-right">{e.runs}</td>
-              <td className="pr-2 text-right">{km(e.longestM)}</td><td className="pr-2 text-right">{pace(e.avgPaceSPerKm)}</td>
-              <td className="pr-2 text-right">{e.elevationM} m</td>
-              <td className="pl-2">
-                {editable && athletes && setOverride ? (
-                  <select className="max-w-[12rem] rounded border border-white/10 bg-black px-1 py-0.5 text-xs"
-                    value={(overrides && e.name in overrides ? overrides[e.name] : e.crownAthleteId) ?? ""}
-                    onChange={(ev) => setOverride(e.name, ev.target.value || null)}>
-                    <option value="">— tidak dicocokkan —</option>
-                    {athletes.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
-                  </select>
-                ) : <span className="text-xs text-slate-400">{e.crownName ?? "—"}</span>}
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
+    <Card className="shadow-none">
+      <CardContent className="p-3 sm:p-4">
+        <div className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground"><Icon className="h-3.5 w-3.5" aria-hidden />{label}</div>
+        <p className="mt-1 whitespace-nowrap text-lg font-bold tabular-nums sm:text-2xl">{value}{unit && <span className="ml-1 text-xs font-medium text-muted-foreground sm:text-sm">{unit}</span>}</p>
+      </CardContent>
+    </Card>
+  );
+}
+
+function Notice({ children }: { children: React.ReactNode }) {
+  return (
+    <div role="status" className="flex items-start gap-2 rounded-lg border border-amber-300 bg-amber-50 px-3 py-2.5 text-sm text-amber-900">
+      <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
+      <div>{children}</div>
+    </div>
+  );
+}
+
+function Empty({ children }: { children: React.ReactNode }) {
+  return <p className="rounded-lg border border-dashed border-border px-4 py-8 text-center text-sm text-muted-foreground">{children}</p>;
+}
+
+function WeekStepper({ label, sub, onPrev, onNext, prevDisabled, nextDisabled }: { label: string; sub: string; onPrev: () => void; onNext: () => void; prevDisabled?: boolean; nextDisabled?: boolean }) {
+  return (
+    <div className="flex items-center gap-2">
+      <Button type="button" variant="outline" size="icon" className="h-11 w-11 shrink-0" aria-label="Minggu sebelumnya" onClick={onPrev} disabled={prevDisabled}><ChevronLeft className="h-5 w-5" /></Button>
+      <div className="min-w-0 flex-1 text-center">
+        <p className="font-semibold">{label}</p>
+        <p className="truncate text-xs text-muted-foreground">{sub}</p>
+      </div>
+      <Button type="button" variant="outline" size="icon" className="h-11 w-11 shrink-0" aria-label="Minggu berikutnya" onClick={onNext} disabled={nextDisabled}><ChevronRight className="h-5 w-5" /></Button>
     </div>
   );
 }
@@ -61,8 +69,9 @@ export default function CatatanLariPage() {
   const [list, setList] = useState<ListResp | null>(null);
   const [selected, setSelected] = useState<string | null>(null);
   const [week, setWeek] = useState<WeekResp | null>(null);
+  const [weekReload, setWeekReload] = useState(0);
   const [season, setSeason] = useState<SeasonResp | null>(null);
-  const [msg, setMsg] = useState("");
+  const [msg, setMsg] = useState<{ text: string; error?: boolean } | null>(null);
   const [busy, setBusy] = useState(false);
   const [text, setText] = useState("");
   const [pasteWeek, setPasteWeek] = useState("");
@@ -75,37 +84,47 @@ export default function CatatanLariPage() {
     if (!res.ok) throw new Error(json?.error ?? "Gagal memuat.");
     return json;
   }, [user]);
+  const fail = (e: unknown) => setMsg({ text: e instanceof Error ? e.message : "Gagal.", error: true });
 
   const loadList = useCallback(async () => {
-    const l: ListResp = await api("/api/strava/weekly");
-    setList(l);
-    setPasteWeek((w) => w || l.lastWeek);
-    setSelected((s) => s ?? l.weeks[0]?.weekKey ?? null);
-    setSeason(await api("/api/strava/weekly?view=season"));
+    // a failing season request must not hide the weekly history or the paste tab
+    const [l, s] = await Promise.allSettled([api("/api/strava/weekly") as Promise<ListResp>, api("/api/strava/weekly?view=season") as Promise<SeasonResp>]);
+    if (l.status === "fulfilled") {
+      setList(l.value);
+      setPasteWeek((w) => w || l.value.lastWeek);
+      setSelected((cur) => cur ?? l.value.weeks[0]?.weekKey ?? null);
+    }
+    if (s.status === "fulfilled") setSeason(s.value);
+    const failed = [l, s].find((r) => r.status === "rejected");
+    if (failed) throw (failed as PromiseRejectedResult).reason;
   }, [api]);
 
-  useEffect(() => { if (user) loadList().catch((e) => setMsg(e.message)); }, [user, loadList]);
+  useEffect(() => { if (user) loadList().catch(fail); }, [user, loadList]);
   useEffect(() => {
     if (!user || !selected) return;
-    api(`/api/strava/weekly?week=${selected}`).then(setWeek).catch((e) => setMsg(e.message));
-  }, [user, selected, api]);
+    let current = true; // ignore responses for a week that is no longer selected
+    setWeek(null);
+    api(`/api/strava/weekly?week=${selected}`)
+      .then((w: WeekResp) => { if (current) setWeek(w); })
+      .catch((e) => { if (current) fail(e); });
+    return () => { current = false; };
+  }, [user, selected, api, weekReload]);
 
   const runPreview = async (ov = overrides) => {
     setBusy(true);
     try { setPreview(await api("/api/strava/manual-snapshot", { method: "POST", body: JSON.stringify({ text, weekKey: pasteWeek, overrides: ov }) })); }
-    catch (e) { setMsg(e instanceof Error ? e.message : "Gagal."); }
+    catch (e) { fail(e); }
     finally { setBusy(false); }
   };
   const save = async () => {
-    if (preview?.exists && !confirm(`Minggu ${preview.weekKey} sudah tersimpan (versi ${preview.existingRevision}). Timpa? Versi lama tetap disimpan sebagai riwayat.`)) return;
+    if (preview?.exists && !confirm(`${weekNo(preview.weekKey)} sudah tersimpan (versi ${preview.existingRevision}). Timpa? Versi lama tetap disimpan sebagai riwayat.`)) return;
     setBusy(true);
     try {
       const r = await api("/api/strava/manual-snapshot", { method: "POST", body: JSON.stringify({ text, weekKey: pasteWeek, overrides, save: true }) });
-      setMsg(`Tersimpan: ${r.weekKey} (${r.saved} pelari, versi ${r.revision}).`);
-      setText(""); setPreview(null); setOverrides({}); setSelected(r.weekKey);
+      setMsg({ text: `Tersimpan: ${weekNo(r.weekKey)} (${r.saved} pelari, versi ${r.revision}).` });
+      setText(""); setPreview(null); setOverrides({}); setSelected(r.weekKey); setWeekReload((n) => n + 1);
       await loadList();
-      setWeek(await api(`/api/strava/weekly?week=${r.weekKey}`));
-    } catch (e) { setMsg(e instanceof Error ? e.message : "Gagal."); }
+    } catch (e) { fail(e); }
     finally { setBusy(false); }
   };
   const setOverride = (name: string, id: string | null) => {
@@ -115,94 +134,157 @@ export default function CatatanLariPage() {
   };
 
   const isEditor = list?.isEditor ?? false;
+  const weeks = list?.weeks ?? [];
+  const idx = selected ? weeks.findIndex((w) => w.weekKey === selected) : -1; // weeks are newest first; -1 = not in the list
+  const currentWeek = weekKeyOf(new Date());
 
   return (
-    <div className="space-y-6 p-4 md:p-8">
-      <div className="flex items-center gap-3">
-        <Footprints className="h-6 w-6" />
-        <div>
-          <h1 className="text-2xl font-bold">Catatan Lari</h1>
-          <p className="text-sm text-slate-400">Leaderboard club Strava Crown di-reset tiap Minggu 23:59 WIB. Di sini tiap minggu diarsipkan dan dijumlah sampai Kejurnas.</p>
+    <div className="mx-auto w-full max-w-5xl space-y-4 p-4 sm:space-y-6 sm:p-6">
+      <header className="flex items-start gap-3">
+        <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary"><Footprints className="h-6 w-6" aria-hidden /></div>
+        <div className="min-w-0">
+          <h1 className="text-2xl font-bold tracking-tight">Catatan Lari</h1>
+          <p className="text-sm text-muted-foreground">Leaderboard club Strava Crown. Strava reset tiap Minggu 23.59 WIB, di sini semua minggu dijumlah sampai Kejurnas.</p>
         </div>
-      </div>
+      </header>
 
-      {msg && <div className="rounded-lg border border-white/10 bg-white/5 px-4 py-2 text-sm">{msg}</div>}
+      {msg && (
+        <div role={msg.error ? "alert" : "status"} className={msg.error ? "rounded-lg border border-destructive/40 bg-destructive/10 px-3 py-2.5 text-sm text-destructive" : "rounded-lg border border-emerald-300 bg-emerald-50 px-3 py-2.5 text-sm text-emerald-900"}>
+          {msg.text}
+        </div>
+      )}
 
       {isEditor && list?.status.missing && (
-        <div className="flex items-start gap-2 rounded-lg border border-amber-500/40 bg-amber-500/10 px-4 py-3 text-sm text-amber-200">
-          <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
-          <span>Leaderboard <b>{weekLabel(list.status.week)}</b> belum disimpan. Tab &quot;Last Week&quot; di Strava hanya ada sampai reset Minggu 23:59 WIB (sisa {list.status.daysLeft} hari).</span>
-        </div>
+        <Notice><b>{weekNo(list.status.week)}</b> ({weekDates(list.status.week)}) belum dicatat. Tab &quot;Last Week&quot; di Strava tersedia {list.status.daysLeft} hari lagi.</Notice>
       )}
 
-      <section className="rounded-xl border border-white/10 bg-black/40 p-4">
-        <div className="mb-1 flex flex-wrap items-center gap-2">
-          <Trophy className="h-5 w-5 text-amber-400" />
-          <h2 className="font-semibold">Leaderboard Total</h2>
-          {season?.kejurnas && <span className="ml-auto rounded-full border border-violet-500/40 bg-violet-500/10 px-2 py-0.5 text-xs text-violet-200">{season.kejurnas.daysLeft >= 0 ? `${season.kejurnas.daysLeft} hari lagi ke ${season.kejurnas.name}` : `${season.kejurnas.name} selesai`} · {fmt(season.kejurnas.date)}</span>}
-        </div>
-        {!season ? <p className="text-sm text-slate-400">Memuat…</p> : (
-          <>
-            <p className="mb-3 text-xs text-slate-400">
-              Sejak {weekLabel(season.startWeek)}{season.kejurnas ? ` sampai minggu ${season.kejurnas.name} (${season.kejurnas.week})` : " · tanggal Kejurnas belum diisi di Jadwal, jadi belum ada batas akhir"}.
-              {" "}{season.countedWeeks.length} minggu terhitung · {season.totals.runners} pelari · total {km(season.totals.distanceM)} · {season.totals.runs} lari.
-              {" "}Minggu berjalan ({season.currentWeek}) masuk setelah ditempel.
-            </p>
-            {season.missingWeeks.length > 0 && (
-              <div className="mb-3 flex items-start gap-2 rounded-lg border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-xs text-amber-200">
-                <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
-                <span>Total belum lengkap. Minggu belum ditempel: {season.missingWeeks.join(", ")}.</span>
-              </div>
-            )}
-            {season.rows.length ? <SeasonTable rows={season.rows} /> : <p className="text-sm text-slate-400">Belum ada data. Leaderboard total terisi setelah minggu pertama ({season.startWeek}) ditempel.</p>}
-          </>
-        )}
+      <section aria-label="Ringkasan" className="grid grid-cols-3 gap-2 sm:gap-4">
+        <Stat icon={Users} label="Pelari" value={season ? String(season.totals.runners) : "–"} />
+        <Stat icon={Route} label="Total jarak" value={season ? (season.totals.distanceM / 1000).toLocaleString("id-ID", { maximumFractionDigits: 1, minimumFractionDigits: 1 }) : "–"} unit={season ? "km" : undefined} />
+        <Stat icon={Footprints} label="Total lari" value={season ? String(season.totals.runs) : "–"} />
       </section>
 
-      {isEditor && (
-        <section className="space-y-3 rounded-xl border border-white/10 bg-black/40 p-4">
-          <h2 className="font-semibold">Tempel leaderboard (editor)</h2>
-          <p className="text-xs text-slate-400">Strava → club Crown → Leaderboard → tab &quot;Last Week&quot; (minggu lalu, bisa diambil sampai reset Minggu 23:59 WIB berikutnya) → blok tabel dari peringkat 1 sampai terakhir → salin → tempel di sini → Cek dulu → Simpan. Boleh juga tempel tab &quot;This Week&quot; sebelum reset dengan memilih minggu berjalan; menempel ulang minggu yang sama menimpa angkanya dan versi lama tetap tersimpan.</p>
-          <div className="flex flex-wrap items-center gap-2 text-sm">
-            <span>Minggu:</span>
-            <button aria-label="Minggu sebelumnya" className="rounded-lg border border-white/10 p-1" onClick={() => { setPasteWeek(shiftWeekKey(pasteWeek, -1)); setPreview(null); }} disabled={!pasteWeek}><ChevronLeft className="h-4 w-4" /></button>
-            <span className="font-mono">{pasteWeek ? weekLabel(pasteWeek) : "…"}</span>
-            <button aria-label="Minggu berikutnya" className="rounded-lg border border-white/10 p-1" onClick={() => { setPasteWeek(shiftWeekKey(pasteWeek, 1)); setPreview(null); }} disabled={!pasteWeek}><ChevronRight className="h-4 w-4" /></button>
-            {list && pasteWeek !== list.lastWeek && <button className="text-xs underline" onClick={() => { setPasteWeek(list.lastWeek); setPreview(null); }}>kembali ke minggu lalu</button>}
-          </div>
-          <textarea value={text} onChange={(e) => { setText(e.target.value); setPreview(null); }} rows={8}
-            className="w-full rounded-lg border border-white/10 bg-black p-2 font-mono text-xs" placeholder={"1\tBayu D.\t42.5 km\t5\t12.3 km\t5:32 /km\t120 m"} />
-          <div className="flex gap-2">
-            <button className="rounded-lg border border-white/10 px-3 py-1.5 text-sm" disabled={busy || !text.trim()} onClick={() => runPreview()}>Cek dulu</button>
-            <button className="rounded-lg bg-white px-3 py-1.5 text-sm font-semibold text-black disabled:opacity-50" disabled={busy || !preview?.entries.length} onClick={save}>Simpan {preview ? preview.weekKey : ""}</button>
-          </div>
-          {preview && (
-            <div className="space-y-2 text-xs">
-              <p>{preview.entries.length} pelari terbaca · total {km(preview.totals.distanceM)} · {preview.totals.runs} lari{preview.skipped.length ? ` · ${preview.skipped.length} teks dilewati` : ""}{preview.exists ? ` · minggu ini sudah ada (versi ${preview.existingRevision}), simpan = versi baru` : ""}</p>
-              {preview.skipped.length > 0 && <p className="text-slate-500">Dilewati: {preview.skipped.slice(0, 10).join(" | ")}</p>}
-              <Table entries={preview.entries} editable athletes={preview.athletes} overrides={overrides} setOverride={setOverride} />
-            </div>
-          )}
-        </section>
-      )}
-
-      <section className="rounded-xl border border-white/10 bg-black/40 p-4">
-        <div className="mb-3 flex flex-wrap items-center gap-2">
-          <h2 className="font-semibold">Riwayat mingguan</h2>
-          <select className="ml-auto rounded-lg border border-white/10 bg-black px-2 py-1 text-sm" value={selected ?? ""} onChange={(e) => setSelected(e.target.value)}>
-            {!list?.weeks.length && <option value="">Belum ada data</option>}
-            {list?.weeks.map((w) => <option key={w.weekKey} value={w.weekKey}>{weekLabel(w.weekKey)}{w.totals ? ` · ${km(w.totals.distanceM)}` : ""}</option>)}
-          </select>
-        </div>
-        {!week ? <p className="text-sm text-slate-400">{list && !list.weeks.length ? "Belum ada leaderboard tersimpan. Snapshot pertama: 2026-W49, ditempel Senin 7 Des 2026." : "Memuat…"}</p> : !week.exists ? (
-          <p className="text-sm text-slate-400">Minggu ini belum tersimpan.</p>
+      <div className="flex items-center gap-2 rounded-lg border border-border bg-card px-3 py-2.5 text-sm">
+        <CalendarClock className="h-4 w-4 shrink-0 text-primary" aria-hidden />
+        {season?.kejurnas ? (
+          <span><b>{season.kejurnas.daysLeft >= 0 ? `${season.kejurnas.daysLeft} hari lagi` : "Selesai"}</b> ke {season.kejurnas.name} · {fmt(season.kejurnas.date)}</span>
         ) : (
-          <>
-            <p className="mb-2 text-xs text-slate-400">{week.totals?.runners} pelari · total {km(week.totals?.distanceM ?? 0)} · {week.totals?.runs} lari · sumber: tempel manual oleh {week.pastedBy ?? "admin"}, {fmtTime(week.pastedAt)}{(week.revision ?? 1) > 1 ? ` · versi ${week.revision}` : ""}</p>
-            <Table entries={week.entries ?? []} />
-          </>
+          <span className="text-muted-foreground">Tanggal Kejurnas belum diisi di menu Jadwal. Leaderboard terus menjumlah sampai tanggalnya diisi.</span>
         )}
-      </section>
+      </div>
+
+      <Tabs defaultValue="total" className="space-y-4">
+        <TabsList className={`grid h-11 w-full ${isEditor ? "grid-cols-3" : "grid-cols-2"}`}>
+          <TabsTrigger value="total" className="h-9">Total</TabsTrigger>
+          <TabsTrigger value="mingguan" className="h-9">Mingguan</TabsTrigger>
+          {isEditor && <TabsTrigger value="tempel" className="h-9">Tempel</TabsTrigger>}
+        </TabsList>
+
+        <TabsContent value="total" className="mt-0">
+          <Card>
+            <CardHeader className="p-4 pb-2 sm:p-6 sm:pb-3">
+              <CardTitle className="flex items-center gap-2 text-lg"><Trophy className="h-5 w-5 text-amber-500" aria-hidden />Leaderboard Total</CardTitle>
+              <CardDescription>
+                {season ? <>Sejak {weekNo(season.startWeek)} ({weekDates(season.startWeek)}) · {season.countedWeeks.length} minggu tercatat. Minggu berjalan masuk setelah dicatat.</> : "Memuat…"}
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-3 p-4 pt-0 sm:p-6 sm:pt-0">
+              {season && season.missingWeeks.length > 0 && <Notice>Total belum lengkap. Belum dicatat: {season.missingWeeks.map(weekNo).join(", ")}.</Notice>}
+              {!season ? <Empty>Memuat leaderboard…</Empty> : season.rows.length ? <SeasonTable rows={season.rows} /> : <Empty>Belum ada data. Leaderboard terisi setelah {weekNo(season.startWeek)} dicatat.</Empty>}
+            </CardContent>
+          </Card>
+        </TabsContent>
+
+        <TabsContent value="mingguan" className="mt-0">
+          <Card>
+            <CardHeader className="space-y-3 p-4 pb-2 sm:p-6 sm:pb-3">
+              <CardTitle className="text-lg">Riwayat mingguan</CardTitle>
+              {weeks.length > 0 && selected && (
+                <WeekStepper
+                  label={weekNo(selected)} sub={weekDates(selected)}
+                  onPrev={() => setSelected(weeks[idx + 1]?.weekKey ?? weeks[0].weekKey)} prevDisabled={idx >= weeks.length - 1}
+                  onNext={() => setSelected(weeks[idx - 1].weekKey)} nextDisabled={idx <= 0}
+                />
+              )}
+            </CardHeader>
+            <CardContent className="space-y-3 p-4 pt-0 sm:p-6 sm:pt-0">
+              {!list ? <Empty>Memuat…</Empty> : !weeks.length ? <Empty>Belum ada minggu yang dicatat.</Empty> : !week ? <Empty>Memuat…</Empty> : !week.exists ? <Empty>Minggu ini belum dicatat.</Empty> : (
+                <>
+                  <p className="text-xs text-muted-foreground">
+                    {week.totals?.runners} pelari · {km(week.totals?.distanceM ?? 0)} · {week.totals?.runs} lari · dicatat {week.pastedBy ?? "admin"}, {fmtTime(week.pastedAt)}{(week.revision ?? 1) > 1 ? ` · versi ${week.revision}` : ""}
+                  </p>
+                  <WeekTable entries={week.entries ?? []} />
+                </>
+              )}
+            </CardContent>
+          </Card>
+        </TabsContent>
+
+        {isEditor && (
+          <TabsContent value="tempel" className="mt-0">
+            <Card>
+              <CardHeader className="p-4 pb-2 sm:p-6 sm:pb-3">
+                <CardTitle className="flex items-center gap-2 text-lg"><ClipboardPaste className="h-5 w-5 text-primary" aria-hidden />Catat leaderboard</CardTitle>
+                <CardDescription>Strava → club Crown → Leaderboard → tab &quot;Last Week&quot; → blok tabel dari peringkat 1 sampai terakhir → salin → tempel di bawah. Tab &quot;This Week&quot; juga boleh sebelum reset; mencatat ulang minggu yang sama menyimpan versi baru.</CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-4 p-4 pt-0 sm:p-6 sm:pt-0">
+                {pasteWeek && (
+                  <div className="space-y-1.5">
+                    <WeekStepper
+                      label={weekNo(pasteWeek)} sub={weekDates(pasteWeek)}
+                      onPrev={() => { setPasteWeek(shiftWeekKey(pasteWeek, -1)); setPreview(null); }}
+                      onNext={() => { setPasteWeek(shiftWeekKey(pasteWeek, 1)); setPreview(null); }} nextDisabled={pasteWeek >= currentWeek}
+                    />
+                    {list && pasteWeek !== list.lastWeek && (
+                      <button type="button" className="mx-auto block min-h-[44px] text-sm font-medium text-primary underline-offset-4 hover:underline" onClick={() => { setPasteWeek(list.lastWeek); setPreview(null); }}>Kembali ke minggu lalu</button>
+                    )}
+                  </div>
+                )}
+                <label className="block space-y-1.5">
+                  <span className="text-sm font-medium">Teks leaderboard</span>
+                  <textarea value={text} onChange={(e) => { setText(e.target.value); setPreview(null); setOverrides({}); }} rows={7}
+                    className="w-full rounded-md border border-input bg-background p-3 font-mono text-base sm:text-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                    placeholder={"1\tNama Pelari\t42.5 km\t5\t12.3 km\t5:32 /km\t120 m"} />
+                </label>
+                <div className="grid grid-cols-2 gap-2 sm:flex">
+                  <Button type="button" variant="outline" className="h-11" disabled={busy || !text.trim()} onClick={() => runPreview()}>Cek dulu</Button>
+                  <Button type="button" className="h-11" disabled={busy || !preview?.entries.length} onClick={save}>{busy ? "Memproses…" : "Simpan"}</Button>
+                </div>
+
+                {preview && (
+                  <div className="space-y-3 border-t border-border pt-4">
+                    <p className="text-sm">
+                      <b>{preview.entries.length} pelari</b> terbaca · {km(preview.totals.distanceM)} · {preview.totals.runs} lari
+                      {preview.exists ? ` · minggu ini sudah ada (versi ${preview.existingRevision}), simpan = versi baru` : ""}
+                    </p>
+                    {preview.skipped.length > 0 && <Notice>{preview.skipped.length} teks dilewati: {preview.skipped.slice(0, 10).join(" | ")}</Notice>}
+                    <p className="text-xs text-muted-foreground">Cocokkan nama ke atlet Crown kalau perlu. Pelari yang tidak ada di data atlet tetap tercatat dengan nama Strava.</p>
+                    <ul className="divide-y divide-border">
+                      {preview.entries.map((e) => (
+                        <li key={`${e.rank}-${e.name}`} className="flex flex-col gap-2 py-3 sm:flex-row sm:items-center">
+                          <div className="flex min-w-0 flex-1 items-center gap-3">
+                            <RankBadge rank={e.rank} />
+                            <div className="min-w-0">
+                              <p className="truncate font-medium">{e.name}</p>
+                              <p className="text-xs text-muted-foreground">{km(e.distanceM)} · {e.runs} lari</p>
+                            </div>
+                          </div>
+                          <select aria-label={`Atlet Crown untuk ${e.name}`} className={`${field} sm:w-64`}
+                            value={(e.name in overrides ? overrides[e.name] : e.crownAthleteId) ?? ""}
+                            onChange={(ev) => setOverride(e.name, ev.target.value || null)} disabled={busy}>
+                            <option value="">Nama Strava saja</option>
+                            {preview.athletes.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
+                          </select>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+              </CardContent>
+            </Card>
+          </TabsContent>
+        )}
+      </Tabs>
     </div>
   );
 }

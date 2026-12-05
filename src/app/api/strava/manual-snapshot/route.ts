@@ -1,5 +1,5 @@
 import { buildEntries, parseLeaderboardText, totals } from "@/lib/strava-manual";
-import { isValidWeekKey, lastWeekKey, weekRange } from "@/lib/strava-week";
+import { isValidWeekKey, lastWeekKey, weekKeyOf, weekRange } from "@/lib/strava-week";
 import { requireStravaEditor } from "@/lib/strava-auth";
 import { getDb, loadAthleteRefs, saveWeek, WEEKLY } from "@/lib/strava-store";
 
@@ -22,6 +22,7 @@ export async function POST(request: Request) {
   if (!text.trim()) return Response.json({ error: "Tempel teks leaderboard Strava dulu." }, { status: 400 });
   if (text.length > MAX_TEXT) return Response.json({ error: "Teks terlalu panjang." }, { status: 400 });
   const weekKey = isValidWeekKey(body?.weekKey) ? body.weekKey : lastWeekKey();
+  if (weekKey > weekKeyOf(new Date())) return Response.json({ error: "Minggu ini belum dimulai." }, { status: 400 });
   const overrides = body?.overrides && typeof body.overrides === "object" ? (body.overrides as Record<string, unknown>) : {};
 
   const db = await getDb();

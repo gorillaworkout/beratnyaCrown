@@ -1,5 +1,5 @@
 import { isValidWeekKey, lastWeekKey, reminderStatus, weekKeyOf, zonedDate } from "@/lib/strava-week";
-import { daysUntil, seasonEnd, seasonSummary, type SeasonWeek } from "@/lib/strava-season";
+import { daysUntil, SEASON_START_WEEK, seasonEnd, seasonSummary, type SeasonWeek } from "@/lib/strava-season";
 import { requireMember } from "@/lib/strava-auth";
 import { getDb, WEEKLY } from "@/lib/strava-store";
 
@@ -56,6 +56,6 @@ export async function GET(request: Request) {
       return { weekKey: s.id, weekStart: d.weekStart, weekEnd: d.weekEnd, totals: d.totals, revision: d.revision, pastedAt: iso(d.pastedAt), pastedBy: d.pastedBy?.name ?? null };
     })
     .sort((a, b) => b.weekKey.localeCompare(a.weekKey));
-  const status = reminderStatus(new Date(), new Set(weeks.map((w) => w.weekKey)));
+  const status = reminderStatus(new Date(), new Set(weeks.map((w) => w.weekKey)), undefined, SEASON_START_WEEK);
   return Response.json({ weeks, lastWeek: lastWeekKey(), status, isEditor: member.isEditor });
 }
