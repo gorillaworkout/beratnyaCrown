@@ -29,6 +29,12 @@ export function weeksBetween(startWeek: string, endWeek: string): string[] {
   return out;
 }
 
+/** 1 for the season's first week, 2 for the next; 0 or less for weeks before the season. */
+export function seasonWeekNumber(weekKey: string, startWeek = SEASON_START_WEEK): number {
+  const days = (Date.parse(weekStartOfKey(weekKey)) - Date.parse(weekStartOfKey(startWeek))) / 86_400_000;
+  return Math.round(days / 7) + 1;
+}
+
 export type SeasonWeek = { weekKey: string; entries: WeeklyEntry[] };
 
 export type SeasonRow = {

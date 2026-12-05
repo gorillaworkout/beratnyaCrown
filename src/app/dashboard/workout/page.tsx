@@ -145,7 +145,6 @@ export default function WorkoutSoloLeveling() {
         };
       });
 
-      // Handle EXP and Leveling up
       if (isCompleting) {
         let newExp = exp + taskExp;
         if (newExp >= maxExp) {
@@ -248,18 +247,14 @@ export default function WorkoutSoloLeveling() {
   return (
     <div className="min-h-screen bg-[#050505] text-slate-200 p-4 md:p-8 font-sans relative overflow-hidden">
       
-      {/* Background Effects */}
       <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[800px] h-[400px] bg-blue-600/10 blur-[120px] rounded-full pointer-events-none"></div>
 
-      {/* 3D Toast Notification System */}
       {toast.show && (
         <div className="fixed top-8 left-1/2 -translate-x-1/2 z-[60] animate-in slide-in-from-top-10 fade-in duration-300">
           <div className="relative group perspective-1000">
-            {/* 3D Depth layers */}
             <div className="absolute inset-0 bg-cyan-500/30 blur-md rounded-xl transform translate-y-2 scale-95 opacity-50"></div>
             <div className="absolute inset-0 bg-blue-600/20 blur-xl rounded-xl"></div>
             
-            {/* Main Toast Body */}
             <div className="relative flex items-center gap-3 bg-black/80 backdrop-blur-xl border-t border-l border-cyan-400/50 border-r border-b border-cyan-900/50 px-5 py-3 rounded-xl shadow-[0_10px_30px_rgba(6,182,212,0.3)] transform-gpu transition-transform hover:scale-105">
               <div className="w-1 h-full absolute left-0 top-0 bg-gradient-to-b from-cyan-400 to-blue-600 rounded-l-xl"></div>
               
@@ -278,7 +273,6 @@ export default function WorkoutSoloLeveling() {
         </div>
       )}
 
-      {/* 3D Hologram Modal Confirmation */}
       {showConfirm.show && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
           <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" onClick={() => setShowConfirm({show: false, type: null, title: "", desc: ""})}></div>
@@ -287,7 +281,6 @@ export default function WorkoutSoloLeveling() {
             <div className="absolute inset-0 bg-red-600/20 blur-2xl rounded-2xl transform scale-110"></div>
             
             <div className="relative bg-[#0a0a0a]/90 backdrop-blur-xl border border-red-500/40 rounded-2xl overflow-hidden shadow-[0_0_50px_rgba(220,38,38,0.2)]">
-              {/* Scanline effect */}
               <div className="absolute inset-0 bg-[linear-gradient(transparent_50%,rgba(0,0,0,0.5)_50%)] bg-[length:100%_4px] pointer-events-none opacity-20"></div>
               <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-transparent via-red-500 to-transparent"></div>
               
@@ -327,7 +320,6 @@ export default function WorkoutSoloLeveling() {
         </div>
       )}
 
-      {/* Level Up Overlay Animation */}
       {levelUpAnim && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm animate-in fade-in duration-300">
           <div className="text-center transform animate-in zoom-in-50 spin-in-12 duration-500">
@@ -344,7 +336,6 @@ export default function WorkoutSoloLeveling() {
         </div>
       )}
 
-      {/* SYSTEM HEADER HUD */}
       <div className="max-w-4xl mx-auto mb-10 mt-4 relative z-10">
         <div className="relative border border-cyan-500/20 bg-black/40 backdrop-blur-xl p-6 rounded-3xl shadow-[0_0_40px_rgba(6,182,212,0.1)] overflow-hidden group">
           <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-transparent via-cyan-500 to-transparent opacity-50"></div>
@@ -363,7 +354,6 @@ export default function WorkoutSoloLeveling() {
               </p>
             </div>
             
-            {/* Player Stats HUD */}
             <div className="flex flex-col md:flex-row items-center gap-6 bg-slate-900/60 p-5 rounded-2xl border border-slate-800/80 shadow-inner relative overflow-hidden">
               <div className="absolute -right-4 -top-4 w-24 h-24 bg-cyan-500/10 blur-2xl rounded-full"></div>
               
@@ -390,7 +380,6 @@ export default function WorkoutSoloLeveling() {
             </div>
           </div>
 
-          {/* Player Physical Stats (BMI) Panel */}
           <div className="mt-8 pt-6 border-t border-cyan-500/10 grid grid-cols-1 md:grid-cols-4 gap-4">
             <div className="md:col-span-2 bg-black/40 border border-slate-800 rounded-xl p-4 flex items-center justify-between gap-4">
               <div className="flex items-center gap-3">
@@ -440,7 +429,6 @@ export default function WorkoutSoloLeveling() {
         </div>
       </div>
 
-      {/* Quest Cards */}
       <div className="max-w-4xl mx-auto space-y-8 relative z-10">
         {quests.map((quest) => {
           const progress = calculateProgress(quest.tasks);
@@ -462,7 +450,6 @@ export default function WorkoutSoloLeveling() {
                 <div className="absolute inset-0 bg-gradient-to-br from-cyan-900/20 to-transparent pointer-events-none"></div>
               )}
 
-              {/* Locked Overlay */}
               {isLocked && (
                 <div className="absolute inset-0 z-20 flex flex-col items-center justify-center bg-black/80 backdrop-blur-sm border-2 border-red-500/20 rounded-3xl">
                   <div className="p-4 bg-red-950/50 border border-red-500/30 rounded-2xl text-red-500 shadow-[0_0_30px_rgba(220,38,38,0.2)] mb-4 animate-pulse">
@@ -477,7 +464,6 @@ export default function WorkoutSoloLeveling() {
                 </div>
               )}
 
-              {/* Quest Header */}
               <div className="p-6 md:p-8 border-b border-slate-800/50 relative">
                 <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-6">
                   <div className="flex items-center gap-4">
@@ -499,7 +485,6 @@ export default function WorkoutSoloLeveling() {
                       </div>
                       <p className="text-sm text-slate-400">{quest.description}</p>
                       
-                      {/* Expected Outcome Highlight */}
                       <div className="mt-3 flex items-start gap-2 bg-slate-900/80 p-3 rounded-lg border border-slate-800/80 max-w-lg">
                         <Zap className="w-4 h-4 text-cyan-500 mt-0.5 flex-shrink-0" />
                         <p className="text-xs text-cyan-100 font-mono leading-relaxed">
@@ -518,7 +503,6 @@ export default function WorkoutSoloLeveling() {
                   )}
                 </div>
                 
-                {/* Progress Bar for the rank */}
                 <div className="flex items-center gap-4">
                   <div className="flex-1 h-2 bg-black rounded-full overflow-hidden border border-slate-800">
                     <div 
@@ -534,7 +518,6 @@ export default function WorkoutSoloLeveling() {
                 </div>
               </div>
 
-              {/* Tasks List */}
               <div className="p-6 md:p-8 bg-black/20">
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-3 md:gap-4">
                   {quest.tasks.map((task) => (
@@ -547,13 +530,11 @@ export default function WorkoutSoloLeveling() {
                           : "bg-slate-900/60 border-slate-800 hover:border-slate-600 hover:bg-slate-800/80"
                       }`}
                     >
-                      {/* Active Task Background Glow */}
                       {task.done && (
                         <div className="absolute inset-0 bg-gradient-to-r from-cyan-500/10 to-transparent opacity-50"></div>
                       )}
 
                       <div className="relative z-10 flex items-center gap-4 w-full">
-                        {/* Checkbox */}
                         <div className={`flex-shrink-0 flex items-center justify-center w-7 h-7 rounded-lg border transition-all duration-300 ${
                           task.done 
                             ? "bg-cyan-500 border-cyan-400 text-black shadow-[0_0_10px_rgba(6,182,212,0.5)]" 
@@ -562,7 +543,6 @@ export default function WorkoutSoloLeveling() {
                           <Check className={`w-4 h-4 stroke-[3] transition-transform duration-300 ${task.done ? "scale-100" : "scale-0"}`} />
                         </div>
                         
-                        {/* Task Name & Exp */}
                         <div className="flex-1 text-left">
                           <p className={`font-semibold text-sm transition-all duration-300 ${
                             task.done ? "text-cyan-100" : "text-slate-300 group-hover:text-white"
@@ -574,7 +554,6 @@ export default function WorkoutSoloLeveling() {
                           </p>
                         </div>
 
-                        {/* Reps */}
                         <div className={`flex items-center gap-1 font-mono text-sm font-bold bg-black/40 px-3 py-1.5 rounded-lg border transition-all duration-300 ${
                           task.done ? "border-cyan-500/20 text-cyan-400" : "border-slate-800 text-slate-400"
                         }`}>
@@ -582,7 +561,6 @@ export default function WorkoutSoloLeveling() {
                         </div>
                       </div>
 
-                      {/* Strikethrough line animation */}
                       <div className={`absolute top-1/2 left-14 h-[1.5px] bg-cyan-500/50 transition-all duration-500 ease-out z-20 pointer-events-none ${
                         task.done ? "w-[40%] opacity-100" : "w-0 opacity-0"
                       }`}></div>
@@ -591,7 +569,6 @@ export default function WorkoutSoloLeveling() {
                 </div>
               </div>
 
-              {/* Reward Footer */}
               <div className={`p-4 flex items-center justify-between text-xs font-mono font-bold tracking-widest ${
                 isComplete 
                   ? "bg-cyan-900/30 text-cyan-300 border-t border-cyan-500/20" 
@@ -610,7 +587,6 @@ export default function WorkoutSoloLeveling() {
         })}
       </div>
 
-      {/* System Footer & Reset */}
       <div className="max-w-4xl mx-auto mt-12 mb-8 flex flex-col md:flex-row items-center justify-between gap-4 text-slate-600 text-xs font-mono">
         <p className="flex items-center gap-2">
           <span className="w-2 h-2 rounded-full bg-red-500 animate-pulse"></span>

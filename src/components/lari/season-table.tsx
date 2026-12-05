@@ -1,29 +1,103 @@
 import type { SeasonRow as Row } from "@/lib/strava-season";
+import { cn } from "@/lib/utils";
 
 export type SeasonRow = Row;
 
-const km = (m: number) => `${(m / 1000).toLocaleString("id-ID", { maximumFractionDigits: 1, minimumFractionDigits: 1 })} km`;
-const pace = (s: number | null) => (s === null ? "—" : `${Math.floor(s / 60)}:${String(Math.round(s % 60)).padStart(2, "0")} /km`);
+export type WeekEntry = {
+  rank: number; name: string; distanceM: number; runs: number; longestM: number;
+  avgPaceSPerKm: number | null; elevationM: number; crownAthleteId: string | null; crownName: string | null;
+};
 
-export function SeasonTable({ rows }: { rows: SeasonRow[] }) {
+export const km = (m: number) => `${(m / 1000).toLocaleString("id-ID", { maximumFractionDigits: 1, minimumFractionDigits: 1 })} km`;
+export const pace = (s: number | null) => (s === null ? "—" : `${Math.floor(s / 60)}:${String(Math.round(s % 60)).padStart(2, "0")} /km`);
+
+const MEDAL = ["bg-amber-400 text-amber-950", "bg-slate-300 text-slate-900", "bg-orange-300 text-orange-950"];
+
+export function RankBadge({ rank }: { rank: number }) {
   return (
-    <div className="overflow-x-auto">
-      <table className="w-full text-sm">
-        <thead className="whitespace-nowrap text-left text-xs text-slate-400">
-          <tr><th className="py-2 pr-2">#</th><th className="pr-2">Pelari</th><th className="whitespace-nowrap pr-2 text-right">Total jarak</th><th className="whitespace-nowrap pr-2 text-right">Lari</th><th className="whitespace-nowrap pr-2 text-right">Minggu aktif</th><th className="whitespace-nowrap pr-2 text-right">Terjauh</th><th className="whitespace-nowrap pr-2 text-right">Pace rata²</th><th className="whitespace-nowrap pr-2 text-right">Elev.</th></tr>
-        </thead>
-        <tbody>
-          {rows.map((r) => (
-            <tr key={r.key} className="border-t border-white/5">
-              <td className="py-2 pr-2">{r.rank <= 3 ? ["🥇", "🥈", "🥉"][r.rank - 1] : r.rank}</td>
-              <td className="min-w-[8rem] pr-2">{r.crownName ?? r.name}{r.crownName && r.crownName !== r.name && <span className="ml-1 text-xs text-slate-500">({r.name})</span>}</td>
-              <td className="whitespace-nowrap pr-2 text-right font-semibold">{km(r.distanceM)}</td><td className="whitespace-nowrap pr-2 text-right">{r.runs}</td>
-              <td className="whitespace-nowrap pr-2 text-right">{r.weeks}</td><td className="whitespace-nowrap pr-2 text-right">{km(r.longestM)}</td>
-              <td className="whitespace-nowrap pr-2 text-right">{pace(r.avgPaceSPerKm)}</td><td className="whitespace-nowrap pr-2 text-right">{r.elevationM.toLocaleString("id-ID")} m</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
+    <span
+      role="img"
+      aria-label={`Peringkat ${rank}`}
+      className={cn(
+        "inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-sm font-bold tabular-nums",
+        rank <= 3 ? MEDAL[rank - 1] : "bg-muted text-muted-foreground",
+      )}
+    >
+      {rank}
+    </span>
+  );
+}
+
+function RunnerName({ crownName, name }: { crownName: string | null; name: string }) {
+  const title = crownName ?? name;
+  const alias = crownName && crownName.toLowerCase() !== name.toLowerCase() ? name : null;
+  return (
+    <div className="min-w-0">
+      <p className="truncate font-medium">{title}</p>
+      {alias && <p className="truncate text-xs text-muted-foreground">Strava: {alias}</p>}
     </div>
   );
+}
+
+type Item = { key: string; rank: number; name: string; crownName: string | null; distanceM: number; runs: number; longestM: number; avgPaceSPerKm: number | null; elevationM: number; weeks?: number };
+
+function Board({ items, showWeeks }: { items: Item[]; showWeeks: boolean }) {
+  return (
+    <>
+      {/* phone: one card row per runner, no sideways scrolling */}
+      <ol className="divide-y divide-border md:hidden">
+        {items.map((r) => (
+          <li key={r.key} className="flex items-center gap-3 px-1 py-3">
+            <RankBadge rank={r.rank} />
+            <div className="min-w-0 flex-1">
+              <RunnerName crownName={r.crownName} name={r.name} />
+              <p className="mt-0.5 text-xs text-muted-foreground">
+                {r.runs} lari{showWeeks && r.weeks ? ` · ${r.weeks} minggu` : ""} · {pace(r.avgPaceSPerKm)}
+              </p>
+            </div>
+            <p className="shrink-0 text-right text-base font-bold tabular-nums">{km(r.distanceM)}</p>
+          </li>
+        ))}
+      </ol>
+
+      <div className="hidden md:block">
+        <table className="w-full text-sm">
+          <thead>
+            <tr className="border-b border-border text-left text-xs font-medium uppercase tracking-wide text-muted-foreground">
+              <th className="w-14 py-2.5 pl-2">#</th>
+              <th className="py-2.5">Pelari</th>
+              <th className="py-2.5 text-right">Jarak</th>
+              <th className="py-2.5 text-right">Lari</th>
+              {showWeeks && <th className="py-2.5 text-right">Minggu</th>}
+              <th className="py-2.5 text-right">Terjauh</th>
+              <th className="py-2.5 text-right">Pace</th>
+              <th className="py-2.5 pr-2 text-right">Elevasi</th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-border">
+            {items.map((r) => (
+              <tr key={r.key} className="transition-colors hover:bg-muted/50">
+                <td className="py-2.5 pl-2"><RankBadge rank={r.rank} /></td>
+                <td className="max-w-[18rem] py-2.5 pr-4"><RunnerName crownName={r.crownName} name={r.name} /></td>
+                <td className="whitespace-nowrap py-2.5 text-right font-semibold tabular-nums">{km(r.distanceM)}</td>
+                <td className="py-2.5 text-right tabular-nums">{r.runs}</td>
+                {showWeeks && <td className="py-2.5 text-right tabular-nums">{r.weeks}</td>}
+                <td className="whitespace-nowrap py-2.5 text-right tabular-nums">{km(r.longestM)}</td>
+                <td className="whitespace-nowrap py-2.5 text-right tabular-nums">{pace(r.avgPaceSPerKm)}</td>
+                <td className="whitespace-nowrap py-2.5 pr-2 text-right tabular-nums">{r.elevationM.toLocaleString("id-ID")} m</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </>
+  );
+}
+
+export function SeasonTable({ rows }: { rows: SeasonRow[] }) {
+  return <Board items={rows} showWeeks />;
+}
+
+export function WeekTable({ entries }: { entries: WeekEntry[] }) {
+  return <Board items={entries.map((e) => ({ ...e, key: `${e.rank}-${e.name}` }))} showWeeks={false} />;
 }

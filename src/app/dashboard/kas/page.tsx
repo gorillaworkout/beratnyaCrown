@@ -506,12 +506,12 @@ export default function KasPage() {
       });
       const newId = await saveKasRecord(recordToSave);
 
-      // Update local state with the new ID so subsequent clicks update the same document!
+      // Keep the new ID so later clicks update the same document.
       if (!recordToSave.id) {
         setRecords((prev) => prev.map(r => r.athleteId === athlete.id ? { ...r, id: newId } : r));
       }
 
-      // Update summary in background WITHOUT full reload (prevents scroll jump)
+      // Refresh the summary without a full reload, which would jump the scroll.
       const s = await getKasSummary();
       setSummary(s);
     } catch (error) {
@@ -536,7 +536,7 @@ export default function KasPage() {
         isSettled,
         paidAmount: isSettled ? existingRecord.totalBilled : 0,
       });
-      // Update summary in background WITHOUT full reload
+      // Refresh the summary without a full reload.
       const s = await getKasSummary();
       setSummary(s);
     } catch (error) {
@@ -573,7 +573,6 @@ export default function KasPage() {
     <main className="min-h-screen bg-[radial-gradient(circle_at_top,_#1a1a1a,_#050505_55%,_#000_100%)] p-3 text-slate-100 sm:p-4">
       <div className="mx-auto flex w-full flex-col gap-4">
 
-        {/* Header & Tabs */}
         <header className="flex flex-col gap-4 rounded-2xl border border-white/10 bg-black/40 p-4 backdrop-blur-xl">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
@@ -611,7 +610,6 @@ export default function KasPage() {
           </div>
         </header>
 
-        {/* Global Summary Cards */}
         <section className="grid grid-cols-2 gap-2 sm:grid-cols-4 sm:gap-3">
           <div className="rounded-xl border border-white/10 bg-gradient-to-br from-emerald-500/10 to-transparent p-3 backdrop-blur-xl">
             <p className="text-[10px] font-medium text-emerald-500/80 uppercase tracking-wider">Saldo</p>
@@ -645,7 +643,6 @@ export default function KasPage() {
           </p>
         ) : null}
 
-        {/* Ringkasan per Kota */}
         {isKasAdmin && (
         <section>
           <h2 className="mb-2 text-sm font-semibold text-white">Ringkasan per Kota</h2>
@@ -681,7 +678,6 @@ export default function KasPage() {
         </section>
         )}
 
-        {/* Hutang Kas */}
         <section className="rounded-2xl border border-white/10 bg-black/40 backdrop-blur-xl overflow-hidden">
           <div className="flex flex-col gap-4 border-b border-white/10 bg-white/[0.02] p-4 sm:flex-row sm:items-center sm:justify-between sm:p-6">
             <div>
@@ -729,7 +725,6 @@ export default function KasPage() {
           ) : null}
         </section>
 
-        {/* Proyeksi Bulanan */}
         <section className="rounded-2xl border border-white/10 bg-black/40 backdrop-blur-xl overflow-hidden">
           <div className="flex flex-col gap-4 border-b border-white/10 bg-white/[0.02] p-4 sm:flex-row sm:items-center sm:justify-between sm:p-6">
             <div>
@@ -772,7 +767,6 @@ export default function KasPage() {
           </div>
         </section>
 
-        {/* TAB 1: KAS HARIAN */}
         {activeTab === "daily" && (
           <section className="rounded-xl border border-white/10 bg-black/40 backdrop-blur-xl overflow-hidden">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-white/10 bg-white/[0.02] p-4">
@@ -876,7 +870,6 @@ export default function KasPage() {
                       );
                     })
                   )}
-                  {/* Total Tagihan */}
                   <tr className="bg-white/[0.04] border-t border-white/10">
                     <td colSpan={4} className="pl-4 sm:pl-6 pr-2 py-3 text-right font-semibold text-slate-300 text-sm">Total Tagihan Hari Ini</td>
                     <td className="px-3 py-3 text-right font-bold text-yellow-400 text-sm">
@@ -887,7 +880,6 @@ export default function KasPage() {
                 </tbody>
               </table>
             </div>
-            {/* Legend */}
             <div className="px-4 sm:px-6 pb-4 pt-3 flex flex-wrap gap-x-5 gap-y-1.5 text-xs text-slate-500 border-t border-white/5">
               <span><span className="inline-block w-2 h-2 rounded-full bg-cyan-500 mr-1.5"></span>Kas = 13rb</span>
               <span><span className="inline-block w-2 h-2 rounded-full bg-orange-500 mr-1.5"></span>Telat = +5rb</span>
@@ -896,7 +888,6 @@ export default function KasPage() {
           </section>
         )}
 
-        {/* TAB 2: TRANSACTIONS */}
         {activeTab === "transactions" && (
           <section className="rounded-2xl border border-white/10 bg-black/40 backdrop-blur-xl overflow-hidden">
             <div className="flex flex-col gap-4 border-b border-white/10 bg-white/[0.02] p-4 sm:flex-row sm:items-center sm:justify-between sm:p-6">
@@ -962,7 +953,6 @@ export default function KasPage() {
 
 
 
-        {/* TAB 3: RECAP */}
         {activeTab === "recap" && (
           <section className="rounded-2xl border border-white/10 bg-black/40 backdrop-blur-xl overflow-hidden p-6">
             <div className="flex flex-col items-center justify-center py-12 text-center">
@@ -982,7 +972,6 @@ export default function KasPage() {
         )}
 
 
-        {/* TAB 2: TUNGGAKAN ATLET (BULK PAYMENT) */}
         {activeTab === "debt" && (
           <section className="mt-8 rounded-2xl border border-white/10 bg-black/40 backdrop-blur-xl overflow-hidden">
             <div className="border-b border-white/10 bg-white/[0.02] p-4 sm:p-6 flex items-center justify-between gap-3">
@@ -1074,7 +1063,6 @@ export default function KasPage() {
         )}
 
 
-        {/* MODAL TRANSAKSI */}
         {showFutureBulkModal && (
           <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 px-4 backdrop-blur-sm">
             <div className="flex max-h-[90vh] w-full max-w-lg flex-col rounded-2xl border border-white/10 bg-[#111] p-5 shadow-2xl sm:p-6">
@@ -1179,7 +1167,6 @@ export default function KasPage() {
           </div>
         )}
 
-        {/* MODAL TRANSAKSI */}
         {showTrxModal && (
           <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 px-4 backdrop-blur-sm">
             <div className="w-full max-w-md rounded-2xl border border-white/10 bg-[#111] p-6 shadow-2xl">
@@ -1221,7 +1208,6 @@ export default function KasPage() {
           </div>
         )}
 
-        {/* MODAL HUTANG */}
         {showDebtModal && (
           <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 px-4 backdrop-blur-sm">
             <div className="w-full max-w-md rounded-2xl border border-white/10 bg-[#111] p-6 shadow-2xl">
@@ -1280,7 +1266,6 @@ export default function KasPage() {
                   <button onClick={() => setShowBulkModal(false)}><XCircle className="w-6 h-6 text-slate-400 hover:text-white transition-colors" /></button>
                 </div>
 
-                {/* Select All / Deselect All */}
                 <div className="flex items-center justify-between mb-3">
                   <p className="text-sm font-semibold text-slate-300">Centang yang mau dibayar. Salah catat? Ubah statusnya — langsung tersimpan.</p>
                   <button
@@ -1294,7 +1279,6 @@ export default function KasPage() {
                   </button>
                 </div>
 
-                {/* Scrollable list of training dates with checkboxes */}
                 <div className="rounded-xl bg-white/5 border border-white/10 overflow-y-auto max-h-[40vh] flex-1 min-h-0">
                   <ul className="divide-y divide-white/5">
                     {bulkPaymentRecords.map((r, i) => (
@@ -1339,7 +1323,6 @@ export default function KasPage() {
                 {bulkPaymentRecords.length === 0 && <p className="mt-3 text-center text-sm text-emerald-300">Tidak ada tunggakan tersisa untuk atlet ini.</p>}
                 {statusMessage && <p role="status" className={`mt-3 rounded-lg border px-3 py-2 text-xs ${statusMessage.ok ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-200" : "border-rose-500/30 bg-rose-500/10 text-rose-200"}`}>{statusMessage.text}</p>}
 
-                {/* Summary footer */}
                 <div className="mt-4 rounded-xl bg-white/5 border border-white/10 p-4">
                   <div className="flex justify-between items-center">
                     <div>

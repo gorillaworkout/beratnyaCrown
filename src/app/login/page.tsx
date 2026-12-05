@@ -35,7 +35,6 @@ export default function LoginPage() {
       <div
         className={`mx-auto w-full max-w-sm rounded-2xl border p-8 ${glassCardClass}`}
       >
-        {/* Logo + Title */}
         <div className="mb-8 flex flex-col items-center gap-4">
           <div className="flex h-20 w-20 items-center justify-center rounded-2xl border border-white/20 bg-white/10 shadow-lg shadow-cyan-500/10">
             <Image
@@ -55,14 +54,12 @@ export default function LoginPage() {
           </div>
         </div>
 
-        {/* Divider */}
         <div className="mb-6 flex items-center gap-3">
           <div className="h-px flex-1 bg-white/10" />
           <span className="text-xs text-slate-500">Login dengan</span>
           <div className="h-px flex-1 bg-white/10" />
         </div>
 
-        {/* Google Sign In Button */}
         {accessDenied ? <p className="mb-4 text-sm text-red-400">{accessDenied}</p> : null}
         <button
           onClick={signInWithGoogle}
@@ -89,7 +86,6 @@ export default function LoginPage() {
           Masuk dengan Gmail
         </button>
 
-        {/* Info text */}
         <p className="mt-6 text-center text-xs text-slate-500">
           Masuk dengan akun Gmail apa pun, tidak perlu daftar dulu
         </p>

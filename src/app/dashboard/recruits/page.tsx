@@ -203,7 +203,6 @@ export default function RecruitsPage() {
         </TabsList>
 
         <TabsContent value="daftar" className="space-y-6">
-      {/* Stats */}
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <Card>
           <CardHeader className="pb-2">
@@ -256,7 +255,6 @@ export default function RecruitsPage() {
         </Card>
       </div>
 
-      {/* Filters */}
       <div className="flex flex-wrap items-center gap-3">
         <div className="relative min-w-[220px] flex-1">
           <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
@@ -299,7 +297,6 @@ export default function RecruitsPage() {
         </select>
       </div>
 
-      {/* Table */}
       <Card>
         <CardContent className="p-0">
           {loading ? (

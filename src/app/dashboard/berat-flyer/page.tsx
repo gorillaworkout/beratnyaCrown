@@ -1104,7 +1104,6 @@ export default function DashboardPage() {
           </div>
         )}
 
-        {/* Excel-style Comparison Table */}
         <Card className={glassCardClass}>
           <CardHeader>
             <div className="flex flex-wrap items-center justify-between gap-3">
@@ -1218,7 +1217,6 @@ export default function DashboardPage() {
           </CardContent>
         </Card>
 
-        {/* Penalty Summary Table */}
         <Card className={glassCardClass}>
           <CardHeader>
             <div className="flex flex-wrap items-center justify-between gap-3">

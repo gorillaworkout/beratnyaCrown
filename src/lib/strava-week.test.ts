@@ -48,3 +48,11 @@ test("last week + reminder on Monday/Tuesday only when missing", () => {
   // Sunday 23:59 WIB: "last week" is still W48
   assert.equal(lastWeekKey(new Date("2026-12-06T16:59:00Z")), "2026-W48");
 });
+
+test("weeks before the season start are not reported missing", () => {
+  // Sat 2026-12-05 WIB: last week = 2026-W48, season starts 2026-W49
+  const now = new Date("2026-12-05T10:00:00Z");
+  assert.equal(reminderStatus(now, new Set(), undefined, "2026-W49").missing, false);
+  assert.equal(reminderStatus(now, new Set(), undefined, "2026-W48").missing, true);
+  assert.equal(reminderStatus(now, new Set()).missing, true);
+});

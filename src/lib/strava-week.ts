@@ -83,9 +83,10 @@ export function isoDayOfWeek(now = new Date(), timezone = CLUB_TIMEZONE): number
  * Reminder decision for the cron: Monday/Tuesday WIB and last week's snapshot is missing.
  * (Strava's "Last Week" tab only shows the previous week, so after the next reset it is gone.)
  */
-export function reminderStatus(now: Date, existingKeys: Set<string>, timezone = CLUB_TIMEZONE) {
+export function reminderStatus(now: Date, existingKeys: Set<string>, timezone = CLUB_TIMEZONE, firstWeek?: string) {
   const week = lastWeekKey(now, timezone);
   const day = isoDayOfWeek(now, timezone);
-  const missing = !existingKeys.has(week);
+  // weeks before the season start are never "missing"
+  const missing = !existingKeys.has(week) && (!firstWeek || week >= firstWeek);
   return { week, missing, remind: missing && (day === 1 || day === 2), daysLeft: 8 - day };
 }

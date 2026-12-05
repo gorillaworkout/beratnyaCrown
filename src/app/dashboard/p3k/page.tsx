@@ -122,7 +122,6 @@ export default function P3KPage() {
     <div className="min-h-screen bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-slate-900 via-gray-900 to-black p-4 text-slate-100">
       <div className="max-w-4xl mx-auto space-y-6">
         
-        {/* Header */}
         <div className="text-center space-y-2 py-6 relative">
           <div className="flex items-center justify-center gap-3">
             <div className="p-3 bg-red-500/10 rounded-2xl border border-red-500/20 shadow-[0_0_20px_rgba(239,68,68,0.2)]">
@@ -148,7 +147,6 @@ export default function P3KPage() {
           )}
         </div>
 
-        {/* Info Banner for Athletes */}
         {!isAdmin && (
           <div className="bg-blue-500/10 border border-blue-500/20 rounded-xl p-4 flex items-start gap-3">
             <AlertCircle className="w-5 h-5 text-blue-400 shrink-0 mt-0.5" />
@@ -158,7 +156,6 @@ export default function P3KPage() {
           </div>
         )}
 
-        {/* Stats Row */}
         <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
           <div className="bg-white/5 border border-white/10 rounded-xl p-4 text-center">
             <p className="text-xs text-slate-400 uppercase font-bold tracking-widest">Total Item</p>
@@ -178,7 +175,6 @@ export default function P3KPage() {
           </div>
         </div>
 
-        {/* Inventory List */}
         <div className="bg-white/5 border border-white/10 rounded-2xl p-1 shadow-xl">
           {items.length === 0 ? (
             <div className="p-10 text-center text-slate-500">Belum ada data P3K.</div>
@@ -228,7 +224,6 @@ export default function P3KPage() {
         </div>
       </div>
 
-      {/* Admin Dialog */}
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent className="bg-slate-900 border-white/10 text-white max-w-md">
           <DialogHeader>

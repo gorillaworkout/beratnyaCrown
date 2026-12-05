@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { bearerMatches } from "@/lib/cron-auth";
 import { reminderStatus } from "@/lib/strava-week";
+import { SEASON_START_WEEK } from "@/lib/strava-season";
 import { existingWeekKeys, getDb } from "@/lib/strava-store";
 
 export const dynamic = "force-dynamic";
@@ -21,7 +22,7 @@ export async function GET(request: Request) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
   try {
-    const status = reminderStatus(new Date(), await existingWeekKeys(await getDb()));
+    const status = reminderStatus(new Date(), await existingWeekKeys(await getDb()), undefined, SEASON_START_WEEK);
     if (status.remind) {
       console.warn(`Strava reminder: leaderboard ${status.week} belum disimpan. Editor: tempel tab "Last Week" di /dashboard/lari sebelum reset Minggu 23:59 WIB.`);
     }
