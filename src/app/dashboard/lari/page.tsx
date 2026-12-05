@@ -41,7 +41,7 @@ function Stat({ icon: Icon, label, value, unit }: { icon: typeof Users; label: s
 
 function Notice({ children }: { children: React.ReactNode }) {
   return (
-    <div role="status" className="flex items-start gap-2 rounded-lg border border-amber-300 bg-amber-50 px-3 py-2.5 text-sm text-amber-900">
+    <div role="status" className="flex items-start gap-2 rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-2.5 text-sm text-amber-100">
       <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
       <div>{children}</div>
     </div>
@@ -140,6 +140,7 @@ export default function CatatanLariPage() {
   const currentWeek = weekKeyOf(new Date());
 
   return (
+    <div className="theme-dark min-h-screen bg-[radial-gradient(circle_at_top,_#1a1a1a,_#050505_55%,_#000_100%)] text-foreground">
     <div className="mx-auto w-full max-w-5xl space-y-4 p-4 sm:space-y-6 sm:p-6">
       <header className="flex items-start gap-3">
         <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary"><Footprints className="h-6 w-6" aria-hidden /></div>
@@ -150,7 +151,7 @@ export default function CatatanLariPage() {
       </header>
 
       {msg && (
-        <div role={msg.error ? "alert" : "status"} className={msg.error ? "rounded-lg border border-destructive/40 bg-destructive/10 px-3 py-2.5 text-sm text-destructive" : "rounded-lg border border-emerald-300 bg-emerald-50 px-3 py-2.5 text-sm text-emerald-900"}>
+        <div role={msg.error ? "alert" : "status"} className={msg.error ? "rounded-lg border border-destructive/40 bg-destructive/10 px-3 py-2.5 text-sm text-destructive" : "rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-3 py-2.5 text-sm text-emerald-100"}>
           {msg.text}
         </div>
       )}
@@ -184,7 +185,7 @@ export default function CatatanLariPage() {
         <TabsContent value="total" className="mt-0">
           <Card>
             <CardHeader className="p-4 pb-2 sm:p-6 sm:pb-3">
-              <CardTitle className="flex items-center gap-2 text-lg"><Trophy className="h-5 w-5 text-amber-500" aria-hidden />Leaderboard Total</CardTitle>
+              <CardTitle className="flex items-center gap-2 text-lg"><Trophy className="h-5 w-5 text-amber-400" aria-hidden />Leaderboard Total</CardTitle>
               <CardDescription>
                 {season ? <>Sejak {weekNo(season.startWeek)} ({weekDates(season.startWeek)}) · {season.countedWeeks.length} minggu tercatat. Minggu berjalan masuk setelah dicatat.</> : "Memuat…"}
               </CardDescription>
@@ -286,6 +287,7 @@ export default function CatatanLariPage() {
           </TabsContent>
         )}
       </Tabs>
+    </div>
     </div>
   );
 }

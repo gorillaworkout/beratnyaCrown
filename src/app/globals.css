@@ -25,6 +25,29 @@
   --radius: 0.9rem;
 }
 
+/* Dark tokens for pages that sit on the app's black background. */
+.theme-dark {
+  --background: 0 0% 4%;
+  --foreground: 210 40% 96%;
+  --card: 0 0% 7%;
+  --card-foreground: 210 40% 96%;
+  --popover: 0 0% 7%;
+  --popover-foreground: 210 40% 96%;
+  --primary: 25 95% 53%;
+  --primary-foreground: 0 0% 4%;
+  --secondary: 0 0% 14%;
+  --secondary-foreground: 210 40% 96%;
+  --muted: 0 0% 12%;
+  --muted-foreground: 215 20% 70%;
+  --accent: 0 0% 14%;
+  --accent-foreground: 210 40% 96%;
+  --destructive: 0 84% 60%;
+  --destructive-foreground: 0 0% 100%;
+  --border: 0 0% 17%;
+  --input: 0 0% 20%;
+  --ring: 25 95% 53%;
+}
+
 * {
   @apply border-border;
 }
