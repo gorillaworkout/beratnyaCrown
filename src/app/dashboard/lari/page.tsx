@@ -1,16 +1,18 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { AlertTriangle, ChevronLeft, ChevronRight, Footprints } from "lucide-react";
+import { AlertTriangle, ChevronLeft, ChevronRight, Footprints, Trophy } from "lucide-react";
 import { useAuth } from "@/lib/auth-context";
 import { bearerHeaders } from "@/lib/client-auth";
 import { shiftWeekKey, weekRange } from "@/lib/strava-week";
+import { SeasonTable, type SeasonRow } from "@/components/lari/season-table";
 
 type Entry = { rank: number; name: string; distanceM: number; runs: number; longestM: number; avgPaceSPerKm: number | null; elevationM: number; crownAthleteId: string | null; crownName: string | null };
 type Totals = { distanceM: number; runs: number; runners: number };
 type WeekSummary = { weekKey: string; weekStart: string; weekEnd: string; totals?: Totals; revision?: number; pastedAt: string | null; pastedBy: string | null };
 type ListResp = { weeks: WeekSummary[]; lastWeek: string; status: { week: string; missing: boolean; remind: boolean; daysLeft: number }; isEditor: boolean };
 type WeekResp = { exists: boolean; weekKey: string; weekStart?: string; weekEnd?: string; entries?: Entry[]; totals?: Totals; revision?: number; pastedBy?: string | null; pastedAt?: string | null };
+type SeasonResp = { startWeek: string; endWeek: string | null; currentWeek: string; rows: SeasonRow[]; totals: Totals; countedWeeks: string[]; missingWeeks: string[]; kejurnas: { week: string; date: string; name: string; daysLeft: number } | null };
 type Preview = { weekKey: string; start: string; end: string; entries: Entry[]; totals: Totals; skipped: string[]; exists: boolean; existingRevision: number; athletes: { id: string; name: string }[] };
 
 const km = (m: number) => `${(m / 1000).toLocaleString("id-ID", { maximumFractionDigits: 1, minimumFractionDigits: 1 })} km`;
@@ -59,6 +61,7 @@ export default function CatatanLariPage() {
   const [list, setList] = useState<ListResp | null>(null);
   const [selected, setSelected] = useState<string | null>(null);
   const [week, setWeek] = useState<WeekResp | null>(null);
+  const [season, setSeason] = useState<SeasonResp | null>(null);
   const [msg, setMsg] = useState("");
   const [busy, setBusy] = useState(false);
   const [text, setText] = useState("");
@@ -78,6 +81,7 @@ export default function CatatanLariPage() {
     setList(l);
     setPasteWeek((w) => w || l.lastWeek);
     setSelected((s) => s ?? l.weeks[0]?.weekKey ?? null);
+    setSeason(await api("/api/strava/weekly?view=season"));
   }, [api]);
 
   useEffect(() => { if (user) loadList().catch((e) => setMsg(e.message)); }, [user, loadList]);
@@ -118,7 +122,7 @@ export default function CatatanLariPage() {
         <Footprints className="h-6 w-6" />
         <div>
           <h1 className="text-2xl font-bold">Catatan Lari</h1>
-          <p className="text-sm text-slate-400">Arsip leaderboard mingguan club Strava Crown (Senin 00:00 – Minggu 23:59 WIB).</p>
+          <p className="text-sm text-slate-400">Leaderboard club Strava Crown di-reset tiap Minggu 23:59 WIB. Di sini tiap minggu diarsipkan dan dijumlah sampai Kejurnas.</p>
         </div>
       </div>
 
@@ -131,10 +135,34 @@ export default function CatatanLariPage() {
         </div>
       )}
 
+      <section className="rounded-xl border border-white/10 bg-black/40 p-4">
+        <div className="mb-1 flex flex-wrap items-center gap-2">
+          <Trophy className="h-5 w-5 text-amber-400" />
+          <h2 className="font-semibold">Leaderboard Total</h2>
+          {season?.kejurnas && <span className="ml-auto rounded-full border border-violet-500/40 bg-violet-500/10 px-2 py-0.5 text-xs text-violet-200">{season.kejurnas.daysLeft >= 0 ? `${season.kejurnas.daysLeft} hari lagi ke ${season.kejurnas.name}` : `${season.kejurnas.name} selesai`} · {fmt(season.kejurnas.date)}</span>}
+        </div>
+        {!season ? <p className="text-sm text-slate-400">Memuat…</p> : (
+          <>
+            <p className="mb-3 text-xs text-slate-400">
+              Sejak {weekLabel(season.startWeek)}{season.kejurnas ? ` sampai minggu ${season.kejurnas.name} (${season.kejurnas.week})` : " · tanggal Kejurnas belum diisi di Jadwal, jadi belum ada batas akhir"}.
+              {" "}{season.countedWeeks.length} minggu terhitung · {season.totals.runners} pelari · total {km(season.totals.distanceM)} · {season.totals.runs} lari.
+              {" "}Minggu berjalan ({season.currentWeek}) masuk setelah ditempel.
+            </p>
+            {season.missingWeeks.length > 0 && (
+              <div className="mb-3 flex items-start gap-2 rounded-lg border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-xs text-amber-200">
+                <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
+                <span>Total belum lengkap. Minggu belum ditempel: {season.missingWeeks.join(", ")}.</span>
+              </div>
+            )}
+            {season.rows.length ? <SeasonTable rows={season.rows} /> : <p className="text-sm text-slate-400">Belum ada data. Leaderboard total terisi setelah minggu pertama ({season.startWeek}) ditempel.</p>}
+          </>
+        )}
+      </section>
+
       {isEditor && (
         <section className="space-y-3 rounded-xl border border-white/10 bg-black/40 p-4">
           <h2 className="font-semibold">Tempel leaderboard (editor)</h2>
-          <p className="text-xs text-slate-400">Strava → club Crown → Leaderboard → tab &quot;Last Week&quot; → blok tabel dari peringkat 1 sampai terakhir → salin → tempel di sini → Cek dulu → Simpan.</p>
+          <p className="text-xs text-slate-400">Strava → club Crown → Leaderboard → tab &quot;Last Week&quot; (minggu lalu, bisa diambil sampai reset Minggu 23:59 WIB berikutnya) → blok tabel dari peringkat 1 sampai terakhir → salin → tempel di sini → Cek dulu → Simpan. Boleh juga tempel tab &quot;This Week&quot; sebelum reset dengan memilih minggu berjalan; menempel ulang minggu yang sama menimpa angkanya dan versi lama tetap tersimpan.</p>
           <div className="flex flex-wrap items-center gap-2 text-sm">
             <span>Minggu:</span>
             <button aria-label="Minggu sebelumnya" className="rounded-lg border border-white/10 p-1" onClick={() => { setPasteWeek(shiftWeekKey(pasteWeek, -1)); setPreview(null); }} disabled={!pasteWeek}><ChevronLeft className="h-4 w-4" /></button>

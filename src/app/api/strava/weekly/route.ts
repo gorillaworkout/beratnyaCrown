@@ -1,4 +1,5 @@
-import { isValidWeekKey, lastWeekKey, reminderStatus } from "@/lib/strava-week";
+import { isValidWeekKey, lastWeekKey, reminderStatus, weekKeyOf, zonedDate } from "@/lib/strava-week";
+import { daysUntil, seasonEnd, seasonSummary, type SeasonWeek } from "@/lib/strava-season";
 import { requireMember } from "@/lib/strava-auth";
 import { getDb, WEEKLY } from "@/lib/strava-store";
 
@@ -11,12 +12,30 @@ const iso = (v: unknown) => (v && typeof (v as { toDate?: unknown }).toDate === 
  * Members/admins (crown-athletes profile, like hasProfile() in firestore.rules).
  * GET            -> list of archived weeks + reminder status for last week
  * GET ?week=KEY  -> one week (entries); rawText only for editors
+ * GET ?view=season -> cumulative leaderboard from SEASON_START_WEEK to the next Kejurnas (crown-events)
  */
 export async function GET(request: Request) {
   const member = await requireMember(request);
   if (member instanceof Response) return member;
   const db = await getDb();
-  const week = new URL(request.url).searchParams.get("week");
+  const params = new URL(request.url).searchParams;
+  const week = params.get("week");
+
+  if (params.get("view") === "season") {
+    const [weeksSnap, eventsSnap] = await Promise.all([
+      db.collection(WEEKLY).select("weekKey", "entries").get(),
+      db.collection("crown-events").get(),
+    ]);
+    const end = seasonEnd(eventsSnap.docs.map((d) => d.data()));
+    const weeks = weeksSnap.docs.map((s) => ({ weekKey: s.id, entries: (s.data().entries ?? []) as SeasonWeek["entries"] }));
+    const summary = seasonSummary(weeks, { endWeek: end?.week ?? null, lastFinishedWeek: lastWeekKey() });
+    const today = zonedDate(new Date());
+    return Response.json({
+      ...summary,
+      currentWeek: weekKeyOf(new Date()),
+      kejurnas: end ? { ...end, daysLeft: daysUntil(today, end.date) } : null,
+    });
+  }
 
   if (isValidWeekKey(week)) {
     const snap = await db.collection(WEEKLY).doc(week).get();

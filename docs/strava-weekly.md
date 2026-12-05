@@ -30,6 +30,20 @@ It never invents rows: anything it cannot read is listed as skipped.
 Name mapping (optional): Strava shows "First L.". It is matched to `crown-athletes.name` only when exactly one
 athlete fits (or an athlete has an optional `stravaName` field). Unmatched names are saved as typed.
 
+## Leaderboard Total (season, until Kejurnas)
+
+The top of /dashboard/lari sums every archived week per runner, from **2026-W49** (`SEASON_START_WEEK` in
+`src/lib/strava-season.ts`) to the week of the next **Kejurnas** in `crown-events` (the event list on the Jadwal page,
+earliest event whose name contains "Kejurnas" dated on/after the season start). No Kejurnas there yet = no end week;
+add Kejurnas 2027 on the Jadwal page and the end week + countdown appear by themselves.
+
+- Distance, runs and elevation are summed, longest run is the max, pace is weighted by distance, plus active weeks.
+- A runner = the matched Crown athlete, else the Strava name. A name matched to an athlete in any week is counted
+  as that athlete in weeks where it was left unmatched, so mapping a name once is enough.
+- Finished weeks in the season that were never pasted are listed as missing (the total is incomplete until then).
+  The running week only counts after it is pasted.
+- Computed on read (`GET /api/strava/weekly?view=season`), nothing extra is stored; re-pasting a week changes the total.
+
 ## Data (Firestore project gorillatix)
 
 `crown-strava-weekly/{weekKey}`:
