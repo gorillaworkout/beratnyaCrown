@@ -98,6 +98,29 @@ export function needsBandungOffMarker(
   return wasBandungSession && hasRegularBandungSession(date, storedAfter, eventDates);
 }
 
+export type ExtraSessionPlan =
+  | { ok: true; city: ScheduleCity; keepRegular: boolean }
+  | { ok: false; reason: string };
+
+/**
+ * Adding a session in Jadwal. The chosen city is kept, also when it already trains that day (a second session).
+ * keepRegular: Bandung's regular session has no document yet and a new Bandung document would replace it, so the
+ * caller stores the regular session first. Gabungan is for days without any session.
+ */
+export function planExtraSession(
+  date: string,
+  storedOnDate: readonly { city?: string | null; status?: string | null }[],
+  city: ScheduleCity,
+  eventDates?: ReadonlySet<string>,
+): ExtraSessionPlan {
+  const regular = hasRegularBandungSession(date, storedOnDate, eventDates);
+  if (city === "Gabungan") {
+    const trains = regular || storedOnDate.some((schedule) => schedule.status === "latihan" || schedule.status === "tambahan");
+    return trains ? { ok: false, reason: "Sudah ada latihan di tanggal ini. Gabungan hanya untuk tanggal tanpa latihan." } : { ok: true, city, keepRegular: false };
+  }
+  return { ok: true, city, keepRegular: city === "Bandung" && regular };
+}
+
 /** Whether an athlete of `city` has a session on `date` (empty city = every session, Gabungan = everyone). */
 export function hasSessionFor(sessions: readonly { date: string; city?: string | null }[], date: string, city?: string | null): boolean {
   const own = city?.trim();

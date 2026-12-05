@@ -42,14 +42,13 @@ import { useAuth } from "@/lib/auth-context";
 import { db } from "@/lib/firebase";
 import { isHoliday } from "@/lib/holidays";
 import { daysBetween, jakartaDateString, jakartaParts } from "@/lib/jakarta-date";
-import { hasRegularBandungSession, holidayWarningFor, isRegularTrainingDay, needsBandungOffMarker } from "@/lib/team-schedule";
+import { hasRegularBandungSession, holidayWarningFor, isRegularTrainingDay, needsBandungOffMarker, planExtraSession } from "@/lib/team-schedule";
 import { defaultSessionStart, izinCutoffAt } from "@/lib/attendance";
 import { getKasRecordsByDate, saveKasRecord } from "@/lib/firebase/kas";
 import { kasStatusPatch } from "@/lib/kas-status";
 import { isDefaultAlpaRow } from "@/lib/kas-payment";
 import {
   calendarTileClass,
-  resolveAdditionalCity,
   selectCalendarPaintEntry,
 } from "@/lib/schedule-city";
 import {
@@ -720,17 +719,29 @@ export default function JadwalPage() {
       if (warning && !window.confirm(`Tanggal ${addForm.date} ${warning}. Tetap simpan jadwal latihan?`)) return;
     }
 
-    const existingCities = scheduleData
-      .filter((s) => s.date === addForm.date && s.status !== "libur" && s.status !== "event")
-      .map((s) => s.city || DEFAULT_CITY);
-    const city = resolveAdditionalCity(existingCities, addForm.city);
-    if (!city) {
-      showToast("Bandung dan Jakarta sudah punya jadwal di tanggal ini.", "error");
+    const plan = planExtraSession(addForm.date, scheduleData.filter((s) => s.date === addForm.date), addForm.city, eventDateSet);
+    if (!plan.ok) {
+      showToast(plan.reason, "error");
       return;
     }
+    const city = plan.city;
 
     const date = new Date(addForm.date + "T00:00:00");
     const dayOfWeek = date.getDay();
+
+    if (plan.keepRegular) {
+      // A Bandung document would replace the regular session; store it first so the extra one is added next to it.
+      await addDoc(collection(db, "crown-schedules"), {
+        date: addForm.date,
+        dayName: DAY_NAMES_ID[dayOfWeek],
+        isRegular: true,
+        status: "latihan",
+        timeStart: getDefaultTimeStart(dayOfWeek, DEFAULT_CITY),
+        timeEnd: dayOfWeek === 0 ? "13:00" : "22:00",
+        note: "",
+        city: DEFAULT_CITY,
+      });
+    }
 
     const scheduleEntry: Omit<ScheduleEntry, "id"> = {
       date: addForm.date,

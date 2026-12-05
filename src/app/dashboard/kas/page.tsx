@@ -21,7 +21,7 @@ import {
   getTrainingSessionsForMonth,
 } from "@/lib/firebase/kas";
 import type { KasAthlete, KasRecord, KasTransaction, KasDebt, TransactionType } from "@/lib/types/kas";
-import type { TrainingSession } from "@/lib/team-schedule";
+import { addIsoDays, type TrainingSession } from "@/lib/team-schedule";
 import { KAS_STATUS_OPTIONS, kasStatusOf, kasStatusPatch, type KasStatus } from "@/lib/kas-status";
 import { format } from "date-fns";
 import { id as idLocale } from "date-fns/locale";
@@ -1097,7 +1097,9 @@ export default function KasPage() {
                   setFutureBulkSelected(debts.map((d) => d.date));
                   try {
                     const paidDates = new Set(allRecords.filter((r) => r.athleteId === athleteId && kasPaidAmount(r) >= 13000).map((r) => r.date));
-                    const dates = nextTrainingDates(await getTrainingDates(athlete.city), today, 24).filter((date) => !paidDates.has(date));
+                    // From yesterday, so today's training can be paid before kas-sync bills it after midnight.
+                    const debtDates = new Set(debts.map((d) => d.date));
+                    const dates = nextTrainingDates(await getTrainingDates(athlete.city), addIsoDays(today, -1), 24).filter((date) => !paidDates.has(date) && !debtDates.has(date));
                     if (futureBulkLoadVersion.current !== loadVersion) return;
                     setFutureBulkDates(dates);
                     setFutureBulkSelected(debts.map((d) => d.date));

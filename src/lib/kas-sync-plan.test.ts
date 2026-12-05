@@ -218,3 +218,16 @@ test("reschedule after the Wednesday rows were made: rows move off Wednesday, Th
   assert.equal(rows.find((row) => row.id === "b1_2026-12-12")?.isSettled, true);
   assert.equal(rows.find((row) => row.id === "b1_2026-12-10")?.isSettled, false);
 });
+
+test("today's training paid in bulk before midnight is not billed again", () => {
+  // Bulk pay on Wednesday the 9th writes a settled row; the sync after midnight must leave it.
+  const rows = [prepaid("b1", "2026-12-09", { billedCity: "Bandung" })];
+  const plan = run({ athletes: [bdg("b1"), bdg("b2")], rows, today: "2026-12-10" });
+  assert.deepEqual(created(plan), ["b2_2026-12-09"]);
+  assert.deepEqual([plan.deletes, plan.moves], [[], []]);
+});
+
+test("extra Bandung session next to the regular one: still one row per athlete that day", () => {
+  const schedules = [doc("2026-12-09", "latihan", "Bandung"), doc("2026-12-09", "tambahan", "Bandung")];
+  assert.deepEqual(created(run({ schedules, athletes: [bdg("b1")], today: "2026-12-10" })), ["b1_2026-12-09"]);
+});

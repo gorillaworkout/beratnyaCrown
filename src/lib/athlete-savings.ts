@@ -1,4 +1,4 @@
-import { planIdLabel } from "./installments";
+import { planIdLabel } from "./installments.ts";
 
 export type SavingsTransactionType = "DEPOSIT" | "WITHDRAWAL";
 

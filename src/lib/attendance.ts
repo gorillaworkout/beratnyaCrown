@@ -2,8 +2,8 @@
 // 1 Oktober 2026, plus batas izin H-8 jam sebelum jam latihan.
 // Baris kas adalah catatan kehadiran: statusnya (hadir/telat/alpa/izin)
 // diisi admin di Kas Harian, dan izin dari jadwal diteruskan ke kas (Bundel A).
-import { kasStatusOf } from "./kas-status";
-import type { KasRecord } from "./types/kas";
+import { kasStatusOf } from "./kas-status.ts";
+import type { KasRecord } from "./types/kas.ts";
 
 /** Kehadiran dihitung sejak tanggal ini (permintaan user, 2026-11-18). */
 export const ATTENDANCE_START = "2026-10-01";

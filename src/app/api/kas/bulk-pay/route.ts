@@ -45,8 +45,16 @@ export async function POST(request: Request) {
       }
       if (!athlete.exists || athlete.data()?.kasExempt) throw new Error("ATHLETE_INVALID");
 
-      // Future dates must be training dates for the athlete; past dates are arrears and must already have a row.
-      const futureDates = normalizedDates.filter((date) => date > today);
+      const recordsByDate = new Map<string, typeof kasRecords.docs>();
+      kasRecords.docs.forEach((doc) => {
+        const date = doc.data().date;
+        recordsByDate.set(date, [...(recordsByDate.get(date) ?? []), doc]);
+      });
+      const owes = (date: string) => (recordsByDate.get(date) ?? []).some((doc) => kasOutstanding(doc.data()) > 0);
+
+      // A row that still owes money is settled (arrears). Other dates from today on are prepaid and must be training
+      // dates for the athlete; today counts, since kas-sync bills it only after midnight. Past dates must owe.
+      const futureDates = normalizedDates.filter((date) => date >= today && !owes(date));
       const city = String(athlete.data()?.city ?? "").trim();
       if (futureDates.length > 0) {
         const stored = schedules.docs.map((doc) => ({ ...(doc.data() as Omit<StoredSchedule, "id">), id: doc.id }));
@@ -57,22 +65,18 @@ export async function POST(request: Request) {
         }
       }
 
-      const recordsByDate = new Map<string, typeof kasRecords.docs>();
-      kasRecords.docs.forEach((doc) => {
-        const date = doc.data().date;
-        recordsByDate.set(date, [...(recordsByDate.get(date) ?? []), doc]);
-      });
-
       normalizedDates.forEach((date) => {
         const matches = recordsByDate.get(date) ?? [];
         if (matches.length > 1) throw new Error("DUPLICATE_KAS_RECORD");
         const existing = matches[0];
         const old = existing?.data();
-        if (date <= today) {
-          // Arrears: settle what is still owed on the existing row.
-          if (!existing || kasOutstanding(old ?? {}) <= 0) throw new Error("NOTHING_OWED");
+        if (existing && kasOutstanding(old ?? {}) > 0) {
           transaction.set(existing.ref, { paidAmount: old?.totalBilled ?? 0, isSettled: true, updatedAt: FieldValue.serverTimestamp() }, { merge: true });
           return;
+        }
+        if (date < today) {
+          // Past dates are arrears only: there must be an existing row that still owes.
+          throw new Error("NOTHING_OWED");
         }
         const ref = existing?.ref ?? adminDb.collection("crown-kas-daily").doc(`${body.athleteId}_${date}`);
         const totalBilled = Math.max(old?.totalBilled ?? 0, 13_000);

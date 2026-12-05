@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { hasSessionFor, holidayWarningFor, isRegularTrainingDay, listTrainingSessions, monthBounds, needsBandungOffMarker } from "./team-schedule.ts";
+import { hasSessionFor, holidayWarningFor, isRegularTrainingDay, listTrainingSessions, monthBounds, needsBandungOffMarker, planExtraSession } from "./team-schedule.ts";
 
 test("a stored Jakarta session keeps Bandung's regular session", () => {
   const sessions = listTrainingSessions(
@@ -122,4 +122,37 @@ test("moving Bandung's session to Jakarta needs a libur marker; moving it to Gab
   assert.equal(needsBandungOffMarker("2026-12-12", { city: "Bandung", status: "latihan" }, [{ city: "Gabungan", status: "latihan" }]), false);
   // The regular entry Jadwal draws without a document counts as a Bandung session.
   assert.equal(needsBandungOffMarker("2026-12-12", { city: undefined, status: "latihan" }, [{ city: "Jakarta", status: "latihan" }]), true);
+});
+
+test("extra Bandung session on a regular day keeps the regular session as its own document", () => {
+  assert.deepEqual(planExtraSession("2026-12-09", [], "Bandung"), { ok: true, city: "Bandung", keepRegular: true });
+  // Regular session already stored, or a Jakarta extra: nothing to keep.
+  assert.deepEqual(planExtraSession("2026-12-09", [{ city: "Bandung", status: "latihan" }], "Bandung"), { ok: true, city: "Bandung", keepRegular: false });
+  assert.deepEqual(planExtraSession("2026-12-09", [], "Jakarta"), { ok: true, city: "Jakarta", keepRegular: false });
+  // Not a regular day, or the day is off for Bandung.
+  assert.deepEqual(planExtraSession("2026-12-10", [], "Bandung"), { ok: true, city: "Bandung", keepRegular: false });
+  assert.deepEqual(planExtraSession("2026-12-09", [{ city: "Bandung", status: "libur" }], "Bandung"), { ok: true, city: "Bandung", keepRegular: false });
+});
+
+test("the chosen city is kept even when it already trains that day", () => {
+  const stored = [{ city: "Bandung", status: "latihan" }, { city: "Jakarta", status: "latihan" }];
+  assert.equal(planExtraSession("2026-12-12", stored, "Jakarta").ok, true);
+  const plan = planExtraSession("2026-12-12", stored, "Bandung");
+  assert.equal(plan.ok && plan.city, "Bandung");
+});
+
+test("Gabungan only on a day without any session", () => {
+  assert.equal(planExtraSession("2026-12-10", [], "Gabungan").ok, true);
+  assert.equal(planExtraSession("2026-12-09", [], "Gabungan").ok, false);
+  assert.equal(planExtraSession("2026-12-10", [{ city: "Jakarta", status: "tambahan" }], "Gabungan").ok, false);
+  assert.equal(planExtraSession("2026-12-09", [{ city: "Bandung", status: "libur" }], "Gabungan").ok, true);
+});
+
+test("an extra session next to the kept regular one still bills each athlete once that day", () => {
+  const stored = [
+    { id: "reg", date: "2026-12-09", city: "Bandung", status: "latihan" },
+    { id: "extra", date: "2026-12-09", city: "Bandung", status: "tambahan" },
+  ];
+  const sessions = listTrainingSessions(stored, "2026-12-09", "2026-12-09");
+  assert.deepEqual(sessions.map((session) => session.id), ["reg", "extra"]);
 });
