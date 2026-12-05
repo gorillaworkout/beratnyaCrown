@@ -47,8 +47,8 @@ export async function POST(request: Request) {
 
       // Future dates must be training dates for the athlete; past dates are arrears and must already have a row.
       const futureDates = normalizedDates.filter((date) => date > today);
+      const city = String(athlete.data()?.city ?? "").trim();
       if (futureDates.length > 0) {
-        const city = String(athlete.data()?.city ?? "").trim();
         const stored = schedules.docs.map((doc) => ({ ...(doc.data() as Omit<StoredSchedule, "id">), id: doc.id }));
         const eventDates = new Set(events.docs.map((doc) => doc.data().date).filter((date): date is string => typeof date === "string"));
         const sessions = listTrainingSessions(stored, futureDates[0], futureDates[futureDates.length - 1], eventDates);
@@ -89,6 +89,7 @@ export async function POST(request: Request) {
           isSettled: paidAmount >= totalBilled,
           updatedAt: FieldValue.serverTimestamp(),
           ...(old ? {} : {
+            billedCity: city,
             isLate: false,
             noNews: false,
             isExcused: false,

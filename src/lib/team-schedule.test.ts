@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { hasSessionFor, holidayWarningFor, isRegularTrainingDay, listTrainingSessions, monthBounds } from "./team-schedule.ts";
+import { hasSessionFor, holidayWarningFor, isRegularTrainingDay, listTrainingSessions, monthBounds, needsBandungOffMarker } from "./team-schedule.ts";
 
 test("a stored Jakarta session keeps Bandung's regular session", () => {
   const sessions = listTrainingSessions(
@@ -102,4 +102,24 @@ test("holiday warning stays silent on a normal training day (Bundel A)", () => {
     holidayWarningFor("2026-11-14", [{ id: "x", date: "2026-11-15", status: "libur" }]),
     null,
   );
+});
+
+test("deleting the only Bandung session on a regular day needs a libur marker, or the regular session comes back", () => {
+  const jakarta = { city: "Jakarta", status: "latihan" };
+  assert.equal(needsBandungOffMarker("2026-12-09", { city: "Bandung", status: "latihan" }, [jakarta]), true);
+  assert.equal(needsBandungOffMarker("2026-12-09", { city: "Bandung", status: "tambahan" }, []), true);
+  // Another Bandung document is left, a non-regular day, or an event day: nothing comes back.
+  assert.equal(needsBandungOffMarker("2026-12-09", { city: "Bandung", status: "latihan" }, [{ city: "Bandung", status: "tambahan" }]), false);
+  assert.equal(needsBandungOffMarker("2026-12-10", { city: "Bandung", status: "tambahan" }, []), false);
+  assert.equal(needsBandungOffMarker("2026-12-12", { city: "Bandung", status: "latihan" }, [], new Set(["2026-12-12"])), false);
+  // Deleting a Jakarta session or a libur marker never needs one.
+  assert.equal(needsBandungOffMarker("2026-12-09", jakarta, []), false);
+  assert.equal(needsBandungOffMarker("2026-12-09", { city: "Bandung", status: "libur" }, []), false);
+});
+
+test("moving Bandung's session to Jakarta needs a libur marker; moving it to Gabungan does not", () => {
+  assert.equal(needsBandungOffMarker("2026-12-12", { city: "Bandung", status: "latihan" }, [{ city: "Jakarta", status: "latihan" }]), true);
+  assert.equal(needsBandungOffMarker("2026-12-12", { city: "Bandung", status: "latihan" }, [{ city: "Gabungan", status: "latihan" }]), false);
+  // The regular entry Jadwal draws without a document counts as a Bandung session.
+  assert.equal(needsBandungOffMarker("2026-12-12", { city: undefined, status: "latihan" }, [{ city: "Jakarta", status: "latihan" }]), true);
 });

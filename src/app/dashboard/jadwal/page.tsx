@@ -42,7 +42,7 @@ import { useAuth } from "@/lib/auth-context";
 import { db } from "@/lib/firebase";
 import { isHoliday } from "@/lib/holidays";
 import { daysBetween, jakartaDateString, jakartaParts } from "@/lib/jakarta-date";
-import { hasRegularBandungSession, holidayWarningFor, isRegularTrainingDay } from "@/lib/team-schedule";
+import { hasRegularBandungSession, holidayWarningFor, isRegularTrainingDay, needsBandungOffMarker } from "@/lib/team-schedule";
 import { defaultSessionStart, izinCutoffAt } from "@/lib/attendance";
 import { getKasRecordsByDate, saveKasRecord } from "@/lib/firebase/kas";
 import { kasStatusPatch } from "@/lib/kas-status";
@@ -233,6 +233,7 @@ export default function JadwalPage() {
   const [currentMonth, setCurrentMonth] = useState(nowParts.month);
   const [scheduleData, setScheduleData] = useState<ScheduleEntry[]>([]);
   const [events, setEvents] = useState<CrownEvent[]>([]);
+  const eventDateSet = useMemo(() => new Set(events.map((event) => event.date)), [events]);
   const [firestoreLoading, setFirestoreLoading] = useState(true);
 
   // Edit dialog state
@@ -242,6 +243,7 @@ export default function JadwalPage() {
   // satu tanggal bisa punya beberapa jadwal (Bandung & Jakarta), jadi mencari
   // ulang by date akan menimpa/menghapus jadwal kota yang salah.
   const [editingId, setEditingId] = useState<string | null>(null);
+  const [editingOriginal, setEditingOriginal] = useState<{ city?: string; status: ScheduleStatus } | null>(null);
   const [editForm, setEditForm] = useState({
     status: "latihan" as ScheduleStatus,
     timeStart: "",
@@ -596,6 +598,7 @@ export default function JadwalPage() {
   const openEditDialog = (entry: ScheduleEntry) => {
     setEditingDate(entry.date);
     setEditingId(entry.id ?? null);
+    setEditingOriginal({ city: entry.city, status: entry.status });
     
     // Apply correct default time based on day if missing
     const dateObj = new Date(entry.date + "T00:00:00");
@@ -645,18 +648,37 @@ export default function JadwalPage() {
     } else {
       await addDoc(collection(db, "crown-schedules"), scheduleEntry);
     }
+    const others = scheduleData.filter((s) => s.date === editingDate && s.id !== editingId);
+    if (editingOriginal && needsBandungOffMarker(editingDate, editingOriginal, [...others, scheduleEntry], eventDateSet)) {
+      // Bandung's session moved to Jakarta: without its own document the regular Bandung session would come back.
+      await addDoc(collection(db, "crown-schedules"), {
+        date: editingDate,
+        dayName: DAY_NAMES_ID[dayOfWeek],
+        isRegular: true,
+        status: "libur",
+        city: DEFAULT_CITY,
+        note: "Latihan dipindah ke Jakarta",
+      });
+    }
 
     triggerCalendarSync();
     setEditDialogOpen(false);
     setEditingDate(null);
     setEditingId(null);
+    setEditingOriginal(null);
     showToast("Jadwal berhasil disimpan!");
   };
 
   const deleteSchedule = async () => {
     if (!editingDate) return;
 
-    if (editingId) {
+    const original = scheduleData.find((s) => s.id === editingId);
+    const others = scheduleData.filter((s) => s.date === editingDate && s.id !== editingId);
+    if (editingId && original && needsBandungOffMarker(editingDate, original, others, eventDateSet)) {
+      // Deleting Bandung's only session on a regular day would bring the regular session back; keep the day off instead.
+      await updateDoc(doc(db, "crown-schedules", editingId), { status: "libur", note: editForm.note || "Latihan ditiadakan" });
+      showToast("Latihan ditiadakan untuk tanggal ini.");
+    } else if (editingId) {
       // Jadwal custom (tambahan / hasil edit / penanda libur) — dokumennya
       // nyata, hapus saja. Menghapus penanda libur = latihan reguler aktif lagi.
       await deleteDoc(doc(db, "crown-schedules", editingId));
@@ -686,6 +708,7 @@ export default function JadwalPage() {
     setEditDialogOpen(false);
     setEditingDate(null);
     setEditingId(null);
+    setEditingOriginal(null);
   };
 
   const addCustomSchedule = async () => {

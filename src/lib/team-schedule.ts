@@ -84,6 +84,20 @@ export function hasRegularBandungSession(
   return !storedOnDate.some((schedule) => cityOf(schedule.city) !== "Jakarta");
 }
 
+/**
+ * Whether deleting a Bandung session, or moving it to Jakarta, leaves Bandung with no document of its own on a regular
+ * day, so the regular session would quietly come back (and be billed). The caller then stores a Bandung libur marker.
+ */
+export function needsBandungOffMarker(
+  date: string,
+  removed: { city?: string | null; status?: string | null },
+  storedAfter: readonly { city?: string | null }[],
+  eventDates?: ReadonlySet<string>,
+): boolean {
+  const wasBandungSession = (removed.status === "latihan" || removed.status === "tambahan") && cityOf(removed.city) !== "Jakarta";
+  return wasBandungSession && hasRegularBandungSession(date, storedAfter, eventDates);
+}
+
 /** Whether an athlete of `city` has a session on `date` (empty city = every session, Gabungan = everyone). */
 export function hasSessionFor(sessions: readonly { date: string; city?: string | null }[], date: string, city?: string | null): boolean {
   const own = city?.trim();
