@@ -9,6 +9,7 @@ import {
   excusedNamesByDate,
   isExcusedOn,
   isDefaultAlpaRow,
+  isUntouchedSyncRow,
   kasDailyDocId,
 } from "./kas-payment.ts";
 
@@ -128,4 +129,13 @@ test("kas daily doc id is deterministic per athlete and date", () => {
   assert.equal(kasDailyDocId("abc123", "2026-11-21"), kasDailyDocId("abc123", "2026-11-21"));
   assert.notEqual(kasDailyDocId("abc123", "2026-11-21"), kasDailyDocId("abc123", "2026-11-22"));
   assert.notEqual(kasDailyDocId("abc123", "2026-11-21"), kasDailyDocId("xyz789", "2026-11-21"));
+});
+
+test("isUntouchedSyncRow: default Kas 13rb and legacy Alpa 26rb, unpaid and unchanged", () => {
+  const base = { paidKas: true, isLate: false, isExcused: false, isExcusedWork: false, isExcusedOther: false, isSettled: false };
+  assert.equal(isUntouchedSyncRow({ ...base, noNews: false, totalBilled: 13000 }), true);
+  assert.equal(isUntouchedSyncRow({ ...base, noNews: true, totalBilled: 26000 }), true);
+  assert.equal(isUntouchedSyncRow({ ...base, noNews: false, totalBilled: 13000, paidAmount: 13000 }), false);
+  assert.equal(isUntouchedSyncRow({ ...base, isLate: true, noNews: false, totalBilled: 18000 }), false);
+  assert.equal(isUntouchedSyncRow({ ...base, noNews: true, totalBilled: 13000 }), false);
 });

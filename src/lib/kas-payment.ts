@@ -96,6 +96,17 @@ export function isDefaultAlpaRow(record: DefaultAlpaRow): boolean {
   );
 }
 
+/**
+ * Unpaid row still exactly as kas-sync creates it: Kas Rp13.000 (the default), or the old default Alpa
+ * Rp26.000. kas-sync may delete only these when a date turns into a rest day or predates the join date.
+ */
+export function isUntouchedSyncRow(record: DefaultAlpaRow): boolean {
+  if (record.isSettled || (record.paidAmount ?? 0) > 0) return false;
+  if (record.paidKas !== true || record.isLate !== false) return false;
+  if (record.isExcused !== false || record.isExcusedWork !== false || record.isExcusedOther !== false) return false;
+  return (record.totalBilled === 13000 && record.noNews === false) || (record.totalBilled === 26000 && record.noNews === true);
+}
+
 export function isRealISODate(date: string): boolean {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return false;
   const parsed = new Date(`${date}T00:00:00Z`);
