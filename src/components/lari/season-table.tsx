@@ -1,7 +1,12 @@
-import type { SeasonRow as Row } from "@/lib/strava-season";
-import { cn } from "@/lib/utils";
+"use client";
 
-export type SeasonRow = Row;
+import { useState } from "react";
+import { ChevronRight } from "lucide-react";
+import type { SeasonRow as SeasonRowType } from "@/lib/strava-season";
+import { cn } from "@/lib/utils";
+import { RunnerDialog } from "./runner-dialog";
+
+export type SeasonRow = SeasonRowType;
 
 export type WeekEntry = {
   rank: number; name: string; distanceM: number; runs: number; longestM: number;
@@ -41,21 +46,34 @@ function RunnerName({ crownName, name }: { crownName: string | null; name: strin
 
 type Item = { key: string; rank: number; name: string; crownName: string | null; distanceM: number; runs: number; longestM: number; avgPaceSPerKm: number | null; elevationM: number; weeks?: number };
 
-function Board({ items, showWeeks }: { items: Item[]; showWeeks: boolean }) {
+function Row({ clickable, onClick, label, children }: { clickable: boolean; onClick: () => void; label: string; children: React.ReactNode }) {
+  const cls = "flex w-full items-center gap-3 px-1 py-3 text-left";
+  if (!clickable) return <div className={cls}>{children}</div>;
+  return (
+    <button type="button" aria-label={label} onClick={onClick} className={cn(cls, "min-h-[44px] rounded-md transition-colors hover:bg-muted/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring")}>
+      {children}
+    </button>
+  );
+}
+
+function Board({ items, showWeeks, onSelect }: { items: Item[]; showWeeks: boolean; onSelect?: (key: string) => void }) {
   return (
     <>
       {/* phone: one card row per runner, no sideways scrolling */}
       <ol className="divide-y divide-border md:hidden">
         {items.map((r) => (
-          <li key={r.key} className="flex items-center gap-3 px-1 py-3">
-            <RankBadge rank={r.rank} />
-            <div className="min-w-0 flex-1">
-              <RunnerName crownName={r.crownName} name={r.name} />
-              <p className="mt-0.5 text-xs text-muted-foreground">
-                {r.runs} lari{showWeeks && r.weeks ? ` · ${r.weeks} minggu` : ""} · {pace(r.avgPaceSPerKm)}
-              </p>
-            </div>
-            <p className="shrink-0 text-right text-base font-bold tabular-nums">{km(r.distanceM)}</p>
+          <li key={r.key}>
+            <Row clickable={!!onSelect} onClick={() => onSelect?.(r.key)} label={`Lihat riwayat ${r.crownName ?? r.name}`}>
+              <RankBadge rank={r.rank} />
+              <div className="min-w-0 flex-1">
+                <RunnerName crownName={r.crownName} name={r.name} />
+                <p className="mt-0.5 text-xs text-muted-foreground">
+                  {r.runs} lari{showWeeks && r.weeks ? ` · ${r.weeks} minggu` : ""} · {pace(r.avgPaceSPerKm)}
+                </p>
+              </div>
+              <p className="shrink-0 text-right text-base font-bold tabular-nums">{km(r.distanceM)}</p>
+              {onSelect && <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden />}
+            </Row>
           </li>
         ))}
       </ol>
@@ -76,9 +94,15 @@ function Board({ items, showWeeks }: { items: Item[]; showWeeks: boolean }) {
           </thead>
           <tbody className="divide-y divide-border">
             {items.map((r) => (
-              <tr key={r.key} className="transition-colors hover:bg-muted/50">
+              <tr key={r.key} className={cn("transition-colors hover:bg-muted/50", onSelect && "cursor-pointer")} onClick={onSelect ? () => onSelect(r.key) : undefined}>
                 <td className="py-2.5 pl-2"><RankBadge rank={r.rank} /></td>
-                <td className="max-w-[18rem] py-2.5 pr-4"><RunnerName crownName={r.crownName} name={r.name} /></td>
+                <td className="max-w-[18rem] py-2.5 pr-4">
+                  {onSelect ? (
+                    <button type="button" className="block max-w-full rounded text-left hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" onClick={(e) => { e.stopPropagation(); onSelect(r.key); }}>
+                      <RunnerName crownName={r.crownName} name={r.name} />
+                    </button>
+                  ) : <RunnerName crownName={r.crownName} name={r.name} />}
+                </td>
                 <td className="whitespace-nowrap py-2.5 text-right font-semibold tabular-nums">{km(r.distanceM)}</td>
                 <td className="py-2.5 text-right tabular-nums">{r.runs}</td>
                 {showWeeks && <td className="py-2.5 text-right tabular-nums">{r.weeks}</td>}
@@ -95,7 +119,13 @@ function Board({ items, showWeeks }: { items: Item[]; showWeeks: boolean }) {
 }
 
 export function SeasonTable({ rows }: { rows: SeasonRow[] }) {
-  return <Board items={rows} showWeeks />;
+  const [selected, setSelected] = useState<string | null>(null);
+  return (
+    <>
+      <Board items={rows} showWeeks onSelect={setSelected} />
+      <RunnerDialog row={rows.find((r) => r.key === selected) ?? null} onClose={() => setSelected(null)} />
+    </>
+  );
 }
 
 export function WeekTable({ entries }: { entries: WeekEntry[] }) {

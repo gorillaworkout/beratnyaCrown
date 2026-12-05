@@ -93,3 +93,13 @@ test("seasonWeekNumber counts from the season start, across the year boundary", 
   assert.equal(seasonWeekNumber("2027-W01"), 6);
   assert.equal(seasonWeekNumber("2026-W48"), 0);
 });
+
+test("each season row carries its weekly history, oldest week first", () => {
+  const e = (name: string, km: number, rank: number) => ({ rank, name, distanceM: km * 1000, runs: 1, longestM: km * 1000, avgPaceSPerKm: 600, elevationM: 0, crownAthleteId: null, crownName: null });
+  const rows = aggregateSeason([
+    { weekKey: "2026-W50", entries: [e("Mira", 10, 1)] },
+    { weekKey: "2026-W49", entries: [e("Mira", 23, 1), e("Deszra", 9, 2)] },
+  ], "2026-W49", null);
+  assert.deepEqual(rows[0].history.map((h) => [h.weekKey, h.distanceM, h.rank]), [["2026-W49", 23000, 1], ["2026-W50", 10000, 1]]);
+  assert.equal(rows[1].history.length, 1);
+});

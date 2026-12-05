@@ -49,7 +49,11 @@ export type SeasonRow = {
   elevationM: number;
   avgPaceSPerKm: number | null;
   weeks: number;
+  /** One item per counted week, oldest first; rank is that week's Strava rank. */
+  history: RunnerWeek[];
 };
+
+export type RunnerWeek = { weekKey: string; rank: number; distanceM: number; runs: number; longestM: number; avgPaceSPerKm: number | null; elevationM: number };
 
 const nameKey = (name: string) => `name:${normalizeName(name)}`;
 
@@ -74,7 +78,7 @@ export function aggregateSeason(weeks: SeasonWeek[], startWeek: string, endWeek:
     const key = linked ? `athlete:${linked.id}` : nameKey(e.name);
     let a = acc.get(key);
     if (!a) {
-      a = { rank: 0, key, name: e.name, crownAthleteId: linked?.id ?? null, crownName: linked?.name ?? null, distanceM: 0, runs: 0, longestM: 0, elevationM: 0, avgPaceSPerKm: null, weeks: 0, paceWeightedS: 0, paceDistanceM: 0, weekSet: new Set() };
+      a = { rank: 0, key, name: e.name, crownAthleteId: linked?.id ?? null, crownName: linked?.name ?? null, distanceM: 0, runs: 0, longestM: 0, elevationM: 0, avgPaceSPerKm: null, weeks: 0, history: [], paceWeightedS: 0, paceDistanceM: 0, weekSet: new Set() };
       acc.set(key, a);
     }
     if (!a.crownName && linked?.name) a.crownName = linked.name;
@@ -84,10 +88,11 @@ export function aggregateSeason(weeks: SeasonWeek[], startWeek: string, endWeek:
     a.longestM = Math.max(a.longestM, e.longestM);
     if (e.avgPaceSPerKm !== null && e.distanceM > 0) { a.paceWeightedS += e.avgPaceSPerKm * e.distanceM; a.paceDistanceM += e.distanceM; }
     a.weekSet.add(w.weekKey);
+    a.history.push({ weekKey: w.weekKey, rank: e.rank, distanceM: e.distanceM, runs: e.runs, longestM: e.longestM, avgPaceSPerKm: e.avgPaceSPerKm, elevationM: e.elevationM });
   }
 
   const rows = [...acc.values()]
-    .map(({ paceWeightedS, paceDistanceM, weekSet, ...r }) => ({ ...r, avgPaceSPerKm: paceDistanceM > 0 ? Math.round(paceWeightedS / paceDistanceM) : null, weeks: weekSet.size }))
+    .map(({ paceWeightedS, paceDistanceM, weekSet, ...r }) => ({ ...r, history: r.history.sort((x, y) => x.weekKey.localeCompare(y.weekKey)), avgPaceSPerKm: paceDistanceM > 0 ? Math.round(paceWeightedS / paceDistanceM) : null, weeks: weekSet.size }))
     .sort((a, b) => b.distanceM - a.distanceM || b.runs - a.runs || (a.crownName ?? a.name).localeCompare(b.crownName ?? b.name));
   rows.forEach((r, i) => {
     const prev = rows[i - 1];
