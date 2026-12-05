@@ -30,6 +30,12 @@ It never invents rows: anything it cannot read is listed as skipped.
 Name mapping (optional): Strava shows "First L.". It is matched to `crown-athletes.name` only when exactly one
 athlete fits (or an athlete has an optional `stravaName` field). Unmatched names are saved as typed.
 
+## Saving a week from the command line
+
+`scripts/strava-save-week.ts` saves the same document as the paste form, without the deployed app (Firebase Admin from .env / .env.local):
+`node scripts/strava-save-week.ts --week 2026-W50 --file leaderboard.tsv [--map "Strava Name=<athleteId>"] [--by "Bayu"] [--save]`.
+Without `--save` it only prints the preview. Known manual mapping: "Anugrah Alhamdulillah" = Zacky Anugrah gumelar.
+
 ## Leaderboard Total (season, until Kejurnas)
 
 The top of /dashboard/lari sums every archived week per runner, from **2026-W49** (`SEASON_START_WEEK` in
