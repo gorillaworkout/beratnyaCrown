@@ -185,6 +185,9 @@ service cloud.firestore {
 
     // Penghitung nomor pendaftaran — hanya server.
     match /crown-counters/{doc}    { allow read, write: if false; }
+    // Invoice customer (data client + rekening): hanya lewat /api/invoices (Admin SDK).
+    match /crown-invoices/{doc}          { allow read, write: if false; }
+    match /crown-invoice-settings/{doc}  { allow read, write: if false; }
     match /crown-ratelimits/{doc}  { allow read, write: if false; }
   }
 }

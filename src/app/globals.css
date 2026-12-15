@@ -55,3 +55,10 @@
 body {
   @apply bg-background text-foreground;
 }
+
+/* Cetak / PDF invoice: kertas putih, warna latar tabel ikut tercetak. */
+@media print {
+  @page { size: A4; margin: 12mm; }
+  html, body { background: #fff !important; }
+  .invoice-paper { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+}

@@ -4,7 +4,7 @@ import { usePathname } from "next/navigation";
 import Link from "next/link";
 import Image from "next/image";
 import { useState } from "react";
-import { Scale, Calendar, Menu, X, ClipboardCheck, LogOut, Megaphone, ShieldAlert, Calculator, HeartPulse, PiggyBank, GraduationCap, Footprints } from "lucide-react";
+import { Scale, Calendar, Menu, X, ClipboardCheck, LogOut, Megaphone, ShieldAlert, Calculator, HeartPulse, PiggyBank, GraduationCap, Footprints, FileText } from "lucide-react";
 import { useAuth } from "@/lib/auth-context";
 
 const getNavItems = (isAdmin: boolean, isCoach: boolean) => [
@@ -64,6 +64,11 @@ const getNavItems = (isAdmin: boolean, isCoach: boolean) => [
           href: "/dashboard/athletes",
           icon: ShieldAlert,
         },
+        {
+          label: "Invoice",
+          href: "/dashboard/invoice",
+          icon: FileText,
+        },
       ]
     : []),
 ];
@@ -79,7 +84,7 @@ export function Sidebar() {
     <>
       <button
         onClick={() => setOpen(!open)}
-        className="fixed left-4 top-4 z-50 rounded-xl border border-white/20 bg-black/60 p-2 backdrop-blur-md md:hidden"
+        className="fixed left-4 top-4 z-50 rounded-xl border border-white/20 bg-black/60 p-2 backdrop-blur-md md:hidden print:hidden"
         aria-label="Toggle menu"
       >
         {open ? (
@@ -97,7 +102,7 @@ export function Sidebar() {
       )}
 
       <aside
-        className={`fixed left-0 top-0 z-40 flex h-full w-64 flex-col border-r border-white/10 bg-black/90 backdrop-blur-xl transition-transform md:translate-x-0 ${
+        className={`fixed left-0 top-0 z-40 flex h-full w-64 flex-col border-r border-white/10 bg-black/90 backdrop-blur-xl transition-transform md:translate-x-0 print:hidden ${
           open ? "translate-x-0" : "-translate-x-full"
         }`}
       >
