@@ -10,8 +10,17 @@ import {
   onAuthStateChanged,
 } from "firebase/auth";
 import { doc, getDoc } from "firebase/firestore";
+import { OWNER_EMAIL } from "./access";
 
-const OWNER_EMAIL = "darmawanbayu1@gmail.com";
+const ICA_SKIP_KEY = "crown-ica-skipped";
+
+function icaSkipped() {
+  try {
+    return sessionStorage.getItem(ICA_SKIP_KEY) === "1";
+  } catch {
+    return false;
+  }
+}
 
 type AuthContextType = {
   user: User | null;
@@ -23,6 +32,8 @@ type AuthContextType = {
   /** true sampai nomor ID ICA akun ini cocok; dashboard diganti popup verifikasi. */
   needsIca: boolean;
   completeIca: (role: string) => void;
+  /** Khusus owner: tunda pengisian sampai tab ini ditutup, supaya owner tidak pernah terkunci. */
+  skipIca?: () => void;
   signInWithGoogle: () => Promise<void>;
   signOut: () => Promise<void>;
 };
@@ -58,12 +69,21 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const userRole = data?.role || "athlete";
     setRole(userRole);
     setIsAdmin(owner || (verified && userRole === "admin"));
-    setNeedsIca(!verified);
+    setNeedsIca(data?.icaVerified !== true && !(owner && icaSkipped()));
   };
 
   const completeIca = useCallback((nextRole: string) => {
     setRole(nextRole);
     setIsAdmin(nextRole === "admin" || auth.currentUser?.email === OWNER_EMAIL);
+    setNeedsIca(false);
+  }, []);
+
+  const skipIca = useCallback(() => {
+    try {
+      sessionStorage.setItem(ICA_SKIP_KEY, "1");
+    } catch {
+      // sessionStorage bisa diblokir di mode privat; popup hanya muncul lagi saat refresh.
+    }
     setNeedsIca(false);
   }, []);
 
@@ -167,7 +187,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   };
 
   return (
-    <AuthContext.Provider value={{ user, loading, isAdmin, role, isViewer: role === "viewer", accessDenied, needsIca, completeIca, signInWithGoogle, signOut }}>
+    <AuthContext.Provider value={{ user, loading, isAdmin, role, isViewer: role === "viewer", accessDenied, needsIca, completeIca, skipIca: user?.email === OWNER_EMAIL ? skipIca : undefined, signInWithGoogle, signOut }}>
       {children}
     </AuthContext.Provider>
   );

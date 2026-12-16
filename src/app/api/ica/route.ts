@@ -2,7 +2,7 @@ import { FieldValue } from "firebase-admin/firestore";
 import { adminDb } from "@/lib/firebase-admin";
 import { maskName, normalizeMemberCode, type IcaProfile } from "@/lib/ica";
 import {
-  IcaError, athleteRef, codeRef, countAttempt, findIcaProfile, historyEntry, icaErrorResponse, identityRef, isOwner, requireUser, unlockAthlete,
+  IcaError, athleteRef, codeRef, countAttempt, findIcaProfile, historyEntry, icaErrorResponse, identityRef, requireUser, unlockAthlete,
 } from "@/lib/ica-server";
 
 export const dynamic = "force-dynamic";
@@ -14,7 +14,7 @@ export async function GET(request: Request) {
   try {
     const user = await requireUser(request);
     const [athlete, identity] = await adminDb.getAll(athleteRef(user.uid), identityRef(user.uid));
-    const verified = isOwner(user) || athlete.data()?.icaVerified === true;
+    const verified = athlete.data()?.icaVerified === true;
     return Response.json({
       verified,
       status: verified ? "verified" : identity.data()?.status ?? "none",

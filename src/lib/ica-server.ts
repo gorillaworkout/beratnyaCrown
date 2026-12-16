@@ -1,7 +1,6 @@
 import { FieldValue } from "firebase-admin/firestore";
 import type { DecodedIdToken } from "firebase-admin/auth";
 import { adminAuth, adminDb } from "@/lib/firebase-admin";
-import { OWNER_EMAIL } from "@/lib/access";
 import { ICA_ATTEMPT_LIMIT, ICA_ATTEMPT_WINDOW_MS, parseIcaProfile, type IcaProfile } from "@/lib/ica";
 
 // Identitas disimpan terpisah dari crown-athletes karena berisi tanggal lahir,
@@ -26,8 +25,6 @@ export async function requireUser(request: Request): Promise<DecodedIdToken> {
     throw new IcaError(401, "Silakan login kembali.");
   }
 }
-
-export const isOwner = (user: DecodedIdToken) => user.email === OWNER_EMAIL;
 
 /**
  * Cari satu nomor ID di ICA. Project ICA HANYA DIBACA: satu GET dengan kunci publik (anon),

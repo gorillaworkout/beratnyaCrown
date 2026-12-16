@@ -20,7 +20,7 @@ const field = "h-11 border-white/10 bg-black/40 text-white";
 
 /** Popup wajib: menggantikan seluruh isi dashboard sampai nomor ID ICA akun ini cocok. */
 export function IcaGate() {
-  const { user, completeIca, signOut } = useAuth();
+  const { user, completeIca, skipIca, signOut } = useAuth();
   const [step, setStep] = useState<Step>("loading");
   const [revoked, setRevoked] = useState(false);
   const [memberCode, setMemberCode] = useState("");
@@ -156,6 +156,10 @@ export function IcaGate() {
         )}
 
         {error && <p role="alert" className="mt-4 rounded-lg border border-rose-500/30 bg-rose-500/10 p-3 text-sm text-rose-300">{error}</p>}
+
+        {skipIca && (
+          <Button variant="outline" disabled={busy} onClick={skipIca} className="mt-4 h-11 w-full border-white/10 bg-transparent">Nanti saja (khusus owner)</Button>
+        )}
 
         <button onClick={() => void signOut()} className="mx-auto mt-5 flex items-center gap-1.5 text-xs text-slate-500 hover:text-white">
           <LogOut className="h-3.5 w-3.5" /> Keluar / ganti akun Google
