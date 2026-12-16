@@ -18,9 +18,13 @@ service cloud.firestore {
       return request.auth != null;
     }
 
+    // Anggota = punya profil DAN sudah lolos verifikasi ID ICA. `icaVerified`
+    // hanya ditulis server (/api/ica), jadi akun Google acak tidak bisa membaca apa pun.
     function hasProfile() {
       return signedIn()
-        && exists(/databases/$(database)/documents/crown-athletes/$(request.auth.uid));
+        && exists(/databases/$(database)/documents/crown-athletes/$(request.auth.uid))
+        && 'icaVerified' in get(/databases/$(database)/documents/crown-athletes/$(request.auth.uid)).data
+        && get(/databases/$(database)/documents/crown-athletes/$(request.auth.uid)).data.icaVerified == true;
     }
 
     function isViewer() {
@@ -41,7 +45,7 @@ service cloud.firestore {
         && (
           ('email' in request.auth.token && request.auth.token.email == 'darmawanbayu1@gmail.com')
           || (
-            exists(/databases/$(database)/documents/crown-athletes/$(request.auth.uid))
+            hasProfile()
             && 'role' in get(/databases/$(database)/documents/crown-athletes/$(request.auth.uid)).data
             && get(/databases/$(database)/documents/crown-athletes/$(request.auth.uid)).data.role == 'admin'
           )
@@ -63,17 +67,21 @@ service cloud.firestore {
       return 'role' in request.resource.data && request.resource.data.role == 'admin';
     }
 
+    function touchesIca() {
+      return request.resource.data.diff(resource.data).affectedKeys().hasAny(['icaVerified']);
+    }
+
     match /crown-athletes/{doc} {
       // Dokumen sendiri boleh dibaca walau belum ada, supaya login bisa
       // membedakan anggota lama dan akun baru. Profil orang lain butuh anggota.
       allow read: if signedIn() && (request.auth.uid == doc || hasProfile() || isAdmin());
       // Profil baru hanya dibuat server (Admin SDK) setelah lolos allowlist.
       allow create: if false;
-      allow update: if isAdmin() || (
+      allow update: if (isAdmin() && !touchesIca()) || (
         isMemberWriter()
         && request.auth.uid == doc
         && !claimsAdminRole()
-        && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['role', 'kasExempt', 'coachFeeExempt', 'vakum'])
+        && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['role', 'icaVerified', 'kasExempt', 'coachFeeExempt', 'vakum'])
       );
       allow delete: if isAdmin();
     }
@@ -188,6 +196,10 @@ service cloud.firestore {
     // Invoice customer (data client + rekening): hanya lewat /api/invoices (Admin SDK).
     match /crown-invoices/{doc}          { allow read, write: if false; }
     match /crown-invoice-settings/{doc}  { allow read, write: if false; }
+    // Identitas ICA (nama, nomor ID, tanggal lahir): hanya lewat /api/ica (Admin SDK).
+    match /crown-ica-identities/{doc} { allow read, write: if false; }
+    match /crown-ica-codes/{doc}      { allow read, write: if false; }
+    match /crown-ica-disputes/{doc}   { allow read, write: if false; }
     match /crown-ratelimits/{doc}  { allow read, write: if false; }
   }
 }

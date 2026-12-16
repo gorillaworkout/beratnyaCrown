@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, useMemo } from "react";
+import { useCallback, useEffect, useState, useMemo } from "react";
 import { useAuth } from "@/lib/auth-context";
 import { bearerHeaders } from "@/lib/client-auth";
 import { Badge } from "@/components/ui/badge";
@@ -19,13 +19,16 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { ShieldAlert, CheckCircle2, XCircle, Users, UserPlus, Trash2, Edit2, Check, X, Plus, Filter, Clock, MapPin } from "lucide-react";
+import { ShieldAlert, CheckCircle2, XCircle, Users, UserPlus, Trash2, Edit2, Check, X, Plus, Filter, Clock, MapPin, IdCard } from "lucide-react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { db } from "@/lib/firebase";
 import { collection, onSnapshot, addDoc, deleteDoc, updateDoc, doc, query, orderBy, limit } from "firebase/firestore";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { getAllKasRecords } from "@/lib/firebase/kas";
+import type { IcaRow } from "@/lib/ica";
+import { formatDateId } from "@/lib/invoice";
+import { IcaTab, type IcaAction } from "@/components/ica/ica-tab";
 import { summarizeArrears } from "@/lib/kas-payment";
 import { summarizeAttendance, type AttendanceSummary } from "@/lib/attendance";
 
@@ -218,6 +221,28 @@ export default function AthletesDashboardPage() {
   const [loginLogs, setLoginLogs] = useState<LoginLog[]>([]);
   const [gpsShared, setGpsShared] = useState(false);
   const [gpsError, setGpsError] = useState("");
+
+  const [icaRows, setIcaRows] = useState<IcaRow[] | null>(null);
+  const [icaError, setIcaError] = useState("");
+  const icaByUid = useMemo(() => new Map((icaRows ?? []).filter((r) => r.status === "verified").map((r) => [r.uid, r])), [icaRows]);
+
+  const loadIca = useCallback(async () => {
+    const res = await fetch("/api/ica/admin", { headers: await bearerHeaders(user) });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.error || "Gagal memuat data ID ICA.");
+    setIcaRows(data.rows);
+  }, [user]);
+
+  useEffect(() => {
+    if (!isAdmin) return;
+    loadIca().catch((e: Error) => setIcaError(e.message));
+  }, [isAdmin, loadIca]);
+
+  const handleIcaAction = async (uid: string, action: IcaAction) => {
+    const res = await fetch("/api/ica/admin", { method: "POST", headers: await bearerHeaders(user), body: JSON.stringify({ uid, action }) });
+    if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error || "Gagal memproses.");
+    await loadIca();
+  };
 
   useEffect(() => {
     setGpsShared(!!localStorage.getItem("crown-share-gps-coords"));
@@ -459,7 +484,7 @@ export default function AthletesDashboardPage() {
         </div>
 
         <Tabs defaultValue="athletes" className="w-full">
-          <TabsList className="w-full bg-black/40 border border-white/10 mb-4 p-1 h-auto">
+          <TabsList className="grid w-full grid-cols-2 sm:grid-cols-4 bg-black/40 border border-white/10 mb-4 p-1 h-auto">
             <TabsTrigger value="athletes" className="flex-1 data-[state=active]:bg-cyan-500/20 data-[state=active]:text-cyan-300 text-slate-400 text-xs sm:text-sm py-2">
               <UserPlus className="h-3.5 w-3.5 mr-1.5" />
               Daftar Atlit
@@ -471,6 +496,10 @@ export default function AthletesDashboardPage() {
             <TabsTrigger value="logins" className="flex-1 data-[state=active]:bg-emerald-500/20 data-[state=active]:text-emerald-300 text-slate-400 text-xs sm:text-sm py-2">
               <Clock className="h-3.5 w-3.5 mr-1.5" />
               Aktivitas
+            </TabsTrigger>
+            <TabsTrigger value="ica" className="flex-1 data-[state=active]:bg-amber-500/20 data-[state=active]:text-amber-300 text-slate-400 text-xs sm:text-sm py-2">
+              <IdCard className="h-3.5 w-3.5 mr-1.5" />
+              ID ICA
             </TabsTrigger>
           </TabsList>
 
@@ -739,7 +768,10 @@ export default function AthletesDashboardPage() {
                             {ath.name.charAt(0).toUpperCase()}
                           </div>
                           
-                          <p className="text-xs font-medium text-white truncate w-full leading-tight">{ath.name}</p>
+                          <p className="text-xs font-medium text-white truncate w-full leading-tight" title={icaByUid.get(ath.id)?.icaName || ath.name}>{icaByUid.get(ath.id)?.icaName || ath.name}</p>
+                          {icaByUid.get(ath.id)?.icaName && icaByUid.get(ath.id)?.icaName !== ath.name && <p className="w-full truncate text-[10px] text-slate-500" title={ath.name}>{ath.name}</p>}
+                          {icaByUid.get(ath.id)?.birthDate && <p className="text-[10px] text-slate-400">Lahir {formatDateId(icaByUid.get(ath.id)!.birthDate)}</p>}
+                          {icaRows && !icaByUid.has(ath.id) && <p className="text-[10px] text-amber-300/80">Belum isi ID ICA</p>}
                           
                           <div className="mt-1.5 flex items-center gap-1 flex-wrap justify-center">
                             <DivisionPills divisions={ath.divisions} size="xs" />
@@ -850,6 +882,10 @@ export default function AthletesDashboardPage() {
                 </p>
               )}
             </div>
+          </TabsContent>
+
+          <TabsContent value="ica" className="mt-0">
+            <IcaTab rows={icaRows} error={icaError} onAction={handleIcaAction} />
           </TabsContent>
 
           <TabsContent value="users" className="mt-0">

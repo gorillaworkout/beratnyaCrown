@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useContext, useEffect, useState, ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useState, ReactNode } from "react";
 import { auth, db } from "./firebase";
 import {
   User,
@@ -20,6 +20,9 @@ type AuthContextType = {
   role: string;
   isViewer: boolean;
   accessDenied: string;
+  /** true sampai nomor ID ICA akun ini cocok; dashboard diganti popup verifikasi. */
+  needsIca: boolean;
+  completeIca: (role: string) => void;
   signInWithGoogle: () => Promise<void>;
   signOut: () => Promise<void>;
 };
@@ -31,6 +34,8 @@ const AuthContext = createContext<AuthContextType>({
   role: "athlete",
   isViewer: false,
   accessDenied: "",
+  needsIca: false,
+  completeIca: () => {},
   signInWithGoogle: async () => {},
   signOut: async () => {},
 });
@@ -45,9 +50,27 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [isAdmin, setIsAdmin] = useState(false);
   const [role, setRole] = useState("athlete");
   const [accessDenied, setAccessDenied] = useState("");
+  const [needsIca, setNeedsIca] = useState(false);
+
+  const applyProfile = (firebaseUser: User, data: { role?: string; icaVerified?: boolean } | undefined) => {
+    const owner = firebaseUser.email === OWNER_EMAIL;
+    const verified = owner || data?.icaVerified === true;
+    const userRole = data?.role || "athlete";
+    setRole(userRole);
+    setIsAdmin(owner || (verified && userRole === "admin"));
+    setNeedsIca(!verified);
+  };
+
+  const completeIca = useCallback((nextRole: string) => {
+    setRole(nextRole);
+    setIsAdmin(nextRole === "admin" || auth.currentUser?.email === OWNER_EMAIL);
+    setNeedsIca(false);
+  }, []);
 
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, async (firebaseUser) => {
+      // Tahan dashboard sampai status ID ICA akun ini diketahui.
+      if (firebaseUser) setLoading(true);
       setUser(firebaseUser);
       if (firebaseUser) {
         try {
@@ -68,23 +91,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
               setLoading(false);
               return;
             }
-            const created = await getDoc(athleteRef);
-            const userRole = created.data()?.role || "athlete";
-            setRole(userRole);
-            setIsAdmin(firebaseUser.email === OWNER_EMAIL || userRole === "admin");
-            setAccessDenied("");
+            applyProfile(firebaseUser, (await getDoc(athleteRef)).data());
           } else {
-            const userRole = athleteSnap.data()?.role || "athlete";
-            setRole(userRole);
-            setIsAdmin(
-              firebaseUser.email === OWNER_EMAIL || userRole === "admin"
-            );
-            setAccessDenied("");
+            applyProfile(firebaseUser, athleteSnap.data());
           }
+          setAccessDenied("");
         } catch (error) {
           console.error("Error upserting athlete:", error);
-          setRole(firebaseUser.email === OWNER_EMAIL ? "admin" : "athlete");
-          setIsAdmin(firebaseUser.email === OWNER_EMAIL);
+          // Profil gagal dibaca: popup akan menanyakan status ke server lagi.
+          applyProfile(firebaseUser, undefined);
         }
 
         // Catat kunjungan. Satu catatan per sesi tab supaya refresh halaman
@@ -152,7 +167,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   };
 
   return (
-    <AuthContext.Provider value={{ user, loading, isAdmin, role, isViewer: role === "viewer", accessDenied, signInWithGoogle, signOut }}>
+    <AuthContext.Provider value={{ user, loading, isAdmin, role, isViewer: role === "viewer", accessDenied, needsIca, completeIca, signInWithGoogle, signOut }}>
       {children}
     </AuthContext.Provider>
   );

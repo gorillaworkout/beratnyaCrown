@@ -33,7 +33,9 @@ export async function POST(request: Request) {
     );
   }
 
-  if (!snap.exists) {
+  // Profil anggota baru dibuat setelah ID ICA cocok (/api/ica), bukan di sini, supaya
+  // akun Google acak tidak masuk daftar atlet dan tidak ikut ditagih kas.
+  if (!snap.exists && decision === "owner") {
     try {
       await ref.create({
         email: decoded.email ?? "",

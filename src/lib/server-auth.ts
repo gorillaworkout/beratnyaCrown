@@ -21,7 +21,8 @@ export async function requireAdmin(request: Request): Promise<VerifiedAdmin> {
   }
   const athlete = await adminDb.collection("crown-athletes").doc(decoded.uid).get();
   const isOwner = decoded.email === OWNER_EMAIL;
-  if (!isOwner && (!athlete.exists || athlete.data()?.role !== "admin")) {
+  // Admin pun wajib sudah mengisi ID ICA (sama dengan isAdmin() di firestore.rules).
+  if (!isOwner && (athlete.data()?.role !== "admin" || athlete.data()?.icaVerified !== true)) {
     throw new Error("FORBIDDEN");
   }
 

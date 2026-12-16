@@ -4,13 +4,14 @@ import { useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/lib/auth-context";
 import { Sidebar } from "@/components/sidebar";
+import { IcaGate } from "@/components/ica/ica-gate";
 
 export default function DashboardLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
-  const { user, loading } = useAuth();
+  const { user, loading, needsIca } = useAuth();
   const router = useRouter();
 
   useEffect(() => {
@@ -31,6 +32,8 @@ export default function DashboardLayout({
   }
 
   if (!user) return null;
+
+  if (needsIca) return <IcaGate key={user.uid} />;
 
   return (
     <div className="flex min-h-screen">
