@@ -1,11 +1,12 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { AlertTriangle, CalendarClock, ChevronLeft, ChevronRight, ClipboardPaste, Footprints, Route, Trophy, Users } from "lucide-react";
+import { AlertTriangle, BellRing, CalendarClock, ChevronLeft, ChevronRight, ClipboardPaste, Footprints, Route, Trophy, Users } from "lucide-react";
 import { useAuth } from "@/lib/auth-context";
 import { bearerHeaders } from "@/lib/client-auth";
 import { shiftWeekKey, weekKeyOf, weekRange } from "@/lib/strava-week";
 import { seasonWeekNumber } from "@/lib/strava-season";
+import { stravaDeadline } from "@/lib/strava-reminder";
 import { km, RankBadge, SeasonTable, WeekTable, type SeasonRow, type WeekEntry } from "@/components/lari/season-table";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -48,6 +49,23 @@ function Notice({ children }: { children: React.ReactNode }) {
   );
 }
 
+function MissingWeekBanner({ week, daysLeft, onPaste }: { week: string; daysLeft: number; onPaste: () => void }) {
+  const urgent = daysLeft <= 2;
+  const deadline = new Date(`${stravaDeadline(week)}T00:00:00Z`).toLocaleDateString("id-ID", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" });
+  return (
+    <div role="alert" className={`flex flex-col gap-3 rounded-xl border-2 p-4 sm:flex-row sm:items-center ${urgent ? "border-red-500/60 bg-red-500/15 text-red-50" : "border-amber-400/60 bg-amber-500/15 text-amber-50"}`}>
+      <BellRing className={`h-7 w-7 shrink-0 ${urgent ? "text-red-400" : "text-amber-400"}`} aria-hidden />
+      <div className="min-w-0 flex-1 space-y-1">
+        <p className="text-base font-bold">Leaderboard {weekNo(week)} ({weekDates(week)}) belum disimpan</p>
+        <p className="text-sm opacity-90">
+          Tab &quot;Last Week&quot; di Strava hilang <b>{deadline} 23.59 WIB</b> ({daysLeft <= 1 ? "hari ini terakhir" : `${daysLeft} hari lagi`}). Setelah itu datanya tidak bisa diambil lagi.
+        </p>
+      </div>
+      <Button type="button" className="h-11 shrink-0" onClick={onPaste}><ClipboardPaste className="mr-2 h-4 w-4" aria-hidden />Tempel sekarang</Button>
+    </div>
+  );
+}
+
 function Empty({ children }: { children: React.ReactNode }) {
   return <p className="rounded-lg border border-dashed border-border px-4 py-8 text-center text-sm text-muted-foreground">{children}</p>;
 }
@@ -78,6 +96,7 @@ export default function CatatanLariPage() {
   const [pasteWeek, setPasteWeek] = useState("");
   const [preview, setPreview] = useState<Preview | null>(null);
   const [overrides, setOverrides] = useState<Record<string, string | null>>({});
+  const [tab, setTab] = useState("total");
 
   const api = useCallback(async (url: string, init?: RequestInit) => {
     const res = await fetch(url, { ...init, headers: await bearerHeaders(user) });
@@ -157,7 +176,7 @@ export default function CatatanLariPage() {
       )}
 
       {isEditor && list?.status.missing && (
-        <Notice><b>{weekNo(list.status.week)}</b> ({weekDates(list.status.week)}) belum dicatat. Tab &quot;Last Week&quot; di Strava tersedia {list.status.daysLeft} hari lagi.</Notice>
+        <MissingWeekBanner week={list.status.week} daysLeft={list.status.daysLeft} onPaste={() => { setPasteWeek(list.status.week); setPreview(null); setTab("tempel"); document.getElementById("lari-tabs")?.scrollIntoView({ behavior: "smooth", block: "start" }); }} />
       )}
 
       <section aria-label="Ringkasan" className="grid grid-cols-3 gap-2 sm:gap-4">
@@ -175,7 +194,7 @@ export default function CatatanLariPage() {
         )}
       </div>
 
-      <Tabs defaultValue="total" className="space-y-4">
+      <Tabs id="lari-tabs" value={tab} onValueChange={setTab} className="scroll-mt-4 space-y-4">
         <TabsList className={`grid h-11 w-full ${isEditor ? "grid-cols-3" : "grid-cols-2"}`}>
           <TabsTrigger value="total" className="h-9">Total</TabsTrigger>
           <TabsTrigger value="mingguan" className="h-9">Mingguan</TabsTrigger>

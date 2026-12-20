@@ -77,12 +77,32 @@ Read routes:
 - `GET /api/strava/weekly` — members with a crown-athletes profile or the owner (like `hasProfile()`): list of
   weeks + missing-week status; `?week=2026-W49` returns one week (`rawText` only for admins).
 
-## Reminder cron (check only)
+## Reminder cron (Telegram + banner)
 
-`GET /api/cron/strava-reminder` with `Authorization: Bearer $CRON_SECRET` (same auth as kas-sync). It returns
-`{week, missing, remind, daysLeft}` and logs a warning when last week's snapshot is missing on Mon/Tue WIB.
-The app has no notification channel (no email/WA/Lark/push code), so the alert is a log line plus the amber
-banner admins see on /dashboard/lari. It writes nothing and calls no external service.
+`GET /api/cron/strava-reminder` with `Authorization: Bearer $CRON_SECRET` (same auth as kas-sync). It reads
+Firestore only (never writes) and returns `{week, missing, remind, daysLeft, telegram}`. When last week's snapshot
+is missing on Mon/Tue WIB, the Telegram bot posts to the admin group: week, period, the Sunday 23:59 WIB deadline
+and the link to /dashboard/lari. `telegram` is `null` (nothing to send), `{status: "sent"}`, `{status: "skipped"}`
+(env not set yet: only a log line) or `{status: "failed"}` (the cron answers 502 so it shows up in Vercel's cron logs).
+Admins also see a large banner on /dashboard/lari (amber, red in the last 2 days) with a "Tempel sekarang" button
+that opens the paste tab for that week. Mon and Tue both send if the week is still missing.
+
+The sender is generic: `sendTelegramMessage({ text, chatId?, html?, silent? })` in `src/lib/telegram.ts`
+(never throws, never logs the token). A future reminder (e.g. athlete birthdays) only needs its own message text
+and cron; pass `chatId` to post to another group.
+
+### Telegram setup (admin, once)
+
+1. In Telegram open **@BotFather** → `/newbot` → pick a name and a username ending in `bot`. BotFather replies with the
+   token (`123456789:AA...`). Keep it secret.
+2. Add the bot to the admin group. (Optional: BotFather → `/setprivacy` → Disable is not needed, the bot only sends.)
+3. Send any message in the group, then open `https://api.telegram.org/bot<TOKEN>/getUpdates` in a browser and copy
+   `message.chat.id` (a negative number, supergroups start with `-100`). Empty result: send another message, or
+   remove and re-add the bot.
+4. Vercel → project → Settings → Environment Variables (Production): `TELEGRAM_BOT_TOKEN` and `TELEGRAM_ADMIN_CHAT_ID`,
+   then redeploy.
+5. Test: `curl -H "Authorization: Bearer $CRON_SECRET" https://app.crownallstar.com/api/cron/strava-reminder`
+   (sends only on Mon/Tue when a week is missing).
 
 `vercel.json` schedules it: `0 2 * * 1,2` = 09:00 WIB Monday and Tuesday (Vercel sends `Authorization: Bearer
 $CRON_SECRET` automatically). Commit 783c83e had removed the kas-sync cron without a stated reason; kas-sync was
@@ -99,6 +119,7 @@ mkdir -p ~/.secrets ~/logs && umask 077 && read -rsp 'CRON_SECRET: ' S && printf
 ## Deploy
 
 1. Vercel env (Production): `CRON_SECRET` must exist (kas-sync used it). `STRAVA_EDITOR_EMAILS` is no longer read.
+   For the Telegram reminder: `TELEGRAM_BOT_TOKEN`, `TELEGRAM_ADMIN_CHAT_ID` (see Telegram setup above).
 2. Create `crown-strava-editors/<uid>` only if a browser should ever write directly (Firebase console or Admin SDK).
 3. Back up the live rules, then from the Mac: `firebase deploy --only firestore:rules --project gorillatix`.
 4. Merge the PR → Vercel deploys (cron included).
