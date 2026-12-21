@@ -32,7 +32,8 @@ Bot membalas **preview + dampak kas**, lalu baru menyimpan setelah tombol **✅ 
 Keamanan:
 - Header `X-Telegram-Bot-Api-Secret-Token` harus sama dengan `TELEGRAM_WEBHOOK_SECRET` (selain itu 401).
 - Hanya pesan dari chat `TELEGRAM_ADMIN_CHAT_ID`. Opsional `TELEGRAM_ALLOWED_USER_IDS` (id Telegram dipisah koma):
-  kalau diisi, hanya orang itu yang bisa memberi perintah atau menekan tombol.
+  kalau diisi, hanya orang itu yang bisa memberi perintah atau menekan tombol. Id Bayu (6507834759) selalu diizinkan
+  lewat `OWNER_USER_IDS` di route webhook. Pesan perintah yang ditolak dibalas dengan alasannya.
 - Hanya tanggal hari ini sampai 90 hari ke depan. Tanggal lalu (kasnya sudah ditagih) tetap lewat dashboard.
 
 Logika sama dengan halaman Jadwal (`planExtraSession`, `listTrainingSessions`, jam default), kecuali bot **tidak pernah

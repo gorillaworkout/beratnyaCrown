@@ -35,11 +35,14 @@ type TgUpdate = { message?: TgMessage; callback_query?: { id: string; from: TgUs
 
 const ok = () => Response.json({ ok: true });
 
+/** Bayu (app owner): always allowed in the admin group, on top of TELEGRAM_ALLOWED_USER_IDS. */
+const OWNER_USER_IDS = ["6507834759"];
+
 function allowed(chatId: number | undefined, user: TgUser | undefined): boolean {
   const { adminChatId } = telegramConfig();
   if (!adminChatId || chatId === undefined || String(chatId) !== adminChatId || !user) return false;
   const ids = (process.env.TELEGRAM_ALLOWED_USER_IDS ?? "").split(",").map((s) => s.trim()).filter(Boolean);
-  return ids.length === 0 || ids.includes(String(user.id));
+  return ids.length === 0 || ids.includes(String(user.id)) || OWNER_USER_IDS.includes(String(user.id));
 }
 
 const displayName = (u: TgUser) => [u.first_name, u.last_name].filter(Boolean).join(" ") || (u.username ? `@${u.username}` : `user ${u.id}`);
