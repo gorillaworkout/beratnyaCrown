@@ -1,0 +1,177 @@
+import { FieldValue } from "firebase-admin/firestore";
+import { secretMatches } from "@/lib/cron-auth";
+import { jakartaDateString } from "@/lib/jakarta-date";
+import { callTelegram, escapeHtml, sendTelegramMessage, telegramConfig, type InlineButton } from "@/lib/telegram";
+import {
+  CANCEL_DATA,
+  decodeAction,
+  defaultTimes,
+  encodeAction,
+  HELP_TEXT,
+  parseScheduleCommand,
+  planAction,
+  type Action,
+  type KasAthleteRef,
+  type PlanResult,
+  type ScheduleDoc,
+} from "@/lib/telegram-schedule";
+
+export const dynamic = "force-dynamic";
+export const runtime = "nodejs";
+
+/**
+ * Telegram webhook (setWebhook with secret_token = TELEGRAM_WEBHOOK_SECRET).
+ * Accepted only from the admin group (TELEGRAM_ADMIN_CHAT_ID) and, when TELEGRAM_ALLOWED_USER_IDS is set, only from
+ * those Telegram user ids. Every schedule change is previewed with its kas impact and written only after "✅ Ya".
+ * Writes: crown-schedules (create/update only, never delete) + crown-system/calendar-version, like the Jadwal page.
+ */
+
+type TgUser = { id: number; first_name?: string; last_name?: string; username?: string };
+type TgMessage = { message_id: number; chat: { id: number }; from?: TgUser; text?: string };
+type TgUpdate = { message?: TgMessage; callback_query?: { id: string; from: TgUser; data?: string; message?: TgMessage } };
+
+const ok = () => Response.json({ ok: true });
+
+function allowed(chatId: number | undefined, user: TgUser | undefined): boolean {
+  const { adminChatId } = telegramConfig();
+  if (!adminChatId || chatId === undefined || String(chatId) !== adminChatId || !user) return false;
+  const ids = (process.env.TELEGRAM_ALLOWED_USER_IDS ?? "").split(",").map((s) => s.trim()).filter(Boolean);
+  return ids.length === 0 || ids.includes(String(user.id));
+}
+
+const displayName = (u: TgUser) => [u.first_name, u.last_name].filter(Boolean).join(" ") || (u.username ? `@${u.username}` : `user ${u.id}`);
+
+async function loadPlanInput(date: string) {
+  const { adminDb } = await import("@/lib/firebase-admin");
+  const [schedSnap, eventSnap, athSnap] = await Promise.all([
+    adminDb.collection("crown-schedules").where("date", "==", date).get(),
+    adminDb.collection("crown-events").where("date", "==", date).get(),
+    adminDb.collection("crown-athletes").select("city", "kasExempt", "vakum").get(),
+  ]);
+  return {
+    schedules: schedSnap.docs.map((d) => ({ ...(d.data() as Omit<ScheduleDoc, "id">), id: d.id })),
+    eventDates: new Set<string>(eventSnap.docs.length ? [date] : []),
+    athletes: athSnap.docs.map((d) => ({ id: d.id, ...(d.data() as Omit<KasAthleteRef, "id">) })),
+  };
+}
+
+async function plan(action: Action, by: string): Promise<PlanResult> {
+  return planAction({ action, today: jakartaDateString(), by, ...(await loadPlanInput(action.date)) });
+}
+
+function previewText(result: Extract<PlanResult, { ok: true }>): string {
+  return [result.summary, result.warning, "", result.kasImpact, "", "Simpan perubahan ini?"].filter((l) => l !== null).join("\n");
+}
+
+const confirmButtons = (action: Action): InlineButton[][] => [[
+  { text: "✅ Ya, simpan", callback_data: encodeAction("c", action) },
+  { text: "Batal", callback_data: CANCEL_DATA },
+]];
+
+async function reply(chatId: number, text: string, replyTo?: number, buttons?: InlineButton[][]) {
+  const r = await sendTelegramMessage({ chatId: String(chatId), text, replyToMessageId: replyTo, buttons });
+  if (r.status === "failed") console.error(`Telegram webhook: reply failed (${r.error}).`);
+}
+
+async function edit(message: TgMessage | undefined, text: string, buttons?: InlineButton[][]) {
+  if (!message) return;
+  await callTelegram("editMessageText", {
+    chat_id: message.chat.id,
+    message_id: message.message_id,
+    text,
+    parse_mode: "HTML",
+    disable_web_page_preview: true,
+    reply_markup: { inline_keyboard: buttons ?? [] },
+  });
+}
+
+async function handleMessage(msg: TgMessage) {
+  const text = msg.text?.trim() ?? "";
+  if (!text) return;
+  if (/^\/(start|help|bantuan)\b/i.test(text)) return reply(msg.chat.id, HELP_TEXT, msg.message_id);
+  const today = jakartaDateString();
+  const cmd = parseScheduleCommand(text, today);
+  if (cmd.ignored) return;
+  if (!cmd.city) return reply(msg.chat.id, "Kota mana? Tulis <b>jakarta</b>, <b>bandung</b>, atau <b>gabungan</b>. Contoh: <code>/jadwal libur bandung besok</code>", msg.message_id);
+  if (!cmd.date) return reply(msg.chat.id, "Tanggal berapa? Contoh: <code>besok</code>, <code>sabtu</code>, <code>27/12</code>.", msg.message_id);
+  const times = { ...defaultTimes(cmd.date, cmd.city), ...(cmd.timeStart ? { timeStart: cmd.timeStart } : {}), ...(cmd.timeEnd ? { timeEnd: cmd.timeEnd } : {}) };
+  const tambahan: Action = { kind: "tambahan", date: cmd.date, city: cmd.city, ...times };
+  const libur: Action = { kind: "libur", date: cmd.date, city: cmd.city };
+
+  if (!cmd.intent) {
+    return reply(msg.chat.id, `Latihan <b>${escapeHtml(cmd.city)}</b> tanggal ${escapeHtml(cmd.date)}: mau dibuat latihan tambahan, atau dijadikan libur?`, msg.message_id, [[
+      { text: `➕ Tambahan ${times.timeStart}–${times.timeEnd}`, callback_data: encodeAction("p", tambahan) },
+      { text: "😴 Jadikan libur", callback_data: encodeAction("p", libur) },
+    ], [{ text: "Batal", callback_data: CANCEL_DATA }]]);
+  }
+  const action = cmd.intent === "tambahan" ? tambahan : libur;
+  const result = await plan(action, displayName(msg.from!));
+  if (!result.ok) return reply(msg.chat.id, `❌ ${escapeHtml(result.reason)}`, msg.message_id);
+  return reply(msg.chat.id, previewText(result), msg.message_id, confirmButtons(action));
+}
+
+async function apply(action: Action, by: string): Promise<string> {
+  const result = await plan(action, by);
+  if (!result.ok) return `❌ ${escapeHtml(result.reason)}`;
+  const { adminDb } = await import("@/lib/firebase-admin");
+  const col = adminDb.collection("crown-schedules");
+  try {
+    await adminDb.runTransaction(async (tx) => {
+      for (const w of result.writes) {
+        if (w.op === "create") tx.create(col.doc(w.id), { ...w.data, createdVia: "telegram", createdAt: new Date().toISOString() });
+        else tx.update(col.doc(w.id), { ...w.data, updatedVia: "telegram", updatedAt: new Date().toISOString() });
+      }
+    });
+  } catch (error) {
+    if ((error as { code?: number }).code === 6) return "ℹ️ Perubahan ini sudah tersimpan sebelumnya.";
+    console.error("Telegram webhook: schedule write failed", error);
+    return "❌ Gagal menyimpan jadwal. Coba lagi atau ubah lewat menu Jadwal.";
+  }
+  // Same as the Jadwal page: bump the calendar version so subscribed calendars refresh (best effort).
+  await adminDb.doc("crown-system/calendar-version").set({ version: FieldValue.increment(1), lastUpdated: new Date().toISOString() }, { merge: true }).catch(() => {});
+  return `✅ <b>Disimpan</b> oleh ${escapeHtml(by)}\n${result.summary}\n\n${result.kasImpact}`;
+}
+
+async function handleCallback(cb: NonNullable<TgUpdate["callback_query"]>) {
+  const by = displayName(cb.from);
+  const data = cb.data ?? "";
+  if (data === CANCEL_DATA) {
+    await callTelegram("answerCallbackQuery", { callback_query_id: cb.id, text: "Dibatalkan" });
+    return edit(cb.message, `Dibatalkan oleh ${escapeHtml(by)}.`);
+  }
+  const decoded = decodeAction(data);
+  if (!decoded) return callTelegram("answerCallbackQuery", { callback_query_id: cb.id, text: "Tombol tidak dikenal." });
+  if (decoded.step === "p") {
+    await callTelegram("answerCallbackQuery", { callback_query_id: cb.id });
+    const result = await plan(decoded.action, by);
+    return result.ok ? edit(cb.message, previewText(result), confirmButtons(decoded.action)) : edit(cb.message, `❌ ${escapeHtml(result.reason)}`);
+  }
+  await callTelegram("answerCallbackQuery", { callback_query_id: cb.id, text: "Menyimpan…" });
+  await edit(cb.message, "⏳ Menyimpan…");
+  return edit(cb.message, await apply(decoded.action, by));
+}
+
+export async function POST(request: Request) {
+  const secret = process.env.TELEGRAM_WEBHOOK_SECRET;
+  if (!secretMatches(request.headers.get("x-telegram-bot-api-secret-token"), secret)) {
+    return Response.json({ error: "Unauthorized" }, { status: 401 });
+  }
+  const update = (await request.json().catch(() => null)) as TgUpdate | null;
+  if (!update) return ok();
+  try {
+    if (update.callback_query) {
+      const cb = update.callback_query;
+      if (!allowed(cb.message?.chat.id, cb.from)) {
+        await callTelegram("answerCallbackQuery", { callback_query_id: cb.id, text: "Hanya admin yang boleh mengubah jadwal." });
+        return ok();
+      }
+      await handleCallback(cb);
+    } else if (update.message && allowed(update.message.chat.id, update.message.from)) {
+      await handleMessage(update.message);
+    }
+  } catch (error) {
+    console.error("Telegram webhook failed", error);
+  }
+  // Always 200: Telegram retries non-2xx updates, which would repeat replies.
+  return ok();
+}

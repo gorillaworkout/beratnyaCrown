@@ -1,0 +1,59 @@
+# Bot Telegram Crown (@CrownAllstarBot)
+
+Semua pesan dikirim lewat `src/lib/telegram.ts` (tidak pernah throw, token tidak pernah masuk log).
+Grup tujuan: `TELEGRAM_ADMIN_CHAT_ID` (grup admin "App Crown Allstar").
+
+## 1. Pengingat harian: `/api/cron/daily-reminders`
+
+`vercel.json`: `0 2 * * *` = setiap hari 09.00 WIB (menggantikan jadwal `strava-reminder`; route lama tetap ada untuk
+dipanggil manual). Hanya membaca Firestore. Auth `Authorization: Bearer $CRON_SECRET`.
+
+| Bagian | Kapan | Sumber |
+|---|---|---|
+| 🎂 Ulang tahun | setiap hari | `crown-ica-identities.birthDate` (salinan dari ICA saat verifikasi) untuk atlet `icaVerified`; nama dari `crown-athletes.name`. 29 Feb dirayakan 28 Feb di tahun biasa. Project ICA sendiri tidak dihubungi. |
+| 💰 Rekap tunggakan kas | Senin | `crown-kas-daily`, aturan sama dengan tab Tunggakan di halaman Kas (`kasOutstanding > 0`), dikelompokkan per kota |
+| 🏃 Leaderboard Strava | Senin & Selasa | sama dengan `/api/cron/strava-reminder` |
+
+Tes manual: `?only=birthday|kas|strava` (satu bagian, kas/strava tanpa cek hari). Gagal kirim = HTTP 502 di log cron.
+
+## 2. Bot dua arah: `/api/telegram/webhook`
+
+Admin menulis di grup admin, misalnya:
+
+- `/jadwal latihan jakarta tambahan sabtu 19:00-22:00`
+- `/jadwal libur bandung besok`
+- `/jadwal latihan jakarta 27/12` → bot bertanya: ➕ tambahan atau 😴 libur
+
+Bot membalas **preview + dampak kas**, lalu baru menyimpan setelah tombol **✅ Ya, simpan**.
+
+Keamanan:
+- Header `X-Telegram-Bot-Api-Secret-Token` harus sama dengan `TELEGRAM_WEBHOOK_SECRET` (selain itu 401).
+- Hanya pesan dari chat `TELEGRAM_ADMIN_CHAT_ID`. Opsional `TELEGRAM_ALLOWED_USER_IDS` (id Telegram dipisah koma):
+  kalau diisi, hanya orang itu yang bisa memberi perintah atau menekan tombol.
+- Hanya tanggal hari ini sampai 90 hari ke depan. Tanggal lalu (kasnya sudah ditagih) tetap lewat dashboard.
+
+Logika sama dengan halaman Jadwal (`planExtraSession`, `listTrainingSessions`, jam default), kecuali bot **tidak pernah
+menghapus** dokumen:
+- Tambahan: dokumen `crown-schedules` baru `status: "tambahan"` (id `tg-<tanggal>-<kota>-tambahan-<jam>`, jadi tombol yang
+  ditekan dua kali tidak membuat sesi ganda). Bandung di hari reguler: latihan reguler disimpan dulu, sama seperti Jadwal.
+- Libur: sesi tersimpan diubah ke `status: "libur"`; hari reguler Bandung tanpa dokumen diberi penanda libur.
+- Setelah menyimpan, `crown-system/calendar-version` dinaikkan (kalender langganan ikut diperbarui).
+- Dokumen yang dibuat atau diubah bot diberi `createdVia` / `updatedVia: "telegram"` dan catatan "Lewat Telegram oleh <nama>".
+
+Dampak kas (dijelaskan di preview): kas-sync (00.30 WIB) menagih Rp13.000 per atlet kota itu (Gabungan = semua; atlet
+tanpa kota ikut semua sesi; bebas kas/vakum tidak) setelah sesi lewat. Libur = sesi tidak ditagih; yang sudah bayar di
+muka untuk tanggal itu dipindah kas-sync ke latihan berikutnya setelah tanggalnya lewat.
+
+## Setup (sekali)
+
+1. Vercel env (Production), lalu redeploy:
+   - `TELEGRAM_BOT_TOKEN`, `TELEGRAM_ADMIN_CHAT_ID` (sudah ada)
+   - `TELEGRAM_WEBHOOK_SECRET`: `openssl rand -hex 32`
+   - opsional `TELEGRAM_ALLOWED_USER_IDS`
+2. Daftarkan webhook (sekali, dari browser; ganti TOKEN dan SECRET):
+   `https://api.telegram.org/botTOKEN/setWebhook?url=https://app.crownallstar.com/api/telegram/webhook&secret_token=SECRET`
+   Cek: `https://api.telegram.org/botTOKEN/getWebhookInfo`. Setelah webhook aktif, `getUpdates` tidak bisa dipakai lagi (normal).
+3. BotFather (opsional):
+   - `/setcommands` → `jadwal - Ubah jadwal latihan` dan `help - Cara pakai bot`
+   - `/setprivacy` → Disable, kalau admin ingin menulis tanpa `/jadwal` (mis. "latihan jakarta tambahan sabtu").
+     Setelah diubah, keluarkan lalu masukkan lagi bot ke grup.

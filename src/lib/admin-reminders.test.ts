@@ -1,0 +1,36 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { arrearsText, birthdayText, birthdaysOn, summarizeArrearsReport } from "./admin-reminders.ts";
+
+test("birthdays: match month/day, age, 29 Feb on 28 Feb in non-leap years", () => {
+  const people = [
+    { name: "Ani", birthDate: "2004-12-21" },
+    { name: "Budi", birthDate: "2000-02-29" },
+    { name: "Cici", birthDate: "" },
+    { name: "Dodi", birthDate: "1800-12-21" },
+  ];
+  assert.deepEqual(birthdaysOn("2026-12-21", people), [{ name: "Ani", age: 22 }, { name: "Dodi", age: null }]);
+  assert.deepEqual(birthdaysOn("2027-02-28", people), [{ name: "Budi", age: 27 }]);
+  assert.deepEqual(birthdaysOn("2028-02-28", people), []);
+  assert.equal(birthdayText([]), null);
+  assert.match(birthdayText([{ name: "A<b>", age: 20 }])!, /A&lt;b&gt;.*ke-20/);
+});
+
+test("arrears: outstanding per athlete, grouped by city, paid rows skipped", () => {
+  const rows = [
+    { athleteId: "a", date: "2026-12-12", totalBilled: 13000, isSettled: false },
+    { athleteId: "a", date: "2026-12-09", totalBilled: 26000, paidAmount: 13000, isSettled: false },
+    { athleteId: "b", date: "2026-12-12", totalBilled: 13000, isSettled: true },
+    { athleteId: "c", name: "Cici", date: "2026-12-16", totalBilled: 18000, billedCity: "Jakarta" },
+  ];
+  const report = summarizeArrearsReport(rows, [{ id: "a", name: "Ani", city: "Bandung" }, { id: "b", name: "Budi", city: "Bandung" }]);
+  assert.equal(report.total, 44000);
+  assert.deepEqual(report.lines.map((l) => [l.name, l.city, l.amount, l.sessions, l.oldest]), [
+    ["Ani", "Bandung", 26000, 2, "2026-12-09"],
+    ["Cici", "Jakarta", 18000, 1, "2026-12-16"],
+  ]);
+  const text = arrearsText(report, "2026-12-21", "https://app.example.com/");
+  assert.match(text, /Rp44\.000/);
+  assert.match(text, /app\.example\.com\/dashboard\/kas/);
+  assert.match(arrearsText({ lines: [], total: 0 }, "2026-12-21", "x"), /Semua lunas/);
+});

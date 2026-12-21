@@ -65,3 +65,27 @@ test("Strava reminder text names the week, deadline and page", () => {
   assert.match(text, /https:\/\/app\.example\.com\/dashboard\/lari/);
   assert.ok(text.length < 4096);
 });
+
+import { callTelegram, splitForTelegram } from "./telegram.ts";
+
+test("sendTelegramMessage passes inline buttons and reply target", async () => {
+  const f = fakeFetch(200, { ok: true, result: { message_id: 7 } });
+  await sendTelegramMessage({ text: "x", buttons: [[{ text: "Ya", callback_data: "s1|x" }]], replyToMessageId: 5 }, { env, fetchImpl: f.impl });
+  assert.deepEqual(f.calls[0].body.reply_markup, { inline_keyboard: [[{ text: "Ya", callback_data: "s1|x" }]] });
+  assert.deepEqual(f.calls[0].body.reply_parameters, { message_id: 5, allow_sending_without_reply: true });
+});
+
+test("callTelegram rejects odd method names and reports errors without the token", async () => {
+  const f = fakeFetch(400, { ok: false, description: "Bad Request: message is not modified" });
+  assert.deepEqual(await callTelegram("../x", {}, { env, fetchImpl: f.impl }), { status: "failed", error: "invalid method" });
+  const r = await callTelegram("editMessageText", { chat_id: 1 }, { env, fetchImpl: f.impl });
+  assert.equal(f.calls[0].url, "https://api.telegram.org/bot123:abc/editMessageText");
+  assert.equal(JSON.stringify(r).includes("123:abc"), false);
+});
+
+test("splitForTelegram keeps lines whole and under the limit", () => {
+  const text = Array.from({ length: 300 }, (_, i) => `baris ${i} ${"x".repeat(20)}`).join("\n");
+  const parts = splitForTelegram(text, 1000);
+  assert.ok(parts.length > 1 && parts.every((p) => p.length <= 1000));
+  assert.equal(parts.join("\n"), text);
+});

@@ -3,8 +3,8 @@
   "buildCommand": "next build",
   "crons": [
     {
-      "path": "/api/cron/strava-reminder",
-      "schedule": "0 2 * * 1,2"
+      "path": "/api/cron/daily-reminders",
+      "schedule": "0 2 * * *"
     },
     {
       "path": "/api/cron/kas-sync",
