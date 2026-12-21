@@ -24,6 +24,9 @@ Admin menulis di grup admin, misalnya:
 - `/jadwal libur bandung besok`
 - `/jadwal latihan jakarta 27/12` → bot bertanya: ➕ tambahan atau 😴 libur
 
+Tanya tunggakan kapan saja (hanya membaca): `/kas`, `/kas jakarta`, atau "siapa yang ngutang kas" (tanpa garis miring
+perlu privacy mode Disable). Isinya sama dengan rekap Senin.
+
 Bot membalas **preview + dampak kas**, lalu baru menyimpan setelah tombol **✅ Ya, simpan**.
 
 Keamanan:

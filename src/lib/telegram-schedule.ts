@@ -229,6 +229,14 @@ export function planAction(input: {
   };
 }
 
+/** "/kas", "/kas jakarta", "siapa yang ngutang kas", "tunggakan kas bandung" -> city filter (null = semua), or false. */
+export function parseKasQuery(raw: string): { city: ScheduleCity | null } | false {
+  const text = raw.toLowerCase().replace(/@\w+/g, " ").replace(/\s+/g, " ").trim();
+  const asked = /^\/(kas|tunggakan)\b/.test(text) || (/\bkas\b/.test(text) && /\b(ngutang|utang|hutang|nunggak|tunggakan|belum bayar|belum lunas)\b/.test(text));
+  if (!asked) return false;
+  return { city: /\b(jakarta|jkt)\b/.test(text) ? "Jakarta" : /\b(bandung|bdg)\b/.test(text) ? "Bandung" : null };
+}
+
 export const HELP_TEXT = [
   "🤖 <b>Bot jadwal Crown</b>",
   "Contoh perintah (di grup admin):",
@@ -236,5 +244,6 @@ export const HELP_TEXT = [
   "• <code>/jadwal libur bandung besok</code>",
   "• <code>/jadwal latihan jakarta 27/12</code> (bot menanyakan: tambahan atau libur)",
   "Tanggal: hari ini, besok, lusa, nama hari (sabtu, sabtu depan), 27/12, 27 des, 2026-12-27.",
+  "• <code>/kas</code> atau <code>/kas jakarta</code>: siapa yang masih menunggak kas sekarang",
   "Setiap perubahan ditampilkan dulu beserta dampak kasnya, dan baru disimpan setelah ditekan ✅ Ya.",
 ].join("\n");

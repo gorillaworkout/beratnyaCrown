@@ -97,3 +97,13 @@ test("libur: nothing to cancel, past date and too far are refused", () => {
   assert.equal(plan({ kind: "libur", date: "2026-12-20", city: "Bandung" }).ok, false);
   assert.equal(plan({ kind: "tambahan", date: "2027-06-01", city: "Jakarta", timeStart: "19:00", timeEnd: "22:00" }).ok, false);
 });
+
+import { parseKasQuery } from "./telegram-schedule.ts";
+
+test("kas query: commands and natural questions, city filter, ordinary chat ignored", () => {
+  assert.deepEqual(parseKasQuery("/kas"), { city: null });
+  assert.deepEqual(parseKasQuery("/kas@CrownAllstarBot jakarta"), { city: "Jakarta" });
+  assert.deepEqual(parseKasQuery("siapa yang ngutang kas bandung hari ini?"), { city: "Bandung" });
+  assert.equal(parseKasQuery("kas hari ini sudah masuk"), false);
+  assert.equal(parseKasQuery("latihan jakarta tambahan sabtu"), false);
+});

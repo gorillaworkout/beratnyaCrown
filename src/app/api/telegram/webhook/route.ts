@@ -1,13 +1,16 @@
 import { FieldValue } from "firebase-admin/firestore";
 import { secretMatches } from "@/lib/cron-auth";
 import { jakartaDateString } from "@/lib/jakarta-date";
-import { callTelegram, escapeHtml, sendTelegramMessage, telegramConfig, type InlineButton } from "@/lib/telegram";
+import { arrearsText, summarizeArrearsReport, type ArrearsAthlete, type ArrearsRow } from "@/lib/admin-reminders";
+import { DEFAULT_APP_URL } from "@/lib/strava-reminder";
+import { callTelegram, escapeHtml, sendTelegramMessage, splitForTelegram, telegramConfig, type InlineButton } from "@/lib/telegram";
 import {
   CANCEL_DATA,
   decodeAction,
   defaultTimes,
   encodeAction,
   HELP_TEXT,
+  parseKasQuery,
   parseScheduleCommand,
   planAction,
   type Action,
@@ -90,6 +93,8 @@ async function handleMessage(msg: TgMessage) {
   if (!text) return;
   if (/^\/(start|help|bantuan)\b/i.test(text)) return reply(msg.chat.id, HELP_TEXT, msg.message_id);
   const today = jakartaDateString();
+  const kas = parseKasQuery(text);
+  if (kas) return replyArrears(msg, kas.city, today);
   const cmd = parseScheduleCommand(text, today);
   if (cmd.ignored) return;
   if (!cmd.city) return reply(msg.chat.id, "Kota mana? Tulis <b>jakarta</b>, <b>bandung</b>, atau <b>gabungan</b>. Contoh: <code>/jadwal libur bandung besok</code>", msg.message_id);
@@ -108,6 +113,24 @@ async function handleMessage(msg: TgMessage) {
   const result = await plan(action, displayName(msg.from!));
   if (!result.ok) return reply(msg.chat.id, `❌ ${escapeHtml(result.reason)}`, msg.message_id);
   return reply(msg.chat.id, previewText(result), msg.message_id, confirmButtons(action));
+}
+
+/** Read-only: same report as the Monday recap, optionally one city. */
+async function replyArrears(msg: TgMessage, city: string | null, today: string) {
+  const { adminDb } = await import("@/lib/firebase-admin");
+  const [rows, athletes] = await Promise.all([
+    adminDb.collection("crown-kas-daily").select("athleteId", "name", "date", "billedCity", "totalBilled", "paidAmount", "isSettled").get(),
+    adminDb.collection("crown-athletes").select("name", "city").get(),
+  ]);
+  const report = summarizeArrearsReport(
+    rows.docs.map((d) => d.data() as ArrearsRow),
+    athletes.docs.map((d) => ({ id: d.id, ...(d.data() as Omit<ArrearsAthlete, "id">) })),
+  );
+  const lines = city ? report.lines.filter((l) => l.city === city) : report.lines;
+  const filtered = { lines, total: lines.reduce((sum, l) => sum + l.amount, 0) };
+  for (const part of splitForTelegram(arrearsText(filtered, today, process.env.NEXT_PUBLIC_BASE_URL || DEFAULT_APP_URL))) {
+    await reply(msg.chat.id, part, msg.message_id);
+  }
 }
 
 async function apply(action: Action, by: string): Promise<string> {
