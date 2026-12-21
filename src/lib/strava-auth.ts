@@ -1,4 +1,5 @@
 import { OWNER_EMAIL } from "@/lib/access";
+import { secretMatches } from "@/lib/cron-auth";
 
 export type Member = { uid: string; name: string; isEditor: boolean };
 
@@ -44,4 +45,23 @@ export async function requireStravaEditor(request: Request): Promise<Member | Re
     return Response.json({ error: "Hanya admin yang boleh menempel atau mengubah data lari." }, { status: 403 });
   }
   return { uid: decoded.uid, name: String(snap.data()?.name || decoded.name || decoded.email || "Editor"), isEditor: true };
+}
+
+/** Header for the scheduled Claude job that saves Strava's "Last Week" leaderboard (no Firebase login). */
+export const INGEST_HEADER = "x-strava-ingest-key";
+export const INGEST_EDITOR = { uid: "claude-ingest", name: "Claude (otomatis)" };
+
+/**
+ * Admin (Firebase ID token) or the ingest key (STRAVA_INGEST_KEY, 32+ chars, Vercel env).
+ * ingest = true means the machine caller: it may preview and add a missing week, never overwrite one.
+ */
+export async function requireStravaWriter(request: Request): Promise<(Member & { ingest: boolean }) | Response> {
+  if (request.headers.has(INGEST_HEADER)) {
+    if (!secretMatches(request.headers.get(INGEST_HEADER), process.env.STRAVA_INGEST_KEY)) {
+      return Response.json({ error: "Kunci ingest tidak valid." }, { status: 401 });
+    }
+    return { ...INGEST_EDITOR, isEditor: true, ingest: true };
+  }
+  const admin = await requireStravaEditor(request);
+  return admin instanceof Response ? admin : { ...admin, ingest: false };
 }

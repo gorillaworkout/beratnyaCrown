@@ -77,6 +77,21 @@ Read routes:
 - `GET /api/strava/weekly` — members with a crown-athletes profile or the owner (like `hasProfile()`): list of
   weeks + missing-week status; `?week=2026-W49` returns one week (`rawText` only for admins).
 
+## Automatic save by a scheduled Claude job (ingest key)
+
+So the weekly paste does not depend on anyone's laptop, a scheduled Claude cloud session can read Strava's
+"Last Week" tab (TinyFish browser profile "Strava Crown", signed in by Bayu) and save it through the same route:
+`POST /api/strava/manual-snapshot` with header `x-strava-ingest-key: $STRAVA_INGEST_KEY` instead of a Firebase ID token.
+
+- `STRAVA_INGEST_KEY` (Vercel env, Production, 32+ random chars, e.g. `openssl rand -hex 32`). Unset = the header is
+  always refused. The same value is saved as a network secret for `app.crownallstar.com` in the Claude cloud
+  environment, so it never appears in chat or code.
+- The key can only preview and add a week that is **not saved yet** (409 if it exists, never overwrites) and refuses
+  text with unreadable rows (422). It cannot read anything else and cannot delete. Saved as
+  `pastedBy {uid: "claude-ingest", name: "Claude (otomatis)"}`; admins can re-paste/overwrite as usual.
+- If the Strava sign-in in the TinyFish profile expires the job fails, the Telegram reminder still fires on Mon/Tue,
+  and Bayu signs in again in the profile.
+
 ## Reminder cron (Telegram + banner)
 
 `GET /api/cron/strava-reminder` with `Authorization: Bearer $CRON_SECRET` (same auth as kas-sync). It reads
@@ -120,6 +135,7 @@ mkdir -p ~/.secrets ~/logs && umask 077 && read -rsp 'CRON_SECRET: ' S && printf
 
 1. Vercel env (Production): `CRON_SECRET` must exist (kas-sync used it). `STRAVA_EDITOR_EMAILS` is no longer read.
    For the Telegram reminder: `TELEGRAM_BOT_TOKEN`, `TELEGRAM_ADMIN_CHAT_ID` (see Telegram setup above).
+   For the automatic save: `STRAVA_INGEST_KEY` (see above).
 2. Create `crown-strava-editors/<uid>` only if a browser should ever write directly (Firebase console or Admin SDK).
 3. Back up the live rules, then from the Mac: `firebase deploy --only firestore:rules --project gorillatix`.
 4. Merge the PR → Vercel deploys (cron included).
