@@ -30,7 +30,7 @@ export const runtime = "nodejs";
  */
 
 type TgUser = { id: number; first_name?: string; last_name?: string; username?: string };
-type TgMessage = { message_id: number; chat: { id: number }; from?: TgUser; text?: string };
+type TgMessage = { message_id: number; chat: { id: number; type?: string }; from?: TgUser; text?: string };
 type TgUpdate = { message?: TgMessage; callback_query?: { id: string; from: TgUser; data?: string; message?: TgMessage } };
 
 const ok = () => Response.json({ ok: true });
@@ -174,9 +174,44 @@ async function handleCallback(cb: NonNullable<TgUpdate["callback_query"]>) {
   return edit(cb.message, await apply(decoded.action, by));
 }
 
+function webhookSecret(): string | undefined {
+  // Values pasted into Vercel often carry a trailing newline or space.
+  return process.env.TELEGRAM_WEBHOOK_SECRET?.trim() || undefined;
+}
+
+/** Setup check without revealing any value: open /api/telegram/webhook in a browser. */
+export async function GET() {
+  const secret = webhookSecret();
+  const users = process.env.TELEGRAM_ALLOWED_USER_IDS?.trim();
+  return Response.json({
+    botToken: Boolean(process.env.TELEGRAM_BOT_TOKEN?.trim()),
+    adminChatId: Boolean(process.env.TELEGRAM_ADMIN_CHAT_ID?.trim()),
+    adminChatIdIsGroup: (process.env.TELEGRAM_ADMIN_CHAT_ID?.trim() ?? "").startsWith("-"),
+    webhookSecret: Boolean(secret),
+    webhookSecretLongEnough: (secret?.length ?? 0) >= 32,
+    webhookSecretCharsOk: secret ? /^[A-Za-z0-9_-]+$/.test(secret) : false,
+    allowedUsersCount: users ? users.split(",").filter((u) => u.trim()).length : 0,
+  });
+}
+
+/** A command that was refused gets a short reason, so a setup mistake is visible instead of silent. */
+async function explainRefusal(msg: TgMessage) {
+  const { adminChatId } = telegramConfig();
+  const inAdminGroup = adminChatId !== null && String(msg.chat.id) === adminChatId;
+  const text = inAdminGroup
+    ? `ID Telegram kamu (${msg.from?.id ?? "?"}) belum ada di TELEGRAM_ALLOWED_USER_IDS.`
+    : msg.chat.type === "private"
+      ? "Bot ini hanya menjawab di grup admin Crown."
+      : `Grup ini (${msg.chat.id}) bukan grup admin. Cek TELEGRAM_ADMIN_CHAT_ID.`;
+  await sendTelegramMessage({ text, chatId: String(msg.chat.id), replyToMessageId: msg.message_id });
+}
+
 export async function POST(request: Request) {
-  const secret = process.env.TELEGRAM_WEBHOOK_SECRET;
-  if (!secretMatches(request.headers.get("x-telegram-bot-api-secret-token"), secret)) {
+  const secret = webhookSecret();
+  const given = request.headers.get("x-telegram-bot-api-secret-token");
+  if (!secretMatches(given, secret)) {
+    const reason = !secret ? "TELEGRAM_WEBHOOK_SECRET kosong" : secret.length < 32 ? "secret kurang dari 32 karakter" : !given ? "header secret tidak ada" : "secret tidak cocok";
+    console.warn(`Telegram webhook ditolak: ${reason}`);
     return Response.json({ error: "Unauthorized" }, { status: 401 });
   }
   const update = (await request.json().catch(() => null)) as TgUpdate | null;
@@ -191,6 +226,8 @@ export async function POST(request: Request) {
       await handleCallback(cb);
     } else if (update.message && allowed(update.message.chat.id, update.message.from)) {
       await handleMessage(update.message);
+    } else if (update.message?.text?.startsWith("/")) {
+      await explainRefusal(update.message);
     }
   } catch (error) {
     console.error("Telegram webhook failed", error);
