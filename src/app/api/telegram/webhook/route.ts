@@ -3,6 +3,7 @@ import { secretMatches } from "@/lib/cron-auth";
 import { jakartaDateString } from "@/lib/jakarta-date";
 import { arrearsText, birthdayText, summarizeArrearsReport, upcomingBirthdays, upcomingBirthdayText, type ArrearsAthlete, type ArrearsRow } from "@/lib/admin-reminders";
 import { loadBirthdayPeople } from "@/lib/birthday-people";
+import { BOT_COMMANDS, decodeHelp, helpView, type HelpShortcut } from "@/lib/telegram-help";
 import { addIsoDays } from "@/lib/team-schedule";
 import { parseWeekQuery, weekScheduleText } from "@/lib/telegram-week";
 import { loadWeekData } from "@/lib/week-data";
@@ -30,7 +31,6 @@ import {
   decodeAction,
   defaultTimes,
   encodeAction,
-  HELP_TEXT,
   parseBirthdayQuery,
   parseKasQuery,
   parseScheduleCommand,
@@ -117,7 +117,7 @@ async function edit(message: TgMessage | undefined, text: string, buttons?: Inli
 async function handleMessage(msg: TgMessage) {
   const text = msg.text?.trim() ?? "";
   if (!text) return;
-  if (/^\/(start|help|bantuan)\b/i.test(text)) return reply(msg.chat.id, HELP_TEXT, msg.message_id);
+  if (/^\/(start|help|bantuan|menu)\b/i.test(text)) return showHelp(msg);
   const today = jakartaDateString();
   const pay = parseKasPayCommand(text);
   if (pay) return startKasPay(msg, pay.city, pay.name);
@@ -220,6 +220,29 @@ async function startKasPay(msg: TgMessage, city: PayCity | null, name: string) {
   }
   const view = athletePickerView(lines, 0, city, name);
   return reply(msg.chat.id, view.text, msg.message_id, view.buttons);
+}
+
+async function showHelp(msg: TgMessage) {
+  const view = helpView("menu");
+  await reply(msg.chat.id, view.text, msg.message_id, view.buttons);
+  // Keep Telegram's "/" command list in sync for the admin group (best effort, idempotent).
+  await callTelegram("setMyCommands", { commands: BOT_COMMANDS, scope: { type: "chat", chat_id: msg.chat.id } });
+}
+
+async function runShortcut(msg: TgMessage, shortcut: HelpShortcut) {
+  const today = jakartaDateString();
+  switch (shortcut) {
+    case "kas": return replyArrears(msg, null, today);
+    case "bayar": return startKasPay(msg, null, "");
+    case "tagih": return startBill(msg, null, "");
+    case "ultah": return replyBirthdays(msg, { days: 30, sample: false }, today);
+    case "ultahtes": return replyBirthdays(msg, { days: 366, sample: true }, today);
+    case "minggu": {
+      const { adminDb } = await import("@/lib/firebase-admin");
+      const data = await loadWeekData(adminDb, today, addIsoDays(today, 6));
+      return reply(msg.chat.id, weekScheduleText(today, data.schedules, data.events, null), msg.message_id);
+    }
+  }
 }
 
 async function startBill(msg: TgMessage, city: PayCity | null, name: string) {
@@ -331,6 +354,15 @@ async function apply(action: Action, by: string): Promise<string> {
 async function handleCallback(cb: NonNullable<TgUpdate["callback_query"]>) {
   const by = displayName(cb.from);
   const data = cb.data ?? "";
+  const help = decodeHelp(data);
+  if (help) {
+    await callTelegram("answerCallbackQuery", { callback_query_id: cb.id });
+    if ("section" in help) {
+      const view = helpView(help.section);
+      return edit(cb.message, view.text, view.buttons);
+    }
+    return cb.message ? runShortcut(cb.message, help.shortcut) : undefined;
+  }
   const payStep = decodePay(data);
   if (payStep) return handleKasPayCallback(cb, payStep, by);
   if (data === CANCEL_DATA || data === PAY_CANCEL) {

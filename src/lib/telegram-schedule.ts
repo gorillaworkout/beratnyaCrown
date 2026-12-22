@@ -289,19 +289,3 @@ export function parseBirthdayQuery(raw: string): { days: number; sample: boolean
   return { days: Math.min(Math.max(n, 1), 366), sample: /\b(tes|test|contoh)\b/.test(text) };
 }
 
-export const HELP_TEXT = [
-  "🤖 <b>Bot jadwal Crown</b>",
-  "Contoh perintah (di grup admin):",
-  "• <code>/jadwal latihan jakarta tambahan sabtu 19:00-22:00</code>",
-  "• <code>/jadwal libur bandung besok</code>",
-  "• <code>/jadwal latihan jakarta 27/12</code> (bot menanyakan: tambahan atau libur)",
-  "• <code>/jadwal ubah jakarta sabtu jam 18:00-21:00</code>: ganti jam latihan (tanpa jam selesai = durasi tetap)",
-  "• <code>/minggu</code> atau <code>/minggu bandung</code>: jadwal 7 hari ke depan",
-  "Tanggal: hari ini, besok, lusa, nama hari (sabtu, sabtu depan), 27/12, 27 des, 2026-12-27.",
-  "• <code>/kas</code> atau <code>/kas jakarta</code>: siapa yang masih menunggak kas sekarang",
-  "• <code>/tagih</code> atau <code>/tagih firly</code>: teks tagihan siap kirim ke WhatsApp atlet",
-  "• <code>/bayarkas</code> (atau <code>/bayarkas jakarta</code>, <code>/bayarkas firly</code>): pilih atlet, centang sesi yang dibayar, lalu konfirmasi",
-  "• <code>/ultah</code> atau <code>/ultah 60</code>: atlet yang berulang tahun 30 (atau 60) hari ke depan",
-  "• <code>/ultah tes</code>: contoh pesan pengingat ulang tahun jam 09.00",
-  "Setiap perubahan ditampilkan dulu beserta dampak kasnya, dan baru disimpan setelah ditekan ✅ Ya.",
-].join("\n");

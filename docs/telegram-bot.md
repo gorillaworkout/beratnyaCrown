@@ -40,6 +40,10 @@ kas-sync dan menu Jadwal (termasuk hari reguler Bandung, libur, event, dan tangg
 Teks tagihan (hanya membaca): `/tagih` menampilkan atlet yang menunggak; pilih satu, lalu bot mengirim teks polos (tanpa
 format) berisi tanggal, nominal, total, dan link Kas, siap disalin ke WhatsApp. `/tagih firly` langsung kalau namanya cocok satu.
 
+Menu: `/help` (atau `/start`, `/menu`) membuka menu bertombol "Welcome to Crown Allstar" dengan bagian Jadwal, Kas, dan
+Ulang tahun, plus tombol pintas (lihat tunggakan, bayar kas, buat tagihan, jadwal 7 hari, ulang tahun). Isinya ada di
+`src/lib/telegram-help.ts`. Setiap `/help` juga memperbarui daftar perintah "/" Telegram untuk grup admin (setMyCommands).
+
 Catat pembayaran kas: `/bayarkas` menampilkan atlet yang menunggak (daftar sama dengan tab Tunggakan) sebagai tombol.
 Pilih atlet, centang sesi yang sudah dibayar (maksimal 30 tagihan tertua per layar), tekan Lanjut, lalu ✅ Ya, simpan.
 `/bayarkas jakarta` hanya atlet Jakarta; `/bayarkas firly` langsung membuka atlet itu kalau namanya cocok satu.

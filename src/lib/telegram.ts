@@ -9,7 +9,7 @@ export type TelegramResult =
   | { status: "skipped"; reason: string }
   | { status: "failed"; error: string };
 
-export type InlineButton = { text: string; callback_data: string };
+export type InlineButton = { text: string; callback_data?: string; url?: string };
 
 export type TelegramMessage = {
   text: string;
