@@ -28,11 +28,22 @@ export function birthdaysOn(today: string, people: readonly BirthdayPerson[]): {
     .sort((a, b) => a.name.localeCompare(b.name));
 }
 
-export function birthdayText(list: { name: string; age: number | null }[]): string | null {
+/**
+ * "today": message on the birthday itself. "tomorrow": the day before, so the admin can prepare the greeting content.
+ * `date` (YYYY-MM-DD of the birthday) is shown in the "tomorrow" header.
+ */
+export function birthdayText(list: { name: string; age: number | null }[], when: "today" | "tomorrow" = "today", date = ""): string | null {
   if (list.length === 0) return null;
   const lines = list.map((p) => `• <b>${escapeHtml(p.name)}</b>${p.age ? ` (ke-${p.age})` : ""}`);
+  if (when === "tomorrow") {
+    const day = date ? ` · ${escapeHtml(longDate(date))}` : "";
+    return [`📣 <b>Besok ada yang ulang tahun</b>${day}`, ...lines, "", "Siapkan konten ucapannya hari ini ya, supaya besok tinggal posting."].join("\n");
+  }
   return [`🎂 <b>Ulang tahun hari ini</b>`, ...lines, "", "Jangan lupa ucapkan selamat ya!"].join("\n");
 }
+
+const longDate = (iso: string) =>
+  new Date(`${iso}T00:00:00Z`).toLocaleDateString("id-ID", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" });
 
 const ID_MONTHS = ["Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des"];
 
@@ -58,7 +69,7 @@ export function upcomingBirthdayText(list: readonly UpcomingBirthday[], days: nu
     const [, m, d] = b.date.split("-").map(Number);
     return `• ${d} ${ID_MONTHS[m - 1]}: <b>${escapeHtml(b.name)}</b>${b.age ? ` (ke-${b.age})` : ""}, ${when(b)}`;
   });
-  return [`🎂 <b>Ulang tahun ${days} hari ke depan</b>`, ...lines, "", "Pengingat otomatis dikirim ke grup ini pukul 09.00 WIB di hari ulang tahunnya."].join("\n");
+  return [`🎂 <b>Ulang tahun ${days} hari ke depan</b>`, ...lines, "", "Pengingat otomatis dikirim ke grup ini pukul 09.00 WIB: sehari sebelumnya (untuk siapkan konten) dan di hari ulang tahunnya."].join("\n");
 }
 
 export type ArrearsRow = { athleteId?: string; name?: string; date?: string; billedCity?: string; totalBilled?: number; paidAmount?: number; isSettled?: boolean };

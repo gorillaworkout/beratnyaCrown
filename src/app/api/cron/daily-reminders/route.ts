@@ -7,6 +7,7 @@ import { SEASON_START_WEEK } from "@/lib/strava-season";
 import { existingWeekKeys, getDb } from "@/lib/strava-store";
 import { DEFAULT_APP_URL, stravaReminderText } from "@/lib/strava-reminder";
 import { loadBirthdayPeople } from "@/lib/birthday-people";
+import { addIsoDays } from "@/lib/team-schedule";
 import { todayTrainingText } from "@/lib/telegram-week";
 import { loadWeekData } from "@/lib/week-data";
 import { sendTelegramMessage, splitForTelegram, type TelegramResult } from "@/lib/telegram";
@@ -18,7 +19,8 @@ type Section = { sent: boolean; telegram?: TelegramResult[]; error?: string; det
 
 /**
  * Daily 09:00 WIB (vercel.json), Authorization: Bearer $CRON_SECRET. Reads Firestore only, posts to the admin group:
- * - every day: athletes whose birthday is today (crown-ica-identities.birthDate of ICA-verified athletes)
+ * - every day: athletes whose birthday is tomorrow (to prepare the content) and today
+ *   (crown-ica-identities.birthDate of ICA-verified athletes)
  * - every day: today's training sessions (listTrainingSessions, same rule as Jadwal and kas-sync), if any
  * - Monday: kas arrears recap (same rule as the Kas page "Tunggakan" tab)
  * - Monday/Tuesday: Strava leaderboard reminder when last week is not saved (same as /api/cron/strava-reminder)
@@ -48,9 +50,17 @@ export async function GET(request: Request) {
   if (!only || only === "birthday") {
     try {
       const people = await loadBirthdayPeople(db);
-      const list = birthdaysOn(today, people);
-      const text = birthdayText(list);
-      out.birthday = text ? { sent: true, telegram: await send(text), detail: { count: list.length } } : { sent: false, detail: { count: 0, withBirthDate: people.filter((p) => p.birthDate).length } };
+      const tomorrow = addIsoDays(today, 1);
+      const soon = birthdaysOn(tomorrow, people);
+      const now = birthdaysOn(today, people);
+      const telegram: TelegramResult[] = [];
+      const soonText = birthdayText(soon, "tomorrow", tomorrow);
+      if (soonText) telegram.push(...(await send(soonText)));
+      const nowText = birthdayText(now, "today");
+      if (nowText) telegram.push(...(await send(nowText)));
+      out.birthday = telegram.length
+        ? { sent: true, telegram, detail: { today: now.length, tomorrow: soon.length } }
+        : { sent: false, detail: { today: 0, tomorrow: 0, withBirthDate: people.filter((p) => p.birthDate).length } };
     } catch (error) {
       console.error("Daily reminders: birthday failed", error);
       out.birthday = { sent: false, error: "birthday check failed" };

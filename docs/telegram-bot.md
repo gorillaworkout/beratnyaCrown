@@ -10,11 +10,11 @@ dipanggil manual). Hanya membaca Firestore. Auth `Authorization: Bearer $CRON_SE
 
 | Bagian | Kapan | Sumber |
 |---|---|---|
-| 🎂 Ulang tahun | setiap hari | `crown-ica-identities.birthDate` (salinan dari ICA saat verifikasi) untuk atlet `icaVerified`; nama dari `crown-athletes.name`. 29 Feb dirayakan 28 Feb di tahun biasa. Project ICA sendiri tidak dihubungi. |
+| 🎂 Ulang tahun | setiap hari: H-1 ("besok ada yang ulang tahun", untuk menyiapkan konten) dan hari H | `crown-ica-identities.birthDate` (salinan dari ICA saat verifikasi) untuk atlet `icaVerified`; nama dari `crown-athletes.name`. 29 Feb dirayakan 28 Feb di tahun biasa. Project ICA sendiri tidak dihubungi. |
 | 💰 Rekap tunggakan kas | Senin | `crown-kas-daily`, aturan sama dengan tab Tunggakan di halaman Kas (`kasOutstanding > 0`), dikelompokkan per kota |
 | 🏃 Leaderboard Strava | Senin & Selasa | sama dengan `/api/cron/strava-reminder` |
 
-Tes manual: `?only=birthday|kas|strava` (satu bagian, kas/strava tanpa cek hari). Gagal kirim = HTTP 502 di log cron.
+Tes manual: `?only=birthday|training|kas|strava` (satu bagian, kas/strava tanpa cek hari). Gagal kirim = HTTP 502 di log cron.
 
 ## 2. Bot dua arah: `/api/telegram/webhook`
 
@@ -49,7 +49,7 @@ transaksi. Tidak membuat atau menghapus baris. Kalau tagihan berubah sejak prati
 penyimpanan ditolak dan diminta mengulang. Atlet bebas kas atau vakum ditolak.
 
 Ulang tahun (hanya membaca): `/ultah` (30 hari ke depan), `/ultah 60`, dan `/ultah tes` untuk melihat contoh pesan
-pengingat jam 09.00 bagi ulang tahun terdekat. Sumbernya sama dengan cron: `crown-ica-identities.birthDate` atlet
+pengingat jam 09.00 (H-1 dan hari H) bagi ulang tahun terdekat. Sumbernya sama dengan cron: `crown-ica-identities.birthDate` atlet
 terverifikasi ICA (`src/lib/birthday-people.ts`).
 
 Bot membalas **preview + dampak kas**, lalu baru menyimpan setelah tombol **✅ Ya, simpan**.

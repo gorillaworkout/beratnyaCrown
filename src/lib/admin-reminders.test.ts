@@ -14,6 +14,10 @@ test("birthdays: match month/day, age, 29 Feb on 28 Feb in non-leap years", () =
   assert.deepEqual(birthdaysOn("2028-02-28", people), []);
   assert.equal(birthdayText([]), null);
   assert.match(birthdayText([{ name: "A<b>", age: 20 }])!, /A&lt;b&gt;.*ke-20/);
+  const eve = birthdayText([{ name: "Ani", age: 22 }], "tomorrow", "2026-12-23")!;
+  assert.match(eve, /Besok ada yang ulang tahun<\/b> · Rabu, 23 Desember/);
+  assert.match(eve, /Siapkan konten/);
+  assert.match(birthdayText([{ name: "Ani", age: 22 }])!, /Ulang tahun hari ini/);
 });
 
 test("arrears: same list as the Tunggakan tab (removed, exempt and vakum athletes left out)", () => {

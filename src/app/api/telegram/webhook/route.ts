@@ -169,8 +169,8 @@ async function replyBirthdays(msg: TgMessage, query: { days: number; sample: boo
   const first = list[0];
   if (!first) return reply(msg.chat.id, upcomingBirthdayText(list, query.days, withBirthDate), msg.message_id);
   const sameDay = list.filter((b) => b.date === first.date);
-  const sample = birthdayText(sameDay)!;
-  return reply(msg.chat.id, `🧪 <i>Contoh: pesan ini yang akan dikirim pukul 09.00 WIB tanggal ${first.date}</i>\n\n${sample}`, msg.message_id);
+  await reply(msg.chat.id, `🧪 <i>Contoh H-1: dikirim pukul 09.00 WIB tanggal ${addIsoDays(first.date, -1)}</i>\n\n${birthdayText(sameDay, "tomorrow", first.date)}`, msg.message_id);
+  return reply(msg.chat.id, `🧪 <i>Contoh hari H: dikirim pukul 09.00 WIB tanggal ${first.date}</i>\n\n${birthdayText(sameDay, "today")}`);
 }
 
 async function loadArrearsLines() {
