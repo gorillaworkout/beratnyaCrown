@@ -3,6 +3,21 @@ import { secretMatches } from "@/lib/cron-auth";
 import { jakartaDateString } from "@/lib/jakarta-date";
 import { arrearsText, birthdayText, summarizeArrearsReport, upcomingBirthdays, upcomingBirthdayText, type ArrearsAthlete, type ArrearsRow } from "@/lib/admin-reminders";
 import { loadBirthdayPeople } from "@/lib/birthday-people";
+import {
+  athletePickerView,
+  decodePay,
+  matchAthletes,
+  parseKasPayCommand,
+  PAY_CANCEL,
+  paymentPreviewView,
+  paymentSavedText,
+  planPayment,
+  sessionPickerView,
+  unpaidRows,
+  type KasPayRow,
+  type PayCallback,
+  type PayCity,
+} from "@/lib/telegram-kas-pay";
 import { DEFAULT_APP_URL } from "@/lib/strava-reminder";
 import { callTelegram, escapeHtml, sendTelegramMessage, splitForTelegram, telegramConfig, type InlineButton } from "@/lib/telegram";
 import {
@@ -29,6 +44,7 @@ export const runtime = "nodejs";
  * Accepted only from the admin group (TELEGRAM_ADMIN_CHAT_ID) and, when TELEGRAM_ALLOWED_USER_IDS is set, only from
  * those Telegram user ids. Every schedule change is previewed with its kas impact and written only after "✅ Ya".
  * Writes: crown-schedules (create/update only, never delete) + crown-system/calendar-version, like the Jadwal page.
+ * /bayarkas writes crown-kas-daily paidAmount/isSettled on existing rows only, like the Kas page "Bayar Tagihan".
  */
 
 type TgUser = { id: number; first_name?: string; last_name?: string; username?: string };
@@ -98,6 +114,8 @@ async function handleMessage(msg: TgMessage) {
   if (!text) return;
   if (/^\/(start|help|bantuan)\b/i.test(text)) return reply(msg.chat.id, HELP_TEXT, msg.message_id);
   const today = jakartaDateString();
+  const pay = parseKasPayCommand(text);
+  if (pay) return startKasPay(msg, pay.city, pay.name);
   const kas = parseKasQuery(text);
   if (kas) return replyArrears(msg, kas.city, today);
   const ultah = parseBirthdayQuery(text);
@@ -136,21 +154,111 @@ async function replyBirthdays(msg: TgMessage, query: { days: number; sample: boo
   return reply(msg.chat.id, `🧪 <i>Contoh: pesan ini yang akan dikirim pukul 09.00 WIB tanggal ${first.date}</i>\n\n${sample}`, msg.message_id);
 }
 
-async function replyArrears(msg: TgMessage, city: string | null, today: string) {
+async function loadArrearsLines() {
   const { adminDb } = await import("@/lib/firebase-admin");
   const [rows, athletes] = await Promise.all([
     adminDb.collection("crown-kas-daily").select("athleteId", "name", "date", "billedCity", "totalBilled", "paidAmount", "isSettled").get(),
     adminDb.collection("crown-athletes").select("name", "city", "kasExempt", "vakum").get(),
   ]);
-  const report = summarizeArrearsReport(
+  return summarizeArrearsReport(
     rows.docs.map((d) => d.data() as ArrearsRow),
     athletes.docs.map((d) => ({ id: d.id, ...(d.data() as Omit<ArrearsAthlete, "id">) })),
-  );
-  const lines = city ? report.lines.filter((l) => l.city === city) : report.lines;
+  ).lines;
+}
+
+async function replyArrears(msg: TgMessage, city: string | null, today: string) {
+  const all = await loadArrearsLines();
+  const lines = city ? all.filter((l) => l.city === city) : all;
   const filtered = { lines, total: lines.reduce((sum, l) => sum + l.amount, 0) };
   for (const part of splitForTelegram(arrearsText(filtered, today, DEFAULT_APP_URL))) {
     await reply(msg.chat.id, part, msg.message_id);
   }
+}
+
+async function loadAthleteKas(athleteId: string) {
+  const { adminDb } = await import("@/lib/firebase-admin");
+  const [athlete, kas] = await Promise.all([
+    adminDb.collection("crown-athletes").doc(athleteId).get(),
+    adminDb.collection("crown-kas-daily").where("athleteId", "==", athleteId).get(),
+  ]);
+  const data = athlete.data();
+  return {
+    payable: athlete.exists && !data?.kasExempt && !data?.vakum,
+    name: String(data?.name ?? "Atlet"),
+    rows: kas.docs.map((d) => ({ ...(d.data() as Omit<KasPayRow, "id">), id: d.id })),
+  };
+}
+
+async function startKasPay(msg: TgMessage, city: PayCity | null, name: string) {
+  const all = await loadArrearsLines();
+  const inCity = city ? all.filter((l) => l.city === city) : all;
+  const lines = matchAthletes(inCity, name);
+  if (name && lines.length === 1) {
+    const kas = await loadAthleteKas(lines[0].athleteId);
+    const { rows, hidden } = unpaidRows(kas.rows);
+    const view = sessionPickerView(kas.name, lines[0].athleteId, rows, hidden, 0);
+    return reply(msg.chat.id, view.text, msg.message_id, view.buttons);
+  }
+  const view = athletePickerView(lines, 0, city, name);
+  return reply(msg.chat.id, view.text, msg.message_id, view.buttons);
+}
+
+/** Writes like the Kas page modal: paidAmount = totalBilled, isSettled = true, on existing rows that still owe. */
+async function saveKasPayment(athleteId: string, mask: number, hash: string, by: string): Promise<string> {
+  const { adminDb } = await import("@/lib/firebase-admin");
+  const athleteRef = adminDb.collection("crown-athletes").doc(athleteId);
+  const kasQuery = adminDb.collection("crown-kas-daily").where("athleteId", "==", athleteId);
+  try {
+    return await adminDb.runTransaction(async (tx) => {
+      const [athlete, kas] = await Promise.all([tx.get(athleteRef), tx.get(kasQuery)]);
+      const data = athlete.data();
+      if (!athlete.exists || data?.kasExempt || data?.vakum) return "❌ Atlet tidak ditemukan, bebas kas, atau vakum.";
+      const rows = kas.docs.map((d) => ({ ...(d.data() as Omit<KasPayRow, "id">), id: d.id }));
+      const plan = planPayment(rows, mask, hash);
+      if (!plan.ok) return `❌ ${escapeHtml(plan.reason)}`;
+      const refs = new Map(kas.docs.map((d) => [d.id, d.ref]));
+      for (const u of plan.updates) {
+        tx.update(refs.get(u.id)!, {
+          paidAmount: u.paidAmount,
+          isSettled: true,
+          updatedAt: FieldValue.serverTimestamp(),
+          updatedVia: "telegram",
+          updatedBy: by,
+        });
+      }
+      return paymentSavedText(String(data?.name ?? "Atlet"), plan, by);
+    });
+  } catch (error) {
+    console.error("Telegram webhook: kas payment failed", error);
+    return "❌ Gagal menyimpan pembayaran. Tidak ada yang berubah; coba lagi atau lewat web.";
+  }
+}
+
+async function handleKasPayCallback(cb: NonNullable<TgUpdate["callback_query"]>, step: PayCallback, by: string) {
+  if (step.step === "list") {
+    await callTelegram("answerCallbackQuery", { callback_query_id: cb.id });
+    const all = await loadArrearsLines();
+    const view = athletePickerView(step.city ? all.filter((l) => l.city === step.city) : all, step.page, step.city);
+    return edit(cb.message, view.text, view.buttons);
+  }
+  if (step.step === "save") {
+    await callTelegram("answerCallbackQuery", { callback_query_id: cb.id, text: "Menyimpan…" });
+    await edit(cb.message, "⏳ Menyimpan…");
+    return edit(cb.message, await saveKasPayment(step.athleteId, step.mask, step.hash, by));
+  }
+  await callTelegram("answerCallbackQuery", { callback_query_id: cb.id });
+  const kas = await loadAthleteKas(step.athleteId);
+  if (!kas.payable) return edit(cb.message, "❌ Atlet tidak ditemukan, bebas kas, atau vakum.");
+  const mask = step.step === "athlete" ? 0 : step.mask;
+  if (step.step === "preview") {
+    const plan = planPayment(kas.rows, mask);
+    if (!plan.ok) return edit(cb.message, `❌ ${escapeHtml(plan.reason)}`);
+    const view = paymentPreviewView(kas.name, step.athleteId, mask, plan);
+    return edit(cb.message, view.text, view.buttons);
+  }
+  const { rows, hidden } = unpaidRows(kas.rows);
+  const view = sessionPickerView(kas.name, step.athleteId, rows, hidden, mask < 2 ** rows.length ? mask : 0);
+  return edit(cb.message, view.text, view.buttons);
 }
 
 async function apply(action: Action, by: string): Promise<string> {
@@ -178,7 +286,9 @@ async function apply(action: Action, by: string): Promise<string> {
 async function handleCallback(cb: NonNullable<TgUpdate["callback_query"]>) {
   const by = displayName(cb.from);
   const data = cb.data ?? "";
-  if (data === CANCEL_DATA) {
+  const payStep = decodePay(data);
+  if (payStep) return handleKasPayCallback(cb, payStep, by);
+  if (data === CANCEL_DATA || data === PAY_CANCEL) {
     await callTelegram("answerCallbackQuery", { callback_query_id: cb.id, text: "Dibatalkan" });
     return edit(cb.message, `Dibatalkan oleh ${escapeHtml(by)}.`);
   }

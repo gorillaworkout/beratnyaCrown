@@ -27,6 +27,14 @@ Admin menulis di grup admin, misalnya:
 Tanya tunggakan kapan saja (hanya membaca): `/kas`, `/kas jakarta`, atau "siapa yang ngutang kas" (tanpa garis miring
 perlu privacy mode Disable). Isinya sama dengan rekap Senin.
 
+Catat pembayaran kas: `/bayarkas` menampilkan atlet yang menunggak (daftar sama dengan tab Tunggakan) sebagai tombol.
+Pilih atlet, centang sesi yang sudah dibayar (maksimal 30 tagihan tertua per layar), tekan Lanjut, lalu ✅ Ya, simpan.
+`/bayarkas jakarta` hanya atlet Jakarta; `/bayarkas firly` langsung membuka atlet itu kalau namanya cocok satu.
+Yang ditulis sama dengan modal "Bayar Tagihan" di halaman Kas: `paidAmount = totalBilled` dan `isSettled = true` pada
+baris `crown-kas-daily` yang sudah ada (ditambah `updatedVia: "telegram"`, `updatedBy`, `updatedAt`), dalam satu
+transaksi. Tidak membuat atau menghapus baris. Kalau tagihan berubah sejak pratinjau (misalnya sudah dibayar lewat web),
+penyimpanan ditolak dan diminta mengulang. Atlet bebas kas atau vakum ditolak.
+
 Ulang tahun (hanya membaca): `/ultah` (30 hari ke depan), `/ultah 60`, dan `/ultah tes` untuk melihat contoh pesan
 pengingat jam 09.00 bagi ulang tahun terdekat. Sumbernya sama dengan cron: `crown-ica-identities.birthDate` atlet
 terverifikasi ICA (`src/lib/birthday-people.ts`).

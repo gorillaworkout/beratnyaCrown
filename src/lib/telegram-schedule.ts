@@ -253,6 +253,7 @@ export const HELP_TEXT = [
   "• <code>/jadwal latihan jakarta 27/12</code> (bot menanyakan: tambahan atau libur)",
   "Tanggal: hari ini, besok, lusa, nama hari (sabtu, sabtu depan), 27/12, 27 des, 2026-12-27.",
   "• <code>/kas</code> atau <code>/kas jakarta</code>: siapa yang masih menunggak kas sekarang",
+  "• <code>/bayarkas</code> (atau <code>/bayarkas jakarta</code>, <code>/bayarkas firly</code>): pilih atlet, centang sesi yang dibayar, lalu konfirmasi",
   "• <code>/ultah</code> atau <code>/ultah 60</code>: atlet yang berulang tahun 30 (atau 60) hari ke depan",
   "• <code>/ultah tes</code>: contoh pesan pengingat ulang tahun jam 09.00",
   "Setiap perubahan ditampilkan dulu beserta dampak kasnya, dan baru disimpan setelah ditekan ✅ Ya.",
