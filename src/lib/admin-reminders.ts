@@ -34,6 +34,33 @@ export function birthdayText(list: { name: string; age: number | null }[]): stri
   return [`🎂 <b>Ulang tahun hari ini</b>`, ...lines, "", "Jangan lupa ucapkan selamat ya!"].join("\n");
 }
 
+const ID_MONTHS = ["Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des"];
+
+export type UpcomingBirthday = { name: string; date: string; daysUntil: number; age: number | null };
+
+/** Birthdays from `today` up to `days` days ahead (today included), nearest first. Uses the same rule as birthdaysOn. */
+export function upcomingBirthdays(today: string, people: readonly BirthdayPerson[], days: number): UpcomingBirthday[] {
+  const start = Date.parse(`${today}T00:00:00Z`);
+  const out: UpcomingBirthday[] = [];
+  for (let i = 0; i <= days; i += 1) {
+    const date = new Date(start + i * 86_400_000).toISOString().slice(0, 10);
+    for (const p of birthdaysOn(date, people)) out.push({ name: p.name, date, daysUntil: i, age: p.age });
+  }
+  return out;
+}
+
+export function upcomingBirthdayText(list: readonly UpcomingBirthday[], days: number, withBirthDate: number): string {
+  if (list.length === 0) {
+    return `🎂 Tidak ada atlet yang berulang tahun dalam ${days} hari ke depan.\n(${withBirthDate} atlet terverifikasi ICA punya tanggal lahir.)`;
+  }
+  const when = (b: UpcomingBirthday) => (b.daysUntil === 0 ? "<b>hari ini</b>" : b.daysUntil === 1 ? "besok" : `${b.daysUntil} hari lagi`);
+  const lines = list.map((b) => {
+    const [, m, d] = b.date.split("-").map(Number);
+    return `• ${d} ${ID_MONTHS[m - 1]}: <b>${escapeHtml(b.name)}</b>${b.age ? ` (ke-${b.age})` : ""}, ${when(b)}`;
+  });
+  return [`🎂 <b>Ulang tahun ${days} hari ke depan</b>`, ...lines, "", "Pengingat otomatis dikirim ke grup ini pukul 09.00 WIB di hari ulang tahunnya."].join("\n");
+}
+
 export type ArrearsRow = { athleteId?: string; name?: string; date?: string; billedCity?: string; totalBilled?: number; paidAmount?: number; isSettled?: boolean };
 export type ArrearsAthlete = { id: string; name?: string; city?: string | null };
 

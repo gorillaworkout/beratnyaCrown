@@ -98,7 +98,7 @@ test("libur: nothing to cancel, past date and too far are refused", () => {
   assert.equal(plan({ kind: "tambahan", date: "2027-06-01", city: "Jakarta", timeStart: "19:00", timeEnd: "22:00" }).ok, false);
 });
 
-import { parseKasQuery } from "./telegram-schedule.ts";
+import { parseBirthdayQuery, parseKasQuery } from "./telegram-schedule.ts";
 
 test("kas query: commands and natural questions, city filter, ordinary chat ignored", () => {
   assert.deepEqual(parseKasQuery("/kas"), { city: null });
@@ -106,4 +106,12 @@ test("kas query: commands and natural questions, city filter, ordinary chat igno
   assert.deepEqual(parseKasQuery("siapa yang ngutang kas bandung hari ini?"), { city: "Bandung" });
   assert.equal(parseKasQuery("kas hari ini sudah masuk"), false);
   assert.equal(parseKasQuery("latihan jakarta tambahan sabtu"), false);
+});
+
+test("birthday query: /ultah, days, sample", () => {
+  assert.deepEqual(parseBirthdayQuery("/ultah"), { days: 30, sample: false });
+  assert.deepEqual(parseBirthdayQuery("/ultah@CrownAllstarBot 60"), { days: 60, sample: false });
+  assert.deepEqual(parseBirthdayQuery("/ultah tes"), { days: 30, sample: true });
+  assert.deepEqual(parseBirthdayQuery("/ultah 9999"), { days: 366, sample: false });
+  assert.equal(parseBirthdayQuery("ultah siapa hari ini"), false);
 });

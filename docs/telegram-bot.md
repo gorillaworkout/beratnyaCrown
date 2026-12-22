@@ -27,6 +27,10 @@ Admin menulis di grup admin, misalnya:
 Tanya tunggakan kapan saja (hanya membaca): `/kas`, `/kas jakarta`, atau "siapa yang ngutang kas" (tanpa garis miring
 perlu privacy mode Disable). Isinya sama dengan rekap Senin.
 
+Ulang tahun (hanya membaca): `/ultah` (30 hari ke depan), `/ultah 60`, dan `/ultah tes` untuk melihat contoh pesan
+pengingat jam 09.00 bagi ulang tahun terdekat. Sumbernya sama dengan cron: `crown-ica-identities.birthDate` atlet
+terverifikasi ICA (`src/lib/birthday-people.ts`).
+
 Bot membalas **preview + dampak kas**, lalu baru menyimpan setelah tombol **✅ Ya, simpan**.
 
 Keamanan:

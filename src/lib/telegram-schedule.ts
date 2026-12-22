@@ -237,6 +237,14 @@ export function parseKasQuery(raw: string): { city: ScheduleCity | null } | fals
   return { city: /\b(jakarta|jkt)\b/.test(text) ? "Jakarta" : /\b(bandung|bdg)\b/.test(text) ? "Bandung" : null };
 }
 
+/** /ultah [hari] lists upcoming birthdays; "/ultah tes" posts a sample of the 09.00 reminder. */
+export function parseBirthdayQuery(raw: string): { days: number; sample: boolean } | false {
+  const text = raw.toLowerCase().replace(/@\w+/g, " ").replace(/\s+/g, " ").trim();
+  if (!/^\/(ultah|ulangtahun|birthday)\b/.test(text)) return false;
+  const n = Number(text.match(/\b(\d+)\b/)?.[1] ?? 30);
+  return { days: Math.min(Math.max(n, 1), 366), sample: /\b(tes|test|contoh)\b/.test(text) };
+}
+
 export const HELP_TEXT = [
   "🤖 <b>Bot jadwal Crown</b>",
   "Contoh perintah (di grup admin):",
@@ -245,5 +253,7 @@ export const HELP_TEXT = [
   "• <code>/jadwal latihan jakarta 27/12</code> (bot menanyakan: tambahan atau libur)",
   "Tanggal: hari ini, besok, lusa, nama hari (sabtu, sabtu depan), 27/12, 27 des, 2026-12-27.",
   "• <code>/kas</code> atau <code>/kas jakarta</code>: siapa yang masih menunggak kas sekarang",
+  "• <code>/ultah</code> atau <code>/ultah 60</code>: atlet yang berulang tahun 30 (atau 60) hari ke depan",
+  "• <code>/ultah tes</code>: contoh pesan pengingat ulang tahun jam 09.00",
   "Setiap perubahan ditampilkan dulu beserta dampak kasnya, dan baru disimpan setelah ditekan ✅ Ya.",
 ].join("\n");

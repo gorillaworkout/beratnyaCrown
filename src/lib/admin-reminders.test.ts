@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { arrearsText, birthdayText, birthdaysOn, summarizeArrearsReport } from "./admin-reminders.ts";
+import { arrearsText, birthdayText, birthdaysOn, summarizeArrearsReport, upcomingBirthdays, upcomingBirthdayText } from "./admin-reminders.ts";
 
 test("birthdays: match month/day, age, 29 Feb on 28 Feb in non-leap years", () => {
   const people = [
@@ -33,4 +33,21 @@ test("arrears: outstanding per athlete, grouped by city, paid rows skipped", () 
   assert.match(text, /Rp44\.000/);
   assert.match(text, /app\.example\.com\/dashboard\/kas/);
   assert.match(arrearsText({ lines: [], total: 0 }, "2026-12-21", "x"), /Semua lunas/);
+});
+
+test("upcoming birthdays: nearest first, across the new year, text", () => {
+  const people = [
+    { name: "Ani", birthDate: "2004-01-02" },
+    { name: "Budi", birthDate: "2000-12-22" },
+    { name: "Cici", birthDate: "2001-06-01" },
+  ];
+  const list = upcomingBirthdays("2026-12-22", people, 30);
+  assert.deepEqual(list.map((b) => [b.name, b.date, b.daysUntil, b.age]), [
+    ["Budi", "2026-12-22", 0, 26],
+    ["Ani", "2027-01-02", 11, 23],
+  ]);
+  const text = upcomingBirthdayText(list, 30, 3);
+  assert.match(text, /22 Des: <b>Budi<\/b> \(ke-26\), <b>hari ini<\/b>/);
+  assert.match(text, /2 Jan: <b>Ani<\/b> \(ke-23\), 11 hari lagi/);
+  assert.match(upcomingBirthdayText([], 30, 3), /Tidak ada .* 30 hari.*3 atlet/s);
 });

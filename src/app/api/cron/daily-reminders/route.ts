@@ -6,6 +6,7 @@ import { isoDayOfWeek, reminderStatus } from "@/lib/strava-week";
 import { SEASON_START_WEEK } from "@/lib/strava-season";
 import { existingWeekKeys, getDb } from "@/lib/strava-store";
 import { DEFAULT_APP_URL, stravaReminderText } from "@/lib/strava-reminder";
+import { loadBirthdayPeople } from "@/lib/birthday-people";
 import { sendTelegramMessage, splitForTelegram, type TelegramResult } from "@/lib/telegram";
 
 export const dynamic = "force-dynamic";
@@ -43,15 +44,7 @@ export async function GET(request: Request) {
 
   if (!only || only === "birthday") {
     try {
-      const [identities, athletes] = await Promise.all([
-        db.collection("crown-ica-identities").select("birthDate", "icaName").get(),
-        db.collection("crown-athletes").select("name", "icaVerified").get(),
-      ]);
-      const athleteById = new Map(athletes.docs.map((d) => [d.id, d.data()]));
-      const people = identities.docs
-        .map((d) => ({ athlete: athleteById.get(d.id), data: d.data() }))
-        .filter(({ athlete }) => athlete?.icaVerified === true)
-        .map(({ athlete, data }) => ({ name: String(athlete?.name || data.icaName || ""), birthDate: String(data.birthDate ?? "") }));
+      const people = await loadBirthdayPeople(db);
       const list = birthdaysOn(today, people);
       const text = birthdayText(list);
       out.birthday = text ? { sent: true, telegram: await send(text), detail: { count: list.length } } : { sent: false, detail: { count: 0, withBirthDate: people.filter((p) => p.birthDate).length } };

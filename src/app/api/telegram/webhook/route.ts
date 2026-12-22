@@ -1,7 +1,8 @@
 import { FieldValue } from "firebase-admin/firestore";
 import { secretMatches } from "@/lib/cron-auth";
 import { jakartaDateString } from "@/lib/jakarta-date";
-import { arrearsText, summarizeArrearsReport, type ArrearsAthlete, type ArrearsRow } from "@/lib/admin-reminders";
+import { arrearsText, birthdayText, summarizeArrearsReport, upcomingBirthdays, upcomingBirthdayText, type ArrearsAthlete, type ArrearsRow } from "@/lib/admin-reminders";
+import { loadBirthdayPeople } from "@/lib/birthday-people";
 import { DEFAULT_APP_URL } from "@/lib/strava-reminder";
 import { callTelegram, escapeHtml, sendTelegramMessage, splitForTelegram, telegramConfig, type InlineButton } from "@/lib/telegram";
 import {
@@ -10,6 +11,7 @@ import {
   defaultTimes,
   encodeAction,
   HELP_TEXT,
+  parseBirthdayQuery,
   parseKasQuery,
   parseScheduleCommand,
   planAction,
@@ -98,6 +100,8 @@ async function handleMessage(msg: TgMessage) {
   const today = jakartaDateString();
   const kas = parseKasQuery(text);
   if (kas) return replyArrears(msg, kas.city, today);
+  const ultah = parseBirthdayQuery(text);
+  if (ultah) return replyBirthdays(msg, ultah, today);
   const cmd = parseScheduleCommand(text, today);
   if (cmd.ignored) return;
   if (!cmd.city) return reply(msg.chat.id, "Kota mana? Tulis <b>jakarta</b>, <b>bandung</b>, atau <b>gabungan</b>. Contoh: <code>/jadwal libur bandung besok</code>", msg.message_id);
@@ -119,6 +123,19 @@ async function handleMessage(msg: TgMessage) {
 }
 
 /** Read-only: same report as the Monday recap, optionally one city. */
+async function replyBirthdays(msg: TgMessage, query: { days: number; sample: boolean }, today: string) {
+  const { adminDb } = await import("@/lib/firebase-admin");
+  const people = await loadBirthdayPeople(adminDb);
+  const withBirthDate = people.filter((p) => /^\d{4}-\d{2}-\d{2}$/.test(p.birthDate)).length;
+  const list = upcomingBirthdays(today, people, query.days);
+  if (!query.sample) return reply(msg.chat.id, upcomingBirthdayText(list, query.days, withBirthDate), msg.message_id);
+  const first = list[0];
+  if (!first) return reply(msg.chat.id, upcomingBirthdayText(list, query.days, withBirthDate), msg.message_id);
+  const sameDay = list.filter((b) => b.date === first.date);
+  const sample = birthdayText(sameDay)!;
+  return reply(msg.chat.id, `🧪 <i>Contoh: pesan ini yang akan dikirim pukul 09.00 WIB tanggal ${first.date}</i>\n\n${sample}`, msg.message_id);
+}
+
 async function replyArrears(msg: TgMessage, city: string | null, today: string) {
   const { adminDb } = await import("@/lib/firebase-admin");
   const [rows, athletes] = await Promise.all([
