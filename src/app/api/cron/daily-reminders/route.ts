@@ -32,7 +32,7 @@ export async function GET(request: Request) {
   const now = new Date();
   const today = jakartaDateString(now);
   const day = isoDayOfWeek(now); // 1 = Monday
-  const appUrl = process.env.NEXT_PUBLIC_BASE_URL || DEFAULT_APP_URL;
+  const appUrl = DEFAULT_APP_URL;
   const db = await getDb();
   const out: Record<string, Section> = {};
 

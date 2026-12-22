@@ -36,7 +36,7 @@ export async function GET(request: Request) {
 
   console.warn(`Strava reminder: leaderboard ${status.week} belum disimpan.`);
   const telegram: TelegramResult = await sendTelegramMessage({
-    text: stravaReminderText(status, process.env.NEXT_PUBLIC_BASE_URL || DEFAULT_APP_URL),
+    text: stravaReminderText(status, DEFAULT_APP_URL),
   });
   if (telegram.status === "skipped") console.warn(`Strava reminder: Telegram skipped (${telegram.reason}).`);
   if (telegram.status === "failed") {

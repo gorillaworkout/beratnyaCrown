@@ -3,6 +3,7 @@ import { seasonWeekNumber } from "./strava-season.ts";
 import { addDays, shiftWeekKey, weekRange, weekStartOfKey } from "./strava-week.ts";
 import { escapeHtml } from "./telegram.ts";
 
+// Fixed: NEXT_PUBLIC_BASE_URL on Vercel points at another app (jastipdigw), so bot links must not use it.
 export const DEFAULT_APP_URL = "https://app.crownallstar.com";
 
 const fmt = (date: string) =>

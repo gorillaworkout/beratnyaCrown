@@ -148,7 +148,7 @@ async function replyArrears(msg: TgMessage, city: string | null, today: string) 
   );
   const lines = city ? report.lines.filter((l) => l.city === city) : report.lines;
   const filtered = { lines, total: lines.reduce((sum, l) => sum + l.amount, 0) };
-  for (const part of splitForTelegram(arrearsText(filtered, today, process.env.NEXT_PUBLIC_BASE_URL || DEFAULT_APP_URL))) {
+  for (const part of splitForTelegram(arrearsText(filtered, today, DEFAULT_APP_URL))) {
     await reply(msg.chat.id, part, msg.message_id);
   }
 }
