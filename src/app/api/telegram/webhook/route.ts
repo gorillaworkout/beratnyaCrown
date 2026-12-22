@@ -140,7 +140,7 @@ async function replyArrears(msg: TgMessage, city: string | null, today: string) 
   const { adminDb } = await import("@/lib/firebase-admin");
   const [rows, athletes] = await Promise.all([
     adminDb.collection("crown-kas-daily").select("athleteId", "name", "date", "billedCity", "totalBilled", "paidAmount", "isSettled").get(),
-    adminDb.collection("crown-athletes").select("name", "city").get(),
+    adminDb.collection("crown-athletes").select("name", "city", "kasExempt", "vakum").get(),
   ]);
   const report = summarizeArrearsReport(
     rows.docs.map((d) => d.data() as ArrearsRow),

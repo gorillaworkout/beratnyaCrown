@@ -62,11 +62,14 @@ export function upcomingBirthdayText(list: readonly UpcomingBirthday[], days: nu
 }
 
 export type ArrearsRow = { athleteId?: string; name?: string; date?: string; billedCity?: string; totalBilled?: number; paidAmount?: number; isSettled?: boolean };
-export type ArrearsAthlete = { id: string; name?: string; city?: string | null };
+export type ArrearsAthlete = { id: string; name?: string; city?: string | null; kasExempt?: boolean; vakum?: boolean };
 
 export type ArrearsLine = { athleteId: string; name: string; city: string; amount: number; sessions: number; oldest: string };
 
-/** Same rule as the Kas page "Tunggakan" tab: every crown-kas-daily row with kasOutstanding > 0. */
+/**
+ * Same list as the Kas page "Tunggakan" tab: crown-kas-daily rows with kasOutstanding > 0, only for athletes that
+ * still exist and are neither kasExempt nor vakum (rows of removed, exempt or inactive athletes are left out).
+ */
 export function summarizeArrearsReport(rows: readonly ArrearsRow[], athletes: readonly ArrearsAthlete[]): { lines: ArrearsLine[]; total: number } {
   const byId = new Map(athletes.map((a) => [a.id, a]));
   const lines = new Map<string, ArrearsLine>();
@@ -74,6 +77,7 @@ export function summarizeArrearsReport(rows: readonly ArrearsRow[], athletes: re
     const outstanding = kasOutstanding(row);
     if (!row.athleteId || outstanding <= 0) continue;
     const athlete = byId.get(row.athleteId);
+    if (!athlete || athlete.kasExempt || athlete.vakum) continue;
     const line = lines.get(row.athleteId) ?? {
       athleteId: row.athleteId,
       name: String(athlete?.name || row.name || "Tanpa nama").trim(),
@@ -97,7 +101,7 @@ const shortDate = (iso: string) =>
 export function arrearsText(report: { lines: ArrearsLine[]; total: number }, today: string, appUrl: string): string {
   const header = `💰 <b>Rekap tunggakan kas</b> · ${escapeHtml(shortDate(today))}`;
   if (report.lines.length === 0) return `${header}\n\nSemua lunas, tidak ada tunggakan. 🎉`;
-  const out = [header, `Total <b>${rupiah(report.total)}</b> dari ${report.lines.length} atlet.`];
+  const out = [header, `${report.lines.length} atlet menunggak, total <b>${rupiah(report.total)}</b>.`];
   let city = "";
   for (const line of report.lines) {
     if (line.city !== city) {

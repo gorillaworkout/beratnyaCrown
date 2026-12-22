@@ -58,7 +58,7 @@ export async function GET(request: Request) {
     try {
       const [rows, athletes] = await Promise.all([
         db.collection("crown-kas-daily").select("athleteId", "name", "date", "billedCity", "totalBilled", "paidAmount", "isSettled").get(),
-        db.collection("crown-athletes").select("name", "city").get(),
+        db.collection("crown-athletes").select("name", "city", "kasExempt", "vakum").get(),
       ]);
       const report = summarizeArrearsReport(
         rows.docs.map((d) => d.data() as ArrearsRow),

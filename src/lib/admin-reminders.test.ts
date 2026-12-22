@@ -16,21 +16,30 @@ test("birthdays: match month/day, age, 29 Feb on 28 Feb in non-leap years", () =
   assert.match(birthdayText([{ name: "A<b>", age: 20 }])!, /A&lt;b&gt;.*ke-20/);
 });
 
-test("arrears: outstanding per athlete, grouped by city, paid rows skipped", () => {
+test("arrears: same list as the Tunggakan tab (removed, exempt and vakum athletes left out)", () => {
   const rows = [
     { athleteId: "a", date: "2026-12-12", totalBilled: 13000, isSettled: false },
     { athleteId: "a", date: "2026-12-09", totalBilled: 26000, paidAmount: 13000, isSettled: false },
     { athleteId: "b", date: "2026-12-12", totalBilled: 13000, isSettled: true },
     { athleteId: "c", name: "Cici", date: "2026-12-16", totalBilled: 18000, billedCity: "Jakarta" },
+    { athleteId: "d", date: "2026-12-16", totalBilled: 13000 },
+    { athleteId: "e", date: "2026-12-16", totalBilled: 13000 },
+    { athleteId: "gone", date: "2026-08-01", totalBilled: 500000 },
   ];
-  const report = summarizeArrearsReport(rows, [{ id: "a", name: "Ani", city: "Bandung" }, { id: "b", name: "Budi", city: "Bandung" }]);
+  const report = summarizeArrearsReport(rows, [
+    { id: "a", name: "Ani", city: "Bandung" },
+    { id: "b", name: "Budi", city: "Bandung" },
+    { id: "c", name: "Cici", city: "Jakarta" },
+    { id: "d", name: "Dodi", city: "Jakarta", kasExempt: true },
+    { id: "e", name: "Eka", city: "Jakarta", vakum: true },
+  ]);
   assert.equal(report.total, 44000);
   assert.deepEqual(report.lines.map((l) => [l.name, l.city, l.amount, l.sessions, l.oldest]), [
     ["Ani", "Bandung", 26000, 2, "2026-12-09"],
     ["Cici", "Jakarta", 18000, 1, "2026-12-16"],
   ]);
   const text = arrearsText(report, "2026-12-21", "https://app.example.com/");
-  assert.match(text, /Rp44\.000/);
+  assert.match(text, /2 atlet menunggak, total <b>Rp44\.000<\/b>/);
   assert.match(text, /app\.example\.com\/dashboard\/kas/);
   assert.match(arrearsText({ lines: [], total: 0 }, "2026-12-21", "x"), /Semua lunas/);
 });
