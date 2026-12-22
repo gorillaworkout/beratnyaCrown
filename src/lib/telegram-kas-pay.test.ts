@@ -3,6 +3,8 @@ import test from "node:test";
 import {
   athletePickerView,
   ATHLETES_PER_PAGE,
+  billText,
+  parseBillCommand,
   decodePay,
   encodePay,
   matchAthletes,
@@ -100,4 +102,25 @@ test("name match: every word", () => {
   assert.deepEqual(matchAthletes(lines, "dani").map((l) => l.name), ["Raden Dani Trisnadi", "Dani Putra"]);
   assert.deepEqual(matchAthletes(lines, "raden dani").map((l) => l.name), ["Raden Dani Trisnadi"]);
   assert.equal(matchAthletes(lines, "").length, 3);
+});
+
+test("tagih: command, picker in bill mode, plain WhatsApp text", () => {
+  assert.deepEqual(parseBillCommand("/tagih firly"), { city: null, name: "firly" });
+  assert.deepEqual(parseBillCommand("/tagih@CrownAllstarBot jakarta"), { city: "Jakarta", name: "" });
+  assert.equal(parseBillCommand("/tagihkas"), false);
+
+  const lines = [{ athleteId: "a1", name: "Firly Deasy", city: "Jakarta", amount: 39000, sessions: 3, oldest: "2026-12-09" }];
+  const view = athletePickerView(lines, 0, null, "", "bill");
+  assert.match(view.text, /Buat teks tagihan/);
+  assert.deepEqual(decodePay(view.buttons[0][0].callback_data!), { step: "bill", athleteId: "a1" });
+  const list = { step: "list", page: 1, city: "Bandung", mode: "bill" } as const;
+  assert.deepEqual(decodePay(encodePay(list)), list);
+
+  const text = billText("Firly Deasy", rows, "https://app.crownallstar.com/")!;
+  assert.match(text, /^Halo Firly 👋/);
+  assert.match(text, /• 9 Des 2026: Rp13\.000\n• 16 Des 2026: Rp13\.000\n• 19 Des 2026: Rp13\.000/);
+  assert.match(text, /Total: Rp39\.000 \(3 sesi\)/);
+  assert.match(text, /https:\/\/app\.crownallstar\.com\/dashboard\/kas/);
+  assert.doesNotMatch(text, /<b>/);
+  assert.equal(billText("X", [{ id: "p", date: "2026-12-01", totalBilled: 13000, isSettled: true }], "x"), null);
 });

@@ -115,3 +115,30 @@ test("birthday query: /ultah, days, sample", () => {
   assert.deepEqual(parseBirthdayQuery("/ultah 9999"), { days: 366, sample: false });
   assert.equal(parseBirthdayQuery("ultah siapa hari ini"), false);
 });
+
+test("ubah jam: parse, callback round-trip, keep duration, stored update or regular Bandung create", () => {
+  const parsed = parseScheduleCommand("/jadwal ubah jakarta sabtu jam 18:00", TODAY);
+  assert.equal(parsed.intent, "ubah"); assert.equal(parsed.timeStart, "18:00"); assert.equal(parsed.timeEnd, null);
+  const keep: Action = { kind: "ubah", date: "2027-01-09", city: "Jakarta", timeStart: "18:00", timeEnd: "" };
+  assert.deepEqual(decodeAction(encodeAction("p", keep)), { step: "p", action: keep });
+
+  const stored: ScheduleDoc[] = [{ id: "j1", date: "2027-01-09", city: "Jakarta", status: "latihan", timeStart: "19:00", timeEnd: "22:00" }];
+  const r = plan(keep, stored);
+  assert.ok(r.ok);
+  assert.deepEqual(r.writes, [{ op: "update", id: "j1", data: { timeStart: "18:00", timeEnd: "21:00", note: "Jam diubah (Lewat Telegram oleh Bayu)" } }]);
+  assert.deepEqual(r.action, { ...keep, timeEnd: "21:00" });
+  assert.match(r.summary, /19:00–22:00 → <b>18:00–21:00<\/b>/);
+  assert.match(r.kasImpact, /tidak berubah/);
+
+  // Bandung's regular Saturday has no document: a latihan document with the new times takes its place.
+  const bdg = plan({ kind: "ubah", date: "2027-01-09", city: "Bandung", timeStart: "16:00", timeEnd: "20:00" });
+  assert.ok(bdg.ok);
+  assert.equal(bdg.writes[0].op, "create");
+  assert.deepEqual({ ...bdg.writes[0].data, dayName: undefined }, { date: "2027-01-09", dayName: undefined, isRegular: true, status: "latihan", timeStart: "16:00", timeEnd: "20:00", note: "Jam diubah (Lewat Telegram oleh Bayu)", city: "Bandung" });
+
+  assert.equal(plan(keep).ok, false); // no Jakarta session that day
+  assert.equal(plan({ ...keep, timeStart: "19:00", timeEnd: "22:00" }, stored).ok, false); // unchanged
+  assert.equal(plan({ ...keep, timeEnd: "17:00" }, stored).ok, false); // end before start
+  const two = [...stored, { id: "j2", date: "2027-01-09", city: "Jakarta", status: "tambahan", timeStart: "07:00", timeEnd: "09:00" }];
+  assert.equal(plan(keep, two).ok, false);
+});

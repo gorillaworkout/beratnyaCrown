@@ -3,10 +3,15 @@ import { secretMatches } from "@/lib/cron-auth";
 import { jakartaDateString } from "@/lib/jakarta-date";
 import { arrearsText, birthdayText, summarizeArrearsReport, upcomingBirthdays, upcomingBirthdayText, type ArrearsAthlete, type ArrearsRow } from "@/lib/admin-reminders";
 import { loadBirthdayPeople } from "@/lib/birthday-people";
+import { addIsoDays } from "@/lib/team-schedule";
+import { parseWeekQuery, weekScheduleText } from "@/lib/telegram-week";
+import { loadWeekData } from "@/lib/week-data";
 import {
   athletePickerView,
+  billText,
   decodePay,
   matchAthletes,
+  parseBillCommand,
   parseKasPayCommand,
   PAY_CANCEL,
   paymentPreviewView,
@@ -116,8 +121,16 @@ async function handleMessage(msg: TgMessage) {
   const today = jakartaDateString();
   const pay = parseKasPayCommand(text);
   if (pay) return startKasPay(msg, pay.city, pay.name);
+  const bill = parseBillCommand(text);
+  if (bill) return startBill(msg, bill.city, bill.name);
   const kas = parseKasQuery(text);
   if (kas) return replyArrears(msg, kas.city, today);
+  const week = parseWeekQuery(text);
+  if (week) {
+    const { adminDb } = await import("@/lib/firebase-admin");
+    const data = await loadWeekData(adminDb, today, addIsoDays(today, 6));
+    return reply(msg.chat.id, weekScheduleText(today, data.schedules, data.events, week.city), msg.message_id);
+  }
   const ultah = parseBirthdayQuery(text);
   if (ultah) return replyBirthdays(msg, ultah, today);
   const cmd = parseScheduleCommand(text, today);
@@ -127,17 +140,23 @@ async function handleMessage(msg: TgMessage) {
   const times = { ...defaultTimes(cmd.date, cmd.city), ...(cmd.timeStart ? { timeStart: cmd.timeStart } : {}), ...(cmd.timeEnd ? { timeEnd: cmd.timeEnd } : {}) };
   const tambahan: Action = { kind: "tambahan", date: cmd.date, city: cmd.city, ...times };
   const libur: Action = { kind: "libur", date: cmd.date, city: cmd.city };
+  const ubah: Action | null = cmd.timeStart ? { kind: "ubah", date: cmd.date, city: cmd.city, timeStart: cmd.timeStart, timeEnd: cmd.timeEnd ?? "" } : null;
 
   if (!cmd.intent) {
-    return reply(msg.chat.id, `Latihan <b>${escapeHtml(cmd.city)}</b> tanggal ${escapeHtml(cmd.date)}: mau dibuat latihan tambahan, atau dijadikan libur?`, msg.message_id, [[
-      { text: `➕ Tambahan ${times.timeStart}–${times.timeEnd}`, callback_data: encodeAction("p", tambahan) },
-      { text: "😴 Jadikan libur", callback_data: encodeAction("p", libur) },
-    ], [{ text: "Batal", callback_data: CANCEL_DATA }]]);
+    return reply(msg.chat.id, `Latihan <b>${escapeHtml(cmd.city)}</b> tanggal ${escapeHtml(cmd.date)}: mau ${ubah ? "diubah jamnya, " : ""}dibuat latihan tambahan, atau dijadikan libur?`, msg.message_id, [
+      ...(ubah ? [[{ text: `🕒 Ubah jam ke ${ubah.timeStart}${ubah.timeEnd ? `–${ubah.timeEnd}` : ""}`, callback_data: encodeAction("p", ubah) }]] : []),
+      [
+        { text: `➕ Tambahan ${times.timeStart}–${times.timeEnd}`, callback_data: encodeAction("p", tambahan) },
+        { text: "😴 Jadikan libur", callback_data: encodeAction("p", libur) },
+      ],
+      [{ text: "Batal", callback_data: CANCEL_DATA }],
+    ]);
   }
-  const action = cmd.intent === "tambahan" ? tambahan : libur;
+  if (cmd.intent === "ubah" && !ubah) return reply(msg.chat.id, "Jam berapa? Contoh: <code>/jadwal ubah jakarta sabtu jam 18:00-21:00</code>", msg.message_id);
+  const action = cmd.intent === "tambahan" ? tambahan : cmd.intent === "ubah" ? ubah! : libur;
   const result = await plan(action, displayName(msg.from!));
   if (!result.ok) return reply(msg.chat.id, `❌ ${escapeHtml(result.reason)}`, msg.message_id);
-  return reply(msg.chat.id, previewText(result), msg.message_id, confirmButtons(action));
+  return reply(msg.chat.id, previewText(result), msg.message_id, confirmButtons(result.action));
 }
 
 /** Read-only: same report as the Monday recap, optionally one city. */
@@ -203,6 +222,27 @@ async function startKasPay(msg: TgMessage, city: PayCity | null, name: string) {
   return reply(msg.chat.id, view.text, msg.message_id, view.buttons);
 }
 
+async function startBill(msg: TgMessage, city: PayCity | null, name: string) {
+  const all = await loadArrearsLines();
+  const lines = matchAthletes(city ? all.filter((l) => l.city === city) : all, name);
+  if (name && lines.length === 1) return sendBill(msg.chat.id, lines[0].athleteId, msg.message_id);
+  const view = athletePickerView(lines, 0, city, name, "bill");
+  return reply(msg.chat.id, view.text, msg.message_id, view.buttons);
+}
+
+/** Two messages: a short header, then the plain bill text so it can be copied into WhatsApp as is. */
+async function sendBill(chatId: number, athleteId: string, replyTo?: number) {
+  const kas = await loadAthleteKas(athleteId);
+  if (!kas.payable) return reply(chatId, "❌ Atlet tidak ditemukan, bebas kas, atau vakum.", replyTo);
+  const text = billText(kas.name, kas.rows, DEFAULT_APP_URL);
+  if (!text) return reply(chatId, `✅ ${escapeHtml(kas.name)} tidak punya tunggakan.`, replyTo);
+  await reply(chatId, `📋 Teks tagihan untuk <b>${escapeHtml(kas.name)}</b>. Tekan lama pesan di bawah → Salin, lalu kirim ke WhatsApp:`, replyTo);
+  for (const part of splitForTelegram(text)) {
+    const r = await sendTelegramMessage({ chatId: String(chatId), text: part, html: false });
+    if (r.status === "failed") console.error(`Telegram webhook: bill send failed (${r.error}).`);
+  }
+}
+
 /** Writes like the Kas page modal: paidAmount = totalBilled, isSettled = true, on existing rows that still owe. */
 async function saveKasPayment(athleteId: string, mask: number, hash: string, by: string): Promise<string> {
   const { adminDb } = await import("@/lib/firebase-admin");
@@ -238,7 +278,7 @@ async function handleKasPayCallback(cb: NonNullable<TgUpdate["callback_query"]>,
   if (step.step === "list") {
     await callTelegram("answerCallbackQuery", { callback_query_id: cb.id });
     const all = await loadArrearsLines();
-    const view = athletePickerView(step.city ? all.filter((l) => l.city === step.city) : all, step.page, step.city);
+    const view = athletePickerView(step.city ? all.filter((l) => l.city === step.city) : all, step.page, step.city, "", step.mode);
     return edit(cb.message, view.text, view.buttons);
   }
   if (step.step === "save") {
@@ -246,10 +286,15 @@ async function handleKasPayCallback(cb: NonNullable<TgUpdate["callback_query"]>,
     await edit(cb.message, "⏳ Menyimpan…");
     return edit(cb.message, await saveKasPayment(step.athleteId, step.mask, step.hash, by));
   }
+  if (step.step === "bill") {
+    await callTelegram("answerCallbackQuery", { callback_query_id: cb.id });
+    await edit(cb.message, "📋 Teks tagihan dikirim di bawah.");
+    return sendBill(cb.message?.chat.id ?? 0, step.athleteId);
+  }
   await callTelegram("answerCallbackQuery", { callback_query_id: cb.id });
   const kas = await loadAthleteKas(step.athleteId);
   if (!kas.payable) return edit(cb.message, "❌ Atlet tidak ditemukan, bebas kas, atau vakum.");
-  const mask = step.step === "athlete" ? 0 : step.mask;
+  const mask = "mask" in step ? step.mask : 0;
   if (step.step === "preview") {
     const plan = planPayment(kas.rows, mask);
     if (!plan.ok) return edit(cb.message, `❌ ${escapeHtml(plan.reason)}`);
@@ -297,7 +342,7 @@ async function handleCallback(cb: NonNullable<TgUpdate["callback_query"]>) {
   if (decoded.step === "p") {
     await callTelegram("answerCallbackQuery", { callback_query_id: cb.id });
     const result = await plan(decoded.action, by);
-    return result.ok ? edit(cb.message, previewText(result), confirmButtons(decoded.action)) : edit(cb.message, `❌ ${escapeHtml(result.reason)}`);
+    return result.ok ? edit(cb.message, previewText(result), confirmButtons(result.action)) : edit(cb.message, `❌ ${escapeHtml(result.reason)}`);
   }
   await callTelegram("answerCallbackQuery", { callback_query_id: cb.id, text: "Menyimpan…" });
   await edit(cb.message, "⏳ Menyimpan…");

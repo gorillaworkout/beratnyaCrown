@@ -8,7 +8,7 @@ import { athletesForSession, KAS_PRESENT_AMOUNT } from "./kas-city.ts";
 import { addIsoDays, holidayWarningFor, isoWeekday, isRegularTrainingDay, listTrainingSessions, planExtraSession, type ScheduleCity, type StoredSchedule } from "./team-schedule.ts";
 import { escapeHtml } from "./telegram.ts";
 
-export type Intent = "tambahan" | "libur";
+export type Intent = "tambahan" | "libur" | "ubah";
 export type ParsedCommand = {
   intent: Intent | null;
   city: ScheduleCity | null;
@@ -59,6 +59,7 @@ export function parseScheduleCommand(raw: string, today: string): ParsedCommand 
 
   let intent: Intent | null = null;
   if (/\b(libur|liburkan|batal|batalkan|ditiadakan|tiadakan|cancel|off|tidak ada latihan|ga ada latihan|gak ada latihan|nggak ada latihan)\b/.test(text)) intent = "libur";
+  else if (/\b(ubah|ganti|geser|pindah|majukan|mundurkan|undur)\b/.test(text)) intent = "ubah";
   else if (/\b(tambahan|tambah|extra|ekstra)\b/.test(text)) intent = "tambahan";
 
   const city: ScheduleCity | null = /\b(jakarta|jkt)\b/.test(text) ? "Jakarta" : /\b(bandung|bdg)\b/.test(text) ? "Bandung" : /\bgabungan\b/.test(text) ? "Gabungan" : null;
@@ -110,14 +111,15 @@ const CODE_CITY: Record<string, ScheduleCity> = { B: "Bandung", J: "Jakarta", G:
 
 export type Action =
   | { kind: "tambahan"; date: string; city: ScheduleCity; timeStart: string; timeEnd: string }
-  | { kind: "libur"; date: string; city: ScheduleCity };
+  | { kind: "libur"; date: string; city: ScheduleCity }
+  /** Change the time of the city's session that day. timeEnd "" = keep the session's current duration. */
+  | { kind: "ubah"; date: string; city: ScheduleCity; timeStart: string; timeEnd: string };
 
 /** step "p" = show the preview with Ya/Batal, "c" = confirmed: write. */
 export function encodeAction(step: "p" | "c", a: Action): string {
   const d = a.date.replace(/-/g, "");
-  return a.kind === "tambahan"
-    ? `s1|${step}|t|${d}|${CITY_CODE[a.city]}|${a.timeStart.replace(":", "")}|${a.timeEnd.replace(":", "")}`
-    : `s1|${step}|l|${d}|${CITY_CODE[a.city]}`;
+  if (a.kind === "libur") return `s1|${step}|l|${d}|${CITY_CODE[a.city]}`;
+  return `s1|${step}|${a.kind === "tambahan" ? "t" : "u"}|${d}|${CITY_CODE[a.city]}|${a.timeStart.replace(":", "")}|${a.timeEnd ? a.timeEnd.replace(":", "") : "-"}`;
 }
 
 export function decodeAction(data: string): { step: "p" | "c"; action: Action } | null {
@@ -132,6 +134,12 @@ export function decodeAction(data: string): { step: "p" | "c"; action: Action } 
     const timeEnd = time(p[6]);
     if (!timeStart || !timeEnd || p.length !== 7) return null;
     return { step: p[1], action: { kind: "tambahan", date, city, timeStart, timeEnd } };
+  }
+  if (p[2] === "u" && p.length === 7) {
+    const timeStart = time(p[5]);
+    const timeEnd = p[6] === "-" ? "" : time(p[6]);
+    if (!timeStart || timeEnd === null) return null;
+    return { step: p[1], action: { kind: "ubah", date, city, timeStart, timeEnd } };
   }
   if (p[2] === "l" && p.length === 5) return { step: p[1], action: { kind: "libur", date, city } };
   return null;
@@ -149,7 +157,8 @@ export type Write =
 export type KasAthleteRef = { id: string; city?: string | null; kasExempt?: boolean; vakum?: boolean };
 
 export type PlanResult =
-  | { ok: true; writes: Write[]; summary: string; kasImpact: string; warning: string | null; billedCount: number }
+  /** action: the action as it will be saved (ubah: timeEnd filled in), for the confirm button. */
+  | { ok: true; writes: Write[]; summary: string; kasImpact: string; warning: string | null; billedCount: number; action: Action }
   | { ok: false; reason: string };
 
 const fmtDate = (iso: string) =>
@@ -157,7 +166,10 @@ const fmtDate = (iso: string) =>
 const rupiah = (n: number) => `Rp${n.toLocaleString("id-ID")}`;
 
 /** Deterministic ids for documents the bot creates, so a double tap on "Ya" cannot store a session twice. */
-export const botDocId = (a: Action, suffix = "") => `tg-${a.date}-${a.city}-${a.kind}${a.kind === "tambahan" ? `-${a.timeStart.replace(":", "")}` : ""}${suffix}`;
+export const botDocId = (a: Action, suffix = "") => `tg-${a.date}-${a.city}-${a.kind}${a.kind !== "libur" ? `-${a.timeStart.replace(":", "")}` : ""}${suffix}`;
+
+const toMinutes = (t: string) => Number(t.slice(0, 2)) * 60 + Number(t.slice(3, 5));
+const fromMinutes = (m: number) => `${pad(Math.floor(m / 60))}:${pad(m % 60)}`;
 
 export function planAction(input: {
   action: Action;
@@ -202,6 +214,37 @@ export function planAction(input: {
       summary: `➕ Latihan tambahan <b>${escapeHtml(city === "Gabungan" ? "Gabungan (di Bandung)" : city)}</b>\n${escapeHtml(fmtDate(date))}, ${action.timeStart}–${action.timeEnd} WIB${plan.keepRegular ? "\n(Latihan reguler Bandung hari itu tetap ada.)" : ""}`,
       kasImpact: `Kas: sesi ini <b>ditagih</b> ${rupiah(KAS_PRESENT_AMOUNT)} per orang ke ${escapeHtml(who)}: sekitar ${count} atlet, ± ${rupiah(count * KAS_PRESENT_AMOUNT)}. Tagihan dibuat kas-sync (00.30 WIB) setelah sesi lewat; atlet bebas kas/vakum tidak ditagih, izin tetap lewat menu Jadwal.`,
       billedCount: count,
+      action,
+    };
+  }
+
+  if (action.kind === "ubah") {
+    const sessions = listTrainingSessions([...input.schedules], date, date, eventDates).filter((s) => s.city === city);
+    if (sessions.length === 0) return { ok: false, reason: `Tidak ada latihan ${city} pada ${fmtDate(date)} yang bisa diubah jamnya.` };
+    if (sessions.length > 1) {
+      const list = sessions.map((s) => `${s.timeStart ?? "?"}–${s.timeEnd ?? "?"}`).join(", ");
+      return { ok: false, reason: `Ada ${sessions.length} sesi ${city} pada ${fmtDate(date)} (${list}). Ubah jamnya lewat menu Jadwal.` };
+    }
+    const session = sessions[0];
+    const fallback = defaultTimes(date, city);
+    const oldStart = session.timeStart || fallback.timeStart;
+    const oldEnd = session.timeEnd || fallback.timeEnd;
+    const duration = Math.max(toMinutes(oldEnd) - toMinutes(oldStart), 60);
+    const timeEnd = action.timeEnd || fromMinutes(Math.min(toMinutes(action.timeStart) + duration, 23 * 60 + 59));
+    if (toMinutes(timeEnd) <= toMinutes(action.timeStart)) return { ok: false, reason: "Jam selesai harus setelah jam mulai." };
+    if (action.timeStart === oldStart && timeEnd === oldEnd) return { ok: false, reason: `Jamnya sudah ${oldStart}–${oldEnd}.` };
+    const resolved: Action = { ...action, timeEnd };
+    const write: Write = session.virtual
+      ? { op: "create", id: botDocId(resolved), data: { date, dayName, isRegular: true, status: "latihan", timeStart: action.timeStart, timeEnd, note: `Jam diubah (${note})`, city: "Bandung" } }
+      : { op: "update", id: session.id, data: { timeStart: action.timeStart, timeEnd, note: `Jam diubah (${note})` } };
+    return {
+      ok: true,
+      writes: [write],
+      warning: null,
+      summary: `🕒 Jam latihan <b>${escapeHtml(city)}</b> diubah\n${escapeHtml(fmtDate(date))}: ${oldStart}–${oldEnd} → <b>${action.timeStart}–${timeEnd}</b> WIB`,
+      kasImpact: "Kas: tidak berubah, sesi ini tetap ditagih seperti biasa.",
+      billedCount: count,
+      action: resolved,
     };
   }
 
@@ -224,6 +267,7 @@ export function planAction(input: {
     writes,
     warning: null,
     summary: `😴 Latihan <b>${escapeHtml(city)}</b> diliburkan\n${escapeHtml(fmtDate(date))} (${escapeHtml(times)})`,
+    action,
     kasImpact: `Kas: sesi ini <b>tidak ditagih</b>, jadi sekitar ${count} atlet tidak kena ${rupiah(KAS_PRESENT_AMOUNT)} (± ${rupiah(count * KAS_PRESENT_AMOUNT * sessions.length)}). Yang sudah bayar di muka untuk tanggal ini dipindah otomatis ke latihan berikutnya oleh kas-sync setelah tanggalnya lewat.`,
     billedCount: count,
   };
@@ -251,8 +295,11 @@ export const HELP_TEXT = [
   "• <code>/jadwal latihan jakarta tambahan sabtu 19:00-22:00</code>",
   "• <code>/jadwal libur bandung besok</code>",
   "• <code>/jadwal latihan jakarta 27/12</code> (bot menanyakan: tambahan atau libur)",
+  "• <code>/jadwal ubah jakarta sabtu jam 18:00-21:00</code>: ganti jam latihan (tanpa jam selesai = durasi tetap)",
+  "• <code>/minggu</code> atau <code>/minggu bandung</code>: jadwal 7 hari ke depan",
   "Tanggal: hari ini, besok, lusa, nama hari (sabtu, sabtu depan), 27/12, 27 des, 2026-12-27.",
   "• <code>/kas</code> atau <code>/kas jakarta</code>: siapa yang masih menunggak kas sekarang",
+  "• <code>/tagih</code> atau <code>/tagih firly</code>: teks tagihan siap kirim ke WhatsApp atlet",
   "• <code>/bayarkas</code> (atau <code>/bayarkas jakarta</code>, <code>/bayarkas firly</code>): pilih atlet, centang sesi yang dibayar, lalu konfirmasi",
   "• <code>/ultah</code> atau <code>/ultah 60</code>: atlet yang berulang tahun 30 (atau 60) hari ke depan",
   "• <code>/ultah tes</code>: contoh pesan pengingat ulang tahun jam 09.00",

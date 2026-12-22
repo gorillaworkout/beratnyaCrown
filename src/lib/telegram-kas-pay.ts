@@ -22,8 +22,17 @@ const shortDate = (iso: string) => {
 
 /** /bayarkas, /bayar, /updatekas [jakarta|bandung] [name]. */
 export function parseKasPayCommand(raw: string): { city: PayCity | null; name: string } | false {
+  return parsePickCommand(raw, /^\/(bayarkas|bayar|updatekas)\b(.*)$/);
+}
+
+/** /tagih [jakarta|bandung] [name]: text to forward to the athlete. */
+export function parseBillCommand(raw: string): { city: PayCity | null; name: string } | false {
+  return parsePickCommand(raw, /^\/(tagih|tagihan)\b(.*)$/);
+}
+
+function parsePickCommand(raw: string, pattern: RegExp): { city: PayCity | null; name: string } | false {
   const text = raw.toLowerCase().replace(/@\w+/g, " ").replace(/\s+/g, " ").trim();
-  const m = text.match(/^\/(bayarkas|bayar|updatekas)\b(.*)$/);
+  const m = text.match(pattern);
   if (!m) return false;
   let rest = ` ${m[2]} `;
   let city: PayCity | null = null;
@@ -36,16 +45,19 @@ export function parseKasPayCommand(raw: string): { city: PayCity | null; name: s
 const cityCode = (c: PayCity | null) => (c === "Jakarta" ? "J" : c === "Bandung" ? "B" : "a");
 const codeCity = (c: string): PayCity | null => (c === "J" ? "Jakarta" : c === "B" ? "Bandung" : null);
 
+export type PickMode = "pay" | "bill";
+
 export type PayCallback =
-  | { step: "list"; page: number; city: PayCity | null }
-  | { step: "athlete"; athleteId: string }
+  | { step: "list"; page: number; city: PayCity | null; mode?: PickMode }
+  | { step: "athlete" | "bill"; athleteId: string }
   | { step: "toggle" | "preview"; athleteId: string; mask: number }
   | { step: "save"; athleteId: string; mask: number; hash: string };
 
 export function encodePay(cb: PayCallback): string {
   switch (cb.step) {
-    case "list": return `k1|l|${cb.page}|${cityCode(cb.city)}`;
+    case "list": return `k1|l|${cb.page}|${cityCode(cb.city)}${cb.mode === "bill" ? "|g" : ""}`;
     case "athlete": return `k1|a|${cb.athleteId}`;
+    case "bill": return `k1|g|${cb.athleteId}`;
     case "toggle": return `k1|t|${cb.athleteId}|${(cb.mask >>> 0).toString(16)}`;
     case "preview": return `k1|p|${cb.athleteId}|${(cb.mask >>> 0).toString(16)}`;
     case "save": return `k1|s|${cb.athleteId}|${(cb.mask >>> 0).toString(16)}|${cb.hash}`;
@@ -59,7 +71,8 @@ export function decodePay(data: string): PayCallback | null {
   const validId = /^[A-Za-z0-9_-]{1,40}$/.test(id);
   const mask = (s: string | undefined) => (s && /^[0-9a-f]{1,8}$/.test(s) ? parseInt(s, 16) : null);
   if (p[1] === "l" && p.length === 4 && /^\d{1,3}$/.test(p[2])) return { step: "list", page: Number(p[2]), city: codeCity(p[3]) };
-  if (p[1] === "a" && p.length === 3 && validId) return { step: "athlete", athleteId: id };
+  if (p[1] === "l" && p.length === 5 && p[4] === "g" && /^\d{1,3}$/.test(p[2])) return { step: "list", page: Number(p[2]), city: codeCity(p[3]), mode: "bill" };
+  if ((p[1] === "a" || p[1] === "g") && p.length === 3 && validId) return { step: p[1] === "a" ? "athlete" : "bill", athleteId: id };
   if ((p[1] === "t" || p[1] === "p") && p.length === 4 && validId) {
     const m = mask(p[3]);
     return m === null ? null : { step: p[1] === "t" ? "toggle" : "preview", athleteId: id, mask: m };
@@ -95,7 +108,7 @@ export function selectionHash(ids: readonly string[]): string {
 
 type View = { text: string; buttons: InlineButton[][] };
 
-export function athletePickerView(lines: readonly ArrearsLine[], page: number, city: PayCity | null, nameQuery = ""): View {
+export function athletePickerView(lines: readonly ArrearsLine[], page: number, city: PayCity | null, nameQuery = "", mode: PickMode = "pay"): View {
   const scope = [city, nameQuery && `"${nameQuery}"`].filter(Boolean).join(", ");
   if (lines.length === 0) return { text: `💰 Tidak ada atlet yang menunggak${scope ? ` (${escapeHtml(scope)})` : ""}.`, buttons: [] };
   const pages = Math.ceil(lines.length / ATHLETES_PER_PAGE);
@@ -103,16 +116,16 @@ export function athletePickerView(lines: readonly ArrearsLine[], page: number, c
   const slice = lines.slice(p * ATHLETES_PER_PAGE, (p + 1) * ATHLETES_PER_PAGE);
   const buttons: InlineButton[][] = [];
   for (let i = 0; i < slice.length; i += 2) {
-    buttons.push(slice.slice(i, i + 2).map((l) => ({ text: `${l.name} · ${rupiah(l.amount)}`, callback_data: encodePay({ step: "athlete", athleteId: l.athleteId }) })));
+    buttons.push(slice.slice(i, i + 2).map((l) => ({ text: `${l.name} · ${rupiah(l.amount)}`, callback_data: encodePay({ step: mode === "bill" ? "bill" : "athlete", athleteId: l.athleteId }) })));
   }
   const nav: InlineButton[] = [];
-  if (p > 0) nav.push({ text: "◀ Sebelumnya", callback_data: encodePay({ step: "list", page: p - 1, city }) });
-  if (p < pages - 1) nav.push({ text: "Berikutnya ▶", callback_data: encodePay({ step: "list", page: p + 1, city }) });
+  if (p > 0) nav.push({ text: "◀ Sebelumnya", callback_data: encodePay({ step: "list", page: p - 1, city, mode }) });
+  if (p < pages - 1) nav.push({ text: "Berikutnya ▶", callback_data: encodePay({ step: "list", page: p + 1, city, mode }) });
   if (nav.length) buttons.push(nav);
   buttons.push([{ text: "Batal", callback_data: PAY_CANCEL }]);
   const total = lines.reduce((s, l) => s + l.amount, 0);
   return {
-    text: `💰 <b>Bayar kas</b>${scope ? ` · ${escapeHtml(scope)}` : ""}\n${lines.length} atlet menunggak, total ${rupiah(total)}.${pages > 1 ? ` Halaman ${p + 1}/${pages}.` : ""}\nPilih atlet:`,
+    text: `💰 <b>${mode === "bill" ? "Buat teks tagihan" : "Bayar kas"}</b>${scope ? ` · ${escapeHtml(scope)}` : ""}\n${lines.length} atlet menunggak, total ${rupiah(total)}.${pages > 1 ? ` Halaman ${p + 1}/${pages}.` : ""}\nPilih atlet:`,
     buttons,
   };
 }
@@ -192,4 +205,28 @@ export function matchAthletes<T extends { name: string }>(lines: readonly T[], q
   const words = query.toLowerCase().split(" ").filter(Boolean);
   if (words.length === 0) return [...lines];
   return lines.filter((l) => words.every((w) => l.name.toLowerCase().includes(w)));
+}
+
+/** Plain text (no HTML) to copy into WhatsApp. All unpaid sessions, oldest first. */
+export function billText(name: string, rows: readonly KasPayRow[], appUrl: string): string | null {
+  const unpaid = rows
+    .map((r) => ({ ...r, outstanding: kasOutstanding(r) }))
+    .filter((r) => r.outstanding > 0 && /^\d{4}-\d{2}-\d{2}$/.test(r.date))
+    .sort((a, b) => a.date.localeCompare(b.date));
+  if (unpaid.length === 0) return null;
+  const total = unpaid.reduce((s, r) => s + r.outstanding, 0);
+  const first = name.trim().split(/\s+/)[0] || name;
+  return [
+    `Halo ${first} 👋`,
+    "",
+    "Ini rekap kas latihan Crown Allstar yang belum dibayar:",
+    ...unpaid.map((r) => `• ${shortDate(r.date)} ${r.date.slice(0, 4)}: ${rupiah(r.outstanding)}`),
+    "",
+    `Total: ${rupiah(total)} (${unpaid.length} sesi)`,
+    "",
+    "Mohon dibayarkan ke admin kas ya. Kalau sudah bayar, abaikan pesan ini dan kabari admin supaya dicatat.",
+    `Cek tagihan kamu: ${appUrl.replace(/\/+$/, "")}/dashboard/kas`,
+    "",
+    "Terima kasih! 🙏",
+  ].join("\n");
 }

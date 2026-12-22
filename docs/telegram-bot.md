@@ -27,6 +27,19 @@ Admin menulis di grup admin, misalnya:
 Tanya tunggakan kapan saja (hanya membaca): `/kas`, `/kas jakarta`, atau "siapa yang ngutang kas" (tanpa garis miring
 perlu privacy mode Disable). Isinya sama dengan rekap Senin.
 
+Ganti jam latihan: `/jadwal ubah jakarta sabtu jam 18:00-21:00` (kata ubah/ganti/geser/pindah). Tanpa jam selesai,
+durasi sesi dipertahankan. Kalau perintah `/jadwal` berisi jam tapi tanpa kata kerja, bot menawarkan tombol "Ubah jam".
+Sesi tersimpan di-update (`timeStart`, `timeEnd`, `note`); hari reguler Bandung yang belum punya dokumen dibuatkan dokumen
+`latihan` dengan jam baru. Kalau kota itu punya lebih dari satu sesi di hari itu, bot menolak dan meminta lewat menu Jadwal.
+Kas tidak berubah.
+
+Jadwal (hanya membaca): `/minggu` atau `/minggu jakarta` menampilkan 7 hari ke depan, dengan aturan sesi yang sama dengan
+kas-sync dan menu Jadwal (termasuk hari reguler Bandung, libur, event, dan tanggal merah). Setiap pagi 09.00 WIB cron
+`daily-reminders` juga mengirim "Latihan hari ini" kalau ada sesi (`?only=training` untuk tes).
+
+Teks tagihan (hanya membaca): `/tagih` menampilkan atlet yang menunggak; pilih satu, lalu bot mengirim teks polos (tanpa
+format) berisi tanggal, nominal, total, dan link Kas, siap disalin ke WhatsApp. `/tagih firly` langsung kalau namanya cocok satu.
+
 Catat pembayaran kas: `/bayarkas` menampilkan atlet yang menunggak (daftar sama dengan tab Tunggakan) sebagai tombol.
 Pilih atlet, centang sesi yang sudah dibayar (maksimal 30 tagihan tertua per layar), tekan Lanjut, lalu ✅ Ya, simpan.
 `/bayarkas jakarta` hanya atlet Jakarta; `/bayarkas firly` langsung membuka atlet itu kalau namanya cocok satu.

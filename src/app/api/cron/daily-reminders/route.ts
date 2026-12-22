@@ -7,6 +7,8 @@ import { SEASON_START_WEEK } from "@/lib/strava-season";
 import { existingWeekKeys, getDb } from "@/lib/strava-store";
 import { DEFAULT_APP_URL, stravaReminderText } from "@/lib/strava-reminder";
 import { loadBirthdayPeople } from "@/lib/birthday-people";
+import { todayTrainingText } from "@/lib/telegram-week";
+import { loadWeekData } from "@/lib/week-data";
 import { sendTelegramMessage, splitForTelegram, type TelegramResult } from "@/lib/telegram";
 
 export const dynamic = "force-dynamic";
@@ -17,9 +19,10 @@ type Section = { sent: boolean; telegram?: TelegramResult[]; error?: string; det
 /**
  * Daily 09:00 WIB (vercel.json), Authorization: Bearer $CRON_SECRET. Reads Firestore only, posts to the admin group:
  * - every day: athletes whose birthday is today (crown-ica-identities.birthDate of ICA-verified athletes)
+ * - every day: today's training sessions (listTrainingSessions, same rule as Jadwal and kas-sync), if any
  * - Monday: kas arrears recap (same rule as the Kas page "Tunggakan" tab)
  * - Monday/Tuesday: Strava leaderboard reminder when last week is not saved (same as /api/cron/strava-reminder)
- * ?only=birthday|kas|strava runs one section (manual test); ?force=1 ignores the weekday for kas/strava.
+ * ?only=birthday|training|kas|strava runs one section (manual test); ?force=1 ignores the weekday for kas/strava.
  */
 export async function GET(request: Request) {
   const secret = process.env.CRON_SECRET;
@@ -51,6 +54,17 @@ export async function GET(request: Request) {
     } catch (error) {
       console.error("Daily reminders: birthday failed", error);
       out.birthday = { sent: false, error: "birthday check failed" };
+    }
+  }
+
+  if (!only || only === "training") {
+    try {
+      const data = await loadWeekData(db, today, today);
+      const text = todayTrainingText(today, data.schedules, data.events);
+      out.training = text ? { sent: true, telegram: await send(text) } : { sent: false, detail: "no session today" };
+    } catch (error) {
+      console.error("Daily reminders: training check failed", error);
+      out.training = { sent: false, error: "training check failed" };
     }
   }
 
