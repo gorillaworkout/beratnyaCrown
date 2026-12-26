@@ -1390,21 +1390,22 @@ export default function KasPage() {
                     setIsSubmitting(true);
 
                     try {
-                      for (const r of toSettle) {
-                        await saveKasRecord({
-                          id: r.record.id,
-                          isSettled: true,
-                          paidAmount: r.record.totalBilled,
-                          date: r.record.date,
-                          athleteId: r.record.athleteId,
-                          name: r.record.name,
-                        });
-                      }
-
+                      // One server transaction for all selected dates: either every date is settled or none is.
+                      const result = await sendMutation(fetch, "/api/kas/bulk-pay", {
+                        method: "POST",
+                        headers: { "Content-Type": "application/json", Authorization: `Bearer ${await user?.getIdToken()}` },
+                        body: JSON.stringify({
+                          requestId: newRequestId(),
+                          athleteId: selectedAthleteForBulk.id,
+                          dates: toSettle.map((r) => r.record.date),
+                        }),
+                      });
+                      if (!result.ok) throw new Error(result.error);
                       setShowBulkModal(false);
                       await loadData();
                     } catch (e) {
                       console.error(e);
+                      setStatusMessage({ ok: false, text: e instanceof Error ? e.message : "Pembayaran gagal. Periksa koneksi lalu coba lagi." });
                     } finally {
                       setIsSubmitting(false);
                     }

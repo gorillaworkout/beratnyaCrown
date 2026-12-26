@@ -6,6 +6,7 @@ import { sessionIncludes } from "@/lib/kas-city";
 import { authErrorResponse, requireAdmin } from "@/lib/server-auth";
 import { isValidRequestId } from "@/lib/savings-client";
 import { kasOutstanding } from "@/lib/kas-payment";
+import { canPayKas, settlePatch } from "@/lib/kas-settlement";
 
 export async function POST(request: Request) {
   try {
@@ -44,7 +45,7 @@ export async function POST(request: Request) {
         if (duplicate.data()?.fingerprint !== fingerprint) throw new Error("REQUEST_ID_CONFLICT");
         return false;
       }
-      if (!athlete.exists || athlete.data()?.kasExempt) throw new Error("ATHLETE_INVALID");
+      if (!athlete.exists || !canPayKas({ id: athlete.id, ...athlete.data() })) throw new Error("ATHLETE_INVALID");
 
       const recordsByDate = new Map<string, typeof kasRecords.docs>();
       kasRecords.docs.forEach((doc) => {
@@ -73,8 +74,9 @@ export async function POST(request: Request) {
         if (matches.length > 1) throw new Error("DUPLICATE_KAS_RECORD");
         const existing = matches[0];
         const old = existing?.data();
-        if (existing && kasOutstanding(old ?? {}) > 0) {
-          transaction.set(existing.ref, { paidAmount: old?.totalBilled ?? 0, isSettled: true, updatedAt: FieldValue.serverTimestamp() }, { merge: true });
+        const patch = existing ? settlePatch(old ?? {}, "web", admin.name) : null;
+        if (existing && patch) {
+          transaction.set(existing.ref, { ...patch, updatedAt: FieldValue.serverTimestamp() }, { merge: true });
           return;
         }
         if (date < today) {
@@ -94,6 +96,8 @@ export async function POST(request: Request) {
           paidAmount,
           totalBilled,
           isSettled: paidAmount >= totalBilled,
+          updatedVia: "web",
+          updatedBy: admin.name,
           updatedAt: FieldValue.serverTimestamp(),
           ...(old ? {} : {
             billedCity: city,
@@ -122,7 +126,7 @@ export async function POST(request: Request) {
     const authResponse = authErrorResponse(error);
     if (authResponse) return authResponse;
     const message = error instanceof Error ? error.message : "";
-    if (message === "ATHLETE_INVALID") return Response.json({ error: "Atlet tidak ditemukan atau bebas kas." }, { status: 400 });
+    if (message === "ATHLETE_INVALID") return Response.json({ error: "Atlet tidak ditemukan, bebas kas, atau vakum." }, { status: 400 });
     if (message === "INVALID_TRAINING_DATE") return Response.json({ error: "Tanggal harus berasal dari Calendar atlet tersebut." }, { status: 400 });
     if (message === "NOTHING_OWED") return Response.json({ error: "Ada tanggal lampau yang tidak punya tunggakan. Muat ulang lalu coba lagi." }, { status: 409 });
     if (message === "REQUEST_ID_CONFLICT") return Response.json({ error: "Permintaan pembayaran berubah. Muat ulang lalu coba lagi." }, { status: 409 });

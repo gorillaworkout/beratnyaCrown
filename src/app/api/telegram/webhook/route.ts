@@ -1,6 +1,7 @@
 import { FieldValue } from "firebase-admin/firestore";
 import { secretMatches } from "@/lib/cron-auth";
 import { jakartaDateString } from "@/lib/jakarta-date";
+import { canPayKas } from "@/lib/kas-settlement";
 import { arrearsText, birthdayText, summarizeArrearsReport, upcomingBirthdays, upcomingBirthdayText, type ArrearsAthlete, type ArrearsRow } from "@/lib/admin-reminders";
 import { loadBirthdayPeople } from "@/lib/birthday-people";
 import { BOT_COMMANDS, decodeHelp, helpView, type HelpShortcut } from "@/lib/telegram-help";
@@ -275,7 +276,7 @@ async function saveKasPayment(athleteId: string, mask: number, hash: string, by:
     return await adminDb.runTransaction(async (tx) => {
       const [athlete, kas] = await Promise.all([tx.get(athleteRef), tx.get(kasQuery)]);
       const data = athlete.data();
-      if (!athlete.exists || data?.kasExempt || data?.vakum) return "❌ Atlet tidak ditemukan, bebas kas, atau vakum.";
+      if (!athlete.exists || !canPayKas({ id: athlete.id, ...data })) return "❌ Atlet tidak ditemukan, bebas kas, atau vakum.";
       const rows = kas.docs.map((d) => ({ ...(d.data() as Omit<KasPayRow, "id">), id: d.id }));
       const plan = planPayment(rows, mask, hash);
       if (!plan.ok) return `❌ ${escapeHtml(plan.reason)}`;
