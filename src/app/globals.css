@@ -25,7 +25,8 @@
   --radius: 0.9rem;
 }
 
-/* Dark tokens for pages that sit on the app's black background. */
+/* Dark tokens: every page sits on the app's black background, so <html> carries this class (portals included).
+   The light :root tokens remain only as the shadcn defaults; the invoice paper sets its own colours. */
 .theme-dark {
   --background: 0 0% 4%;
   --foreground: 210 40% 96%;
