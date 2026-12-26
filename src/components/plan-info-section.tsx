@@ -45,16 +45,16 @@ export function PlanInfoSection() {
   const firstExpected = plan.terms[0]?.expected;
 
   return (
-    <Card className="border-amber-500/25 bg-amber-950/10 text-foreground">
+    <Card className="border-warning/25 bg-warning/10 text-foreground">
       <CardHeader className="pb-3 border-b border-border">
         <div className="flex items-start justify-between gap-3">
           <div>
-            <CardTitle className="text-lg text-amber-100">{plan.name}</CardTitle>
-            <CardDescription className="text-amber-200/60 mt-1">
+            <CardTitle className="text-lg text-warning">{plan.name}</CardTitle>
+            <CardDescription className="text-warning mt-1">
               Biaya per atlet · total {rupiah.format(plan.totalTarget)}
             </CardDescription>
           </div>
-          <span className="shrink-0 rounded-full border border-warning/30 bg-amber-500/15 px-2.5 py-1 text-[11px] font-semibold text-warning">CICILAN</span>
+          <span className="shrink-0 rounded-full border border-warning/30 bg-warning/15 px-2.5 py-1 text-[11px] font-semibold text-warning">CICILAN</span>
         </div>
       </CardHeader>
       <CardContent className="space-y-5 pt-4">
@@ -75,8 +75,8 @@ export function PlanInfoSection() {
                 </TableRow>
               ))}
               <TableRow className="border-warning/25 bg-warning/10">
-                <TableCell className="py-2 font-bold text-amber-100">Total per atlet</TableCell>
-                <TableCell className="py-2 text-right font-bold text-amber-100">{rupiah.format(plan.totalTarget)}</TableCell>
+                <TableCell className="py-2 font-bold text-warning">Total per atlet</TableCell>
+                <TableCell className="py-2 text-right font-bold text-warning">{rupiah.format(plan.totalTarget)}</TableCell>
               </TableRow>
             </TableBody>
           </Table>
@@ -87,7 +87,7 @@ export function PlanInfoSection() {
             {plan.terms.map((term) => (
               <span
                 key={term.month}
-                className={`rounded-full border px-3 py-1.5 text-xs ${term.expected !== firstExpected ? "border-amber-500/40 bg-amber-500/15 text-amber-200" : "border-border bg-card text-foreground"}`}
+                className={`rounded-full border px-3 py-1.5 text-xs ${term.expected !== firstExpected ? "border-warning/40 bg-warning/15 text-warning" : "border-border bg-card text-foreground"}`}
               >
                 <span className="font-semibold">{shortMonthLabel(term.month)}</span>
                 {" · "}
@@ -98,7 +98,7 @@ export function PlanInfoSection() {
         </div>
         <p className="text-sm text-muted-foreground">
           Nominal bayar boleh beda tiap bulan — progres tiap atlet tercatat di{" "}
-          <Link href="/dashboard/savings" className="font-medium text-warning hover:text-amber-200">
+          <Link href="/dashboard/savings" className="font-medium text-warning hover:text-warning">
             Tabungan
           </Link>
           .

@@ -23,7 +23,7 @@ const PAYMENTS: Payment[] = [
     nmid: "ID1026495356572",
     purpose: "Iuran latihan Bandung",
     amount: "Rp 13.000 / latihan",
-    accent: "text-success bg-emerald-500/15 border-success/30",
+    accent: "text-success bg-success/15 border-success/30",
   },
   {
     title: "Kas Jakarta",
@@ -33,7 +33,7 @@ const PAYMENTS: Payment[] = [
     nmid: "ID1026608490854",
     purpose: "Iuran latihan Jakarta",
     amount: "Rp 13.000 / latihan",
-    accent: "text-primary-hover bg-cyan-500/15 border-primary/40",
+    accent: "text-primary-hover bg-info/15 border-primary/40",
   },
   {
     title: "Uang Pelatih & Tabungan",
@@ -43,7 +43,7 @@ const PAYMENTS: Payment[] = [
     nmid: "ID1026525860767",
     purpose: "Uang pelatih dan tabungan di luar kas",
     amount: "Sesuai kebutuhan",
-    accent: "text-warning bg-amber-500/15 border-warning/30",
+    accent: "text-warning bg-warning/15 border-warning/30",
   },
 ];
 
@@ -85,7 +85,7 @@ export function PaymentMethods() {
               type="button"
               onClick={() => setOpen(payment)}
               aria-label={`Perbesar QRIS ${payment.title}`}
-              className="mx-4 mt-4 flex aspect-[3/4] items-center justify-center overflow-hidden rounded-xl bg-white p-2 transition hover:ring-2 hover:ring-white/30 focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400"
+              className="mx-4 mt-4 flex aspect-[3/4] items-center justify-center overflow-hidden rounded-xl bg-white p-2 transition hover:ring-2 hover:ring-white/30 focus:outline-none focus-visible:ring-2 focus-visible:ring-info"
             >
               <img src={payment.image} alt={`QRIS ${payment.title}`} className="h-full w-full object-contain" />
             </button>
@@ -109,7 +109,7 @@ export function PaymentMethods() {
         ))}
       </div>
 
-      <p className="rounded-xl border border-amber-500/25 bg-amber-500/[0.07] px-4 py-3 text-xs text-amber-200/90">
+      <p className="rounded-xl border border-warning/25 bg-warning/[0.07] px-4 py-3 text-xs text-warning">
         Sebelum bayar, cocokkan nama merchant di aplikasi dengan kartu di atas. Kas dibayar ke QRIS kota masing-masing.
         Bayar dari HP yang sama? Tekan <b>Simpan QR</b>, lalu pilih “scan dari galeri” di aplikasi pembayaran.
       </p>
@@ -120,7 +120,7 @@ export function PaymentMethods() {
           aria-modal="true"
           aria-label={`QRIS ${open.title}`}
           onClick={() => setOpen(null)}
-          className="fixed inset-0 z-[70] flex flex-col items-center justify-center gap-4 bg-neutral-950 p-4"
+          className="fixed inset-0 z-[70] flex flex-col items-center justify-center gap-4 bg-card p-4"
         >
           <button
             type="button"

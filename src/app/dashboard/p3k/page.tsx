@@ -114,7 +114,7 @@ export default function P3KPage() {
 
   if (loading) return (
     <div className="min-h-screen text-foreground p-4 flex items-center justify-center">
-      <div className="animate-spin rounded-full border-2 border-red-500/50 border-t-red-500 w-12 h-12"></div>
+      <div className="animate-spin rounded-full border-2 border-ribbon/50 border-t-red-500 w-12 h-12"></div>
     </div>
   );
 
@@ -148,9 +148,9 @@ export default function P3KPage() {
         </div>
 
         {!isAdmin && (
-          <div className="bg-blue-500/10 border border-blue-500/20 rounded-xl p-4 flex items-start gap-3">
-            <AlertCircle className="w-5 h-5 text-blue-400 shrink-0 mt-0.5" />
-            <p className="text-sm text-blue-200">
+          <div className="bg-info/10 border border-info/20 rounded-xl p-4 flex items-start gap-3">
+            <AlertCircle className="w-5 h-5 text-info shrink-0 mt-0.5" />
+            <p className="text-sm text-info">
               <span className="font-bold">Info untuk Atlit:</span> Semua obat dan alat P3K yang ada di daftar ini selalu dibawa saat jadwal latihan. Kalau kamu punya alergi spesifik, wajib bawa obat pribadi ya.
             </p>
           </div>
@@ -161,16 +161,16 @@ export default function P3KPage() {
             <p className="text-xs text-muted-foreground uppercase font-bold tracking-widest">Total Item</p>
             <p className="text-2xl font-black text-foreground mt-1">{items.length}</p>
           </div>
-          <div className="bg-emerald-500/5 border border-success/25 rounded-xl p-4 text-center">
-            <p className="text-xs text-emerald-400/80 uppercase font-bold tracking-widest">Tersedia</p>
+          <div className="bg-success/5 border border-success/25 rounded-xl p-4 text-center">
+            <p className="text-xs text-success uppercase font-bold tracking-widest">Tersedia</p>
             <p className="text-2xl font-black text-success mt-1">{items.filter(i => i.status === "Tersedia").length}</p>
           </div>
-          <div className="bg-amber-500/5 border border-warning/25 rounded-xl p-4 text-center">
-            <p className="text-xs text-amber-400/80 uppercase font-bold tracking-widest">Hampir Habis</p>
+          <div className="bg-warning/5 border border-warning/25 rounded-xl p-4 text-center">
+            <p className="text-xs text-warning uppercase font-bold tracking-widest">Hampir Habis</p>
             <p className="text-2xl font-black text-warning mt-1">{items.filter(i => i.status === "Hampir Habis").length}</p>
           </div>
-          <div className="bg-red-500/5 border border-ribbon/30 rounded-xl p-4 text-center">
-            <p className="text-xs text-red-400/80 uppercase font-bold tracking-widest">Habis/Kosong</p>
+          <div className="bg-ribbon/5 border border-ribbon/30 rounded-xl p-4 text-center">
+            <p className="text-xs text-[#F0606E] uppercase font-bold tracking-widest">Habis/Kosong</p>
             <p className="text-2xl font-black text-[#F0606E] mt-1">{items.filter(i => i.status === "Habis" || i.status === "Kosong (Belum Beli)").length}</p>
           </div>
         </div>
@@ -294,7 +294,7 @@ export default function P3KPage() {
 
             <div className="flex gap-3 pt-4 border-t border-border mt-6">
               {editingId && (
-                <Button variant="outline" onClick={() => handleDelete(editingId)} className="border-ribbon/40 text-[#F0606E] hover:bg-ribbon/10 hover:text-red-300">
+                <Button variant="outline" onClick={() => handleDelete(editingId)} className="border-ribbon/40 text-[#F0606E] hover:bg-ribbon/10 hover:text-[#F0606E]">
                   Hapus
                 </Button>
               )}

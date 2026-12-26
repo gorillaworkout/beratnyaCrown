@@ -58,7 +58,7 @@ export function IcaTab({ rows, error, onAction }: { rows: IcaRow[] | null; error
     <div className="space-y-3">
       <div className="flex flex-wrap gap-2">
         {filters.map(([key, label, test]) => (
-          <button key={key} aria-pressed={filter === key} onClick={() => setFilter(key)} className={`rounded-lg border px-3 py-1.5 text-xs font-medium ${filter === key ? "border-primary/50 bg-cyan-500/15 text-primary-hover" : "border-border bg-card text-muted-foreground hover:bg-secondary"}`}>
+          <button key={key} aria-pressed={filter === key} onClick={() => setFilter(key)} className={`rounded-lg border px-3 py-1.5 text-xs font-medium ${filter === key ? "border-primary/50 bg-info/15 text-primary-hover" : "border-border bg-card text-muted-foreground hover:bg-secondary"}`}>
             {label} ({rows.filter(test).length})
           </button>
         ))}

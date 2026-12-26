@@ -42,11 +42,11 @@ type FormDraft = {
 
 const field = "border-border bg-black/40";
 const STATUS_STYLE: Record<InvoiceStatus, string> = {
-  unpaid: "bg-amber-500/15 text-warning border-warning/30",
-  partial: "bg-sky-500/15 text-sky-300 border-sky-500/30",
-  paid: "bg-emerald-500/15 text-success border-success/30",
-  overdue: "bg-rose-500/15 text-[#F0606E] border-ribbon/40",
-  cancelled: "bg-slate-500/15 text-muted-foreground border-slate-500/30",
+  unpaid: "bg-warning/15 text-warning border-warning/30",
+  partial: "bg-info/15 text-info border-info/30",
+  paid: "bg-success/15 text-success border-success/30",
+  overdue: "bg-ribbon/15 text-[#F0606E] border-ribbon/40",
+  cancelled: "bg-secondary/15 text-muted-foreground border-border",
 };
 
 const emptyItem = (): ItemDraft => ({ description: "", qty: "1", unitPrice: "" });
@@ -150,7 +150,7 @@ export default function InvoicePage() {
       <div className="mx-auto max-w-5xl space-y-6 print:max-w-none print:space-y-0">
         <header className="flex flex-wrap items-center justify-between gap-3 pt-2 print:hidden">
           <div className="flex items-center gap-3">
-            <div className="rounded-xl p-2.5 shadow-violet-500/20">
+            <div className="rounded-xl p-2.5 ">
               <FileText className="h-5 w-5 text-foreground sm:h-6 sm:w-6" />
             </div>
             <div>
@@ -231,7 +231,7 @@ export default function InvoicePage() {
       </div>
 
       {toast && (
-        <div className={`fixed bottom-4 right-4 z-50 rounded-lg border px-4 py-2 text-sm  print:hidden ${toast.tone === "success" ? "border-success/30 bg-emerald-950 text-emerald-200" : "border-ribbon/40 bg-rose-950 text-rose-200"}`}>
+        <div className={`fixed bottom-4 right-4 z-50 rounded-lg border px-4 py-2 text-sm  print:hidden ${toast.tone === "success" ? "border-success/30 bg-success/10 text-success" : "border-ribbon/40 bg-ribbon/10 text-[#F0606E]"}`}>
           {toast.message}
         </div>
       )}
@@ -256,7 +256,7 @@ function InvoiceList({ invoices, today, hasAccounts, onOpen, onSettings }: { inv
   return (
     <div className="space-y-4">
       {!hasAccounts && (
-        <button onClick={onSettings} className="w-full rounded-lg border border-warning/30 bg-warning/10 p-3 text-left text-sm text-amber-200">
+        <button onClick={onSettings} className="w-full rounded-lg border border-warning/30 bg-warning/10 p-3 text-left text-sm text-warning">
           Isi dulu rekening Crown dan identitas organisasi di <b>Pengaturan</b> sebelum membuat invoice.
         </button>
       )}
@@ -362,7 +362,7 @@ function InvoiceForm({ settings, editing, onSave, onSettings }: { settings: Invo
             <Field label={`Item ${i + 1}`}><Input required value={it.description} onChange={(e) => setItem(i, "description", e.target.value)} placeholder="Penampilan cheer, klinik, kostum..." className={field} /></Field>
             <Field label="Qty"><Input required type="number" min="0.01" step="any" value={it.qty} onChange={(e) => setItem(i, "qty", e.target.value)} className={field} /></Field>
             <Field label="Harga satuan (Rp)"><Input required type="number" min="0" step="1" value={it.unitPrice} onChange={(e) => setItem(i, "unitPrice", e.target.value)} className={field} /></Field>
-            <Button type="button" variant="ghost" disabled={draft.items.length === 1} onClick={() => setDraft((d) => ({ ...d, items: d.items.filter((_, j) => j !== i) }))} className="text-muted-foreground hover:text-rose-300" aria-label={`Hapus item ${i + 1}`}>
+            <Button type="button" variant="ghost" disabled={draft.items.length === 1} onClick={() => setDraft((d) => ({ ...d, items: d.items.filter((_, j) => j !== i) }))} className="text-muted-foreground hover:text-[#F0606E]" aria-label={`Hapus item ${i + 1}`}>
               <Trash2 className="h-4 w-4" />
             </Button>
           </div>
@@ -390,7 +390,7 @@ function InvoiceForm({ settings, editing, onSave, onSettings }: { settings: Invo
               ))}
             </select>
           ) : (
-            <button type="button" onClick={onSettings} className="block w-full rounded-md border border-warning/30 bg-warning/10 p-2 text-left text-sm text-amber-200">Belum ada rekening. Tambahkan di Pengaturan.</button>
+            <button type="button" onClick={onSettings} className="block w-full rounded-md border border-warning/30 bg-warning/10 p-2 text-left text-sm text-warning">Belum ada rekening. Tambahkan di Pengaturan.</button>
           )}
         </Field>
         <Field label="Catatan / syarat pembayaran"><textarea value={draft.notes} onChange={(e) => setDraft((d) => ({ ...d, notes: e.target.value }))} rows={3} className="w-full rounded-md border border-border bg-black/40 px-3 py-2 text-sm" /></Field>
@@ -450,7 +450,7 @@ function InvoiceDetail({ invoice, settings, today, onEdit, onDuplicate, onMutate
         </div>
         <div className="flex flex-wrap gap-2">
           <Button size="sm" onClick={print} className="bg-primary hover:bg-primary-hover"><Printer className="mr-1.5 h-4 w-4" /> Cetak / PDF</Button>
-          <Button size="sm" asChild variant="outline" className="border-emerald-500/40 bg-transparent text-success">
+          <Button size="sm" asChild variant="outline" className="border-success/40 bg-transparent text-success">
             <a href={waUrl} target="_blank" rel="noreferrer"><MessageCircle className="mr-1.5 h-4 w-4" /> Kirim WA{phone ? "" : " (pilih kontak)"}</a>
           </Button>
           {!invoice.cancelled && totals.remaining > 0 && (
@@ -497,7 +497,7 @@ function InvoiceDetail({ invoice, settings, today, onEdit, onDuplicate, onMutate
                 <span className="flex items-center gap-2">
                   <span className="tabular-nums">{formatRupiah(p.amount)}</span>
                   {!invoice.cancelled && (
-                    <button disabled={busy} onClick={() => confirm("Hapus catatan pembayaran ini?") && run(`/api/invoices/${invoice.id}/payments`, { method: "DELETE", body: JSON.stringify({ paymentId: p.id }) }, "Pembayaran dihapus.")} className="text-subtle hover:text-rose-300" aria-label="Hapus pembayaran">
+                    <button disabled={busy} onClick={() => confirm("Hapus catatan pembayaran ini?") && run(`/api/invoices/${invoice.id}/payments`, { method: "DELETE", body: JSON.stringify({ paymentId: p.id }) }, "Pembayaran dihapus.")} className="text-subtle hover:text-[#F0606E]" aria-label="Hapus pembayaran">
                       <Trash2 className="h-4 w-4" />
                     </button>
                   )}
@@ -545,7 +545,7 @@ function SettingsForm({ settings, onSave }: { settings: InvoiceSettings; onSave:
             <Field label="Bank"><Input required value={a.bank} onChange={(e) => setAccount(i, "bank", e.target.value)} placeholder="BCA" className={field} /></Field>
             <Field label="No. rekening"><Input required value={a.number} onChange={(e) => setAccount(i, "number", e.target.value)} inputMode="numeric" className={field} /></Field>
             <Field label="Atas nama"><Input required value={a.holder} onChange={(e) => setAccount(i, "holder", e.target.value)} className={field} /></Field>
-            <Button type="button" variant="ghost" onClick={() => set("accounts", draft.accounts.filter((_, j) => j !== i))} className="text-muted-foreground hover:text-rose-300" aria-label="Hapus rekening">
+            <Button type="button" variant="ghost" onClick={() => set("accounts", draft.accounts.filter((_, j) => j !== i))} className="text-muted-foreground hover:text-[#F0606E]" aria-label="Hapus rekening">
               <Trash2 className="h-4 w-4" />
             </Button>
           </div>

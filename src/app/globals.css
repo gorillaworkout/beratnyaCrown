@@ -95,3 +95,8 @@ body {
   html, body { background: #fff !important; }
   .invoice-paper { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 }
+
+input[type="checkbox"],
+input[type="radio"] {
+  accent-color: hsl(var(--primary));
+}

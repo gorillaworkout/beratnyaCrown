@@ -284,13 +284,13 @@ export default function AthleteSavingsPage() {
         </header>
 
         {plan && cicilanTeam && (
-          <section className="overflow-hidden rounded-2xl border border-amber-500/25 bg-amber-950/10 p-5">
+          <section className="overflow-hidden rounded-2xl border border-warning/25 bg-warning/10 p-5">
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div>
-                <h2 className="text-lg font-semibold text-amber-100">Cicilan {plan.name}</h2>
-                <p className="mt-1 text-sm text-amber-200/70">Total {rupiah.format(plan.totalTarget)} per atlet · termin Des 2026–Jun 2027</p>
+                <h2 className="text-lg font-semibold text-warning">Cicilan {plan.name}</h2>
+                <p className="mt-1 text-sm text-warning">Total {rupiah.format(plan.totalTarget)} per atlet · termin Des 2026–Jun 2027</p>
               </div>
-              <span className="rounded-full border border-warning/30 bg-amber-500/15 px-2.5 py-1 text-[11px] font-semibold text-warning">CICILAN</span>
+              <span className="rounded-full border border-warning/30 bg-warning/15 px-2.5 py-1 text-[11px] font-semibold text-warning">CICILAN</span>
             </div>
             <div className="mt-4 grid gap-3 sm:grid-cols-4">
               <PlanStat label="Terkumpul (tim)" value={rupiah.format(cicilanTeam.paid)} />
@@ -308,7 +308,7 @@ export default function AthleteSavingsPage() {
                       <span className="text-[11px] text-muted-foreground">{rupiah.format(term.paid)} / {rupiah.format(term.expected)}</span>
                     </div>
                     <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-secondary">
-                      <div className="h-full rounded-full bg-amber-400" style={{ width: `${term.expected > 0 ? Math.min(100, Math.round((100 * term.paid) / term.expected)) : 0}%` }} />
+                      <div className="h-full rounded-full bg-warning" style={{ width: `${term.expected > 0 ? Math.min(100, Math.round((100 * term.paid) / term.expected)) : 0}%` }} />
                     </div>
                   </div>
                 ))}
@@ -340,9 +340,9 @@ export default function AthleteSavingsPage() {
                     {plan && row.cicilan && (
                       <div className="mt-1.5">
                         <div className="h-1.5 w-36 overflow-hidden rounded-full bg-secondary">
-                          <div className="h-full rounded-full bg-amber-400" style={{ width: `${row.cicilan.pct}%` }} />
+                          <div className="h-full rounded-full bg-warning" style={{ width: `${row.cicilan.pct}%` }} />
                         </div>
-                        <p className="mt-1 text-[11px] text-amber-200/70">Cicilan {rupiah.format(row.cicilan.paid)} · {row.cicilan.pct}%</p>
+                        <p className="mt-1 text-[11px] text-warning">Cicilan {rupiah.format(row.cicilan.paid)} · {row.cicilan.pct}%</p>
                       </div>
                     )}
                   </div>
@@ -363,17 +363,17 @@ export default function AthleteSavingsPage() {
                   {isAdmin && <Button size="sm" onClick={() => openCreate(selected.athlete)} className="bg-primary hover:bg-primary-hover">Tambah</Button>}
                 </div>
                 {plan && selected.cicilan && (
-                  <div className="border-b border-border bg-amber-500/5 p-5">
+                  <div className="border-b border-border bg-warning/5 p-5">
                     <div className="flex flex-wrap items-baseline justify-between gap-2">
-                      <h3 className="font-semibold text-amber-100">Cicilan {plan.name}</h3>
+                      <h3 className="font-semibold text-warning">Cicilan {plan.name}</h3>
                       <span className="text-sm text-foreground/80">Terbayar {rupiah.format(selected.cicilan.paid)} · Sisa {rupiah.format(selected.cicilan.remaining)} · {selected.cicilan.pct}%</span>
                     </div>
                     <div className="mt-3 h-2 overflow-hidden rounded-full bg-secondary">
-                      <div className="h-full rounded-full bg-amber-400" style={{ width: `${selected.cicilan.pct}%` }} />
+                      <div className="h-full rounded-full bg-warning" style={{ width: `${selected.cicilan.pct}%` }} />
                     </div>
                     <div className="mt-3 flex flex-wrap gap-2">
                       {selected.cicilan.terms.map((term) => (
-                        <span key={term.month} title={`${term.label}: ${rupiah.format(term.paid)} dari ${rupiah.format(term.expected)}`} className={`rounded-full border px-2.5 py-1 text-[11px] ${term.status === "lunas" ? "border-success/30 bg-emerald-500/15 text-success" : term.status === "sebagian" ? "border-warning/30 bg-amber-500/15 text-warning" : "border-border bg-card text-muted-foreground"}`}>
+                        <span key={term.month} title={`${term.label}: ${rupiah.format(term.paid)} dari ${rupiah.format(term.expected)}`} className={`rounded-full border px-2.5 py-1 text-[11px] ${term.status === "lunas" ? "border-success/30 bg-success/15 text-success" : term.status === "sebagian" ? "border-warning/30 bg-warning/15 text-warning" : "border-border bg-card text-muted-foreground"}`}>
                           {shortMonthLabel(term.month)} · {term.status === "lunas" ? "Lunas" : term.status === "sebagian" ? rupiah.format(term.paid) : "—"}
                         </span>
                       ))}
@@ -390,7 +390,7 @@ export default function AthleteSavingsPage() {
                             {transaction.type === "DEPOSIT" ? <ArrowUpCircle className="mt-0.5 h-5 w-5 text-success" /> : <ArrowDownCircle className="mt-0.5 h-5 w-5 text-[#F0606E]" />}
                             <div><p className="font-medium text-foreground">{transaction.purpose} {transaction.planId && <span className="ml-1 rounded bg-warning/15 px-1.5 py-0.5 text-[10px] text-warning">Cicilan</span>} {!!transaction.cancelledAt && <span className="ml-1 rounded bg-ribbon/15 px-1.5 py-0.5 text-[10px] text-[#F0606E]">Dibatalkan</span>}</p><p className="text-xs text-muted-foreground">{transaction.date}{transaction.note ? ` · ${transaction.note}` : ""}</p><p className="mt-1 text-[11px] text-subtle">Dicatat oleh {transaction.createdByName || "Admin"}{transaction.cancelledAt ? ` · Dibatalkan: ${transaction.cancellationReason}` : ""}</p></div>
                           </div>
-                          <div className="text-right"><p className={`${transaction.cancelledAt ? "line-through text-subtle" : transaction.type === "DEPOSIT" ? "text-success" : "text-[#F0606E]"} font-semibold`}>{transaction.type === "DEPOSIT" ? "+" : "−"}{rupiah.format(transaction.amount)}</p>{isAdmin && !transaction.cancelledAt && <div className="mt-2 flex justify-end gap-2"><button onClick={() => openEdit(transaction)} className="inline-flex items-center gap-1 text-xs text-primary hover:text-primary-hover"><Pencil className="h-3 w-3" /> Edit</button><button onClick={() => openCancel(transaction)} className="text-xs text-[#F0606E] hover:text-rose-300">Batalkan</button></div>}</div>
+                          <div className="text-right"><p className={`${transaction.cancelledAt ? "line-through text-subtle" : transaction.type === "DEPOSIT" ? "text-success" : "text-[#F0606E]"} font-semibold`}>{transaction.type === "DEPOSIT" ? "+" : "−"}{rupiah.format(transaction.amount)}</p>{isAdmin && !transaction.cancelledAt && <div className="mt-2 flex justify-end gap-2"><button onClick={() => openEdit(transaction)} className="inline-flex items-center gap-1 text-xs text-primary hover:text-primary-hover"><Pencil className="h-3 w-3" /> Edit</button><button onClick={() => openCancel(transaction)} className="text-xs text-[#F0606E] hover:text-[#F0606E]">Batalkan</button></div>}</div>
                         </div>
                         {isAdmin && transactionAudits.length > 0 && (
                           <details className="mt-3 rounded-lg bg-black/20 p-3 text-xs text-muted-foreground">
@@ -426,7 +426,7 @@ export default function AthleteSavingsPage() {
       </div>
 
       <Dialog open={formOpen} onOpenChange={setFormOpen}>
-        <DialogContent className="max-h-[90vh] overflow-y-auto border-border bg-neutral-950 text-foreground">
+        <DialogContent className="max-h-[90vh] overflow-y-auto border-border bg-card text-foreground">
           <DialogHeader><DialogTitle>{editing ? "Edit Transaksi" : "Tambah Transaksi"}</DialogTitle><DialogDescription className="text-muted-foreground">Penarikan boleh melebihi saldo dan akan tercatat sebagai hutang.</DialogDescription></DialogHeader>
           <form onSubmit={saveTransaction} className="space-y-4">
             <Field label="Atlet"><select value={form.athleteId} onChange={(event) => chooseAthlete(event.target.value)} required className="h-10 w-full rounded-md border border-border bg-black/40 px-3 text-sm"><option value="">Pilih atlet</option>{athletes.map((athlete) => <option key={athlete.id} value={athlete.id}>{athlete.name}</option>)}</select></Field>
@@ -442,9 +442,9 @@ export default function AthleteSavingsPage() {
       </Dialog>
 
       <Dialog open={!!cancelTarget} onOpenChange={(open) => { if (!open && !cancelling) setCancelTarget(null); }}>
-        <DialogContent className="border-border bg-neutral-950 text-foreground sm:max-w-md">
+        <DialogContent className="border-border bg-card text-foreground sm:max-w-md">
           <DialogHeader>
-            <div className="mx-auto mb-2 flex h-12 w-12 items-center justify-center rounded-full bg-rose-500/15 sm:mx-0"><AlertTriangle className="h-6 w-6 text-[#F0606E]" /></div>
+            <div className="mx-auto mb-2 flex h-12 w-12 items-center justify-center rounded-full bg-ribbon/15 sm:mx-0"><AlertTriangle className="h-6 w-6 text-[#F0606E]" /></div>
             <DialogTitle>Batalkan transaksi?</DialogTitle>
             <DialogDescription className="text-muted-foreground">Transaksi tetap tersimpan di riwayat, tetapi tidak dihitung ke saldo. Tindakan ini tidak dapat diubah kembali.</DialogDescription>
           </DialogHeader>
@@ -457,12 +457,12 @@ export default function AthleteSavingsPage() {
           )}
           <Field label="Alasan pembatalan"><Input value={cancelReason} onChange={(event) => setCancelReason(event.target.value)} disabled={cancelling} placeholder="Contoh: transaksi tercatat dua kali" className="border-border bg-black/40" /></Field>
           {cancelError && <p role="alert" className="rounded-lg border border-ribbon/40 bg-ribbon/10 p-3 text-sm text-[#F0606E]">{cancelError}</p>}
-          <DialogFooter className="gap-2"><Button type="button" variant="outline" disabled={cancelling} onClick={() => setCancelTarget(null)} className="border-border bg-transparent">Kembali</Button><Button type="button" disabled={cancelling} onClick={confirmCancel} className="bg-rose-600 hover:bg-rose-500">{cancelling ? "Membatalkan..." : "Ya, Batalkan"}</Button></DialogFooter>
+          <DialogFooter className="gap-2"><Button type="button" variant="outline" disabled={cancelling} onClick={() => setCancelTarget(null)} className="border-border bg-transparent">Kembali</Button><Button type="button" disabled={cancelling} onClick={confirmCancel} className="bg-ribbon text-white hover:bg-ribbon/85">{cancelling ? "Membatalkan..." : "Ya, Batalkan"}</Button></DialogFooter>
         </DialogContent>
       </Dialog>
 
       {toast && (
-        <div role="status" className={`fixed bottom-6 left-1/2 z-[60] flex -translate-x-1/2 items-center gap-2 rounded-xl border px-4 py-3 text-sm   ${toast.tone === "success" ? "border-success/30 bg-emerald-950/90 text-emerald-200" : "border-ribbon/40 bg-rose-950/90 text-rose-200"}`}>
+        <div role="status" className={`fixed bottom-6 left-1/2 z-[60] flex -translate-x-1/2 items-center gap-2 rounded-xl border px-4 py-3 text-sm   ${toast.tone === "success" ? "border-success/30 bg-success/90 text-success" : "border-ribbon/40 bg-ribbon/90 text-[#F0606E]"}`}>
           {toast.tone === "success" ? <CheckCircle2 className="h-4 w-4" /> : <XCircle className="h-4 w-4" />}
           {toast.message}
         </div>

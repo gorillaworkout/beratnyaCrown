@@ -27,7 +27,7 @@ const MONTHS = ["Januari", "Februari", "Maret", "April", "Mei", "Juni", "Juli", 
 const monthLabel = (m: string) => `${MONTHS[Number(m.slice(5)) - 1]} ${m.slice(0, 4)}`;
 const BADGE = {
   LUNAS: "bg-success/15 text-success", BELUM_BAYAR: "bg-ribbon/15 text-[#F0606E]",
-  GRATIS: "bg-primary/15 text-primary-hover", BEBAS: "bg-slate-500/20 text-foreground/80",
+  GRATIS: "bg-primary/15 text-primary-hover", BEBAS: "bg-secondary/20 text-foreground/80",
 } as const;
 const LABEL = { LUNAS: "Lunas", BELUM_BAYAR: "Belum bayar", GRATIS: "Gratis bulan ini", BEBAS: "Bebas (permanen)" } as const;
 
@@ -201,7 +201,7 @@ export default function UangPelatihPage() {
       })}
     </div>
 
-    {loadError && <p role="alert" className="rounded-lg border border-ribbon/40 bg-ribbon/10 px-3 py-2 text-sm text-rose-200">Gagal memuat pembayaran uang pelatih. Muat ulang halaman; tombol bayar dikunci sampai data masuk.</p>}
+    {loadError && <p role="alert" className="rounded-lg border border-ribbon/40 bg-ribbon/10 px-3 py-2 text-sm text-[#F0606E]">Gagal memuat pembayaran uang pelatih. Muat ulang halaman; tombol bayar dikunci sampai data masuk.</p>}
     {!ready && !loadError && <p className="text-xs text-subtle">Memuat pembayaran…</p>}
 
     <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
@@ -259,7 +259,7 @@ export default function UangPelatihPage() {
           <label className="flex flex-col gap-1 text-xs text-muted-foreground">Catatan (opsional)
             <input value={payoutNote} onChange={(e) => setPayoutNote(e.target.value)} placeholder="cth: gaji November" className="w-44 rounded-lg border border-border bg-black px-3 py-2 text-sm text-foreground" />
           </label>
-          <button disabled={busy || !payoutCoach.trim() || !(Number(payoutAmount) > 0)} onClick={recordPayout} className="rounded-lg bg-amber-600 px-4 py-2 text-sm font-semibold hover:bg-amber-500 disabled:opacity-50">{busy ? "Menyimpan..." : "Catat pengambilan"}</button>
+          <button disabled={busy || !payoutCoach.trim() || !(Number(payoutAmount) > 0)} onClick={recordPayout} className="rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground hover:bg-primary-hover disabled:opacity-50">{busy ? "Menyimpan..." : "Catat pengambilan"}</button>
         </div>
       )}
       <ul className="mt-3 divide-y divide-border text-sm">
@@ -273,7 +273,7 @@ export default function UangPelatihPage() {
   </div>
 
     {isAdmin && selectedRows.length > 0 && (
-      <div className="fixed inset-x-0 bottom-0 z-20 border-t border-border bg-neutral-950/95 p-4 md:left-64">
+      <div className="fixed inset-x-0 bottom-[calc(4rem+env(safe-area-inset-bottom))] z-30 border-t border-border bg-card/95 p-4 md:bottom-0 md:left-60">
         <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-3">
           <p className="text-sm"><b>{selectedRows.length} atlet</b> dipilih · <b className="text-primary-hover">{rupiah(selectedRows.length * COACH_FEE)}</b></p>
           <div className="flex gap-2">
@@ -286,7 +286,7 @@ export default function UangPelatihPage() {
 
     {confirmOpen && selectedRows.length > 0 && (
       <div role="dialog" aria-modal="true" className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4" onClick={() => !busy && setConfirmOpen(false)}>
-        <div className="w-full max-w-md rounded-2xl border border-border bg-neutral-950 p-6" onClick={(e) => e.stopPropagation()}>
+        <div className="w-full max-w-md rounded-2xl border border-border bg-card p-6" onClick={(e) => e.stopPropagation()}>
           <h2 className="text-lg font-semibold">Lunasi uang pelatih {monthLabel(month)}?</h2>
           <p className="mt-1 text-sm text-muted-foreground">{selectedRows.length} atlet akan ditandai lunas.</p>
           <ul className="mt-4 max-h-60 divide-y divide-border overflow-y-auto rounded-xl border border-border bg-card text-sm">
@@ -301,7 +301,7 @@ export default function UangPelatihPage() {
       </div>
     )}
 
-    {toast && <div role="status" className={`fixed bottom-24 left-1/2 z-[60] flex -translate-x-1/2 items-center gap-2 rounded-xl border px-4 py-3 text-sm  md:left-[calc(50%+8rem)] ${toast.ok ? "border-success/30 bg-emerald-950/95 text-emerald-200" : "border-ribbon/40 bg-rose-950/95 text-rose-200"}`}>{toast.ok ? <CheckCircle2 className="h-4 w-4" /> : <XCircle className="h-4 w-4" />}{toast.message}</div>}
+    {toast && <div role="status" className={`fixed bottom-24 left-1/2 z-[60] flex -translate-x-1/2 items-center gap-2 rounded-xl border px-4 py-3 text-sm  md:left-[calc(50%+8rem)] ${toast.ok ? "border-success/30 bg-success/95 text-success" : "border-ribbon/40 bg-ribbon/95 text-[#F0606E]"}`}>{toast.ok ? <CheckCircle2 className="h-4 w-4" /> : <XCircle className="h-4 w-4" />}{toast.message}</div>}
   </main>;
 }
 

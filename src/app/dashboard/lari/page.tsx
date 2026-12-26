@@ -42,7 +42,7 @@ function Stat({ icon: Icon, label, value, unit }: { icon: typeof Users; label: s
 
 function Notice({ children }: { children: React.ReactNode }) {
   return (
-    <div role="status" className="flex items-start gap-2 rounded-lg border border-warning/30 bg-warning/10 px-3 py-2.5 text-sm text-amber-100">
+    <div role="status" className="flex items-start gap-2 rounded-lg border border-warning/30 bg-warning/10 px-3 py-2.5 text-sm text-warning">
       <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
       <div>{children}</div>
     </div>
@@ -53,7 +53,7 @@ function MissingWeekBanner({ week, daysLeft, onPaste }: { week: string; daysLeft
   const urgent = daysLeft <= 2;
   const deadline = new Date(`${stravaDeadline(week)}T00:00:00Z`).toLocaleDateString("id-ID", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" });
   return (
-    <div role="alert" className={`flex flex-col gap-3 rounded-xl border-2 p-4 sm:flex-row sm:items-center ${urgent ? "border-red-500/60 bg-red-500/15 text-red-50" : "border-amber-400/60 bg-amber-500/15 text-amber-50"}`}>
+    <div role="alert" className={`flex flex-col gap-3 rounded-xl border-2 p-4 sm:flex-row sm:items-center ${urgent ? "border-ribbon/60 bg-ribbon/15 text-[#F0606E]" : "border-warning/60 bg-warning/15 text-warning"}`}>
       <BellRing className={`h-7 w-7 shrink-0 ${urgent ? "text-[#F0606E]" : "text-warning"}`} aria-hidden />
       <div className="min-w-0 flex-1 space-y-1">
         <p className="text-base font-bold">Leaderboard {weekNo(week)} ({weekDates(week)}) belum disimpan</p>
@@ -170,7 +170,7 @@ export default function CatatanLariPage() {
       </header>
 
       {msg && (
-        <div role={msg.error ? "alert" : "status"} className={msg.error ? "rounded-lg border border-destructive/40 bg-destructive/10 px-3 py-2.5 text-sm text-destructive" : "rounded-lg border border-success/30 bg-success/10 px-3 py-2.5 text-sm text-emerald-100"}>
+        <div role={msg.error ? "alert" : "status"} className={msg.error ? "rounded-lg border border-destructive/40 bg-destructive/10 px-3 py-2.5 text-sm text-destructive" : "rounded-lg border border-success/30 bg-success/10 px-3 py-2.5 text-sm text-success"}>
           {msg.text}
         </div>
       )}

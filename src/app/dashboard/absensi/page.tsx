@@ -337,7 +337,7 @@ export default function AbsensiPage() {
 
         <header className={`flex flex-wrap items-center justify-between gap-4 rounded-2xl border p-6 ${glassCardClass}`}>
           <div className="flex items-center gap-4">
-            <div className="flex h-12 w-12 items-center justify-center rounded-xl to-green-600 shadow-emerald-500/20">
+            <div className="flex h-12 w-12 items-center justify-center rounded-xl ">
               <MapPin className="h-6 w-6 text-foreground" />
             </div>
             <div>
@@ -368,7 +368,7 @@ export default function AbsensiPage() {
               <Button
                 onClick={handleCheckIn}
                 disabled={checking || !user || !activeLoc}
-                className="w-full to-green-600 py-6 text-lg font-bold text-foreground shadow-emerald-500/20 hover:from-emerald-700 hover:to-green-700 active:scale-[0.98] transition-all disabled:opacity-50"
+                className="w-full py-6 text-lg font-bold text-foreground    active:scale-[0.98] transition-all disabled:opacity-50"
               >
                 {checking ? (
                   <><Loader2 className="mr-2 h-5 w-5 animate-spin" /> Mengecek Lokasi...</>
@@ -396,7 +396,7 @@ export default function AbsensiPage() {
                 <div className="flex flex-wrap gap-2">
                   {locations.map((loc, i) => (
                     <button key={loc.id} onClick={() => setActiveIdx(i)}
-                      className={`flex items-center gap-2 rounded-xl border px-3 py-2 text-xs transition-all ${i === activeIdx ? "border-cyan-400/50 bg-primary/10 text-primary-hover" : "border-border bg-card text-muted-foreground hover:bg-white/[0.08]"}`}
+                      className={`flex items-center gap-2 rounded-xl border px-3 py-2 text-xs transition-all ${i === activeIdx ? "border-info/50 bg-primary/10 text-primary-hover" : "border-border bg-card text-muted-foreground hover:bg-white/[0.08]"}`}
                     >
                       <MapPin className="h-3 w-3" /> {loc.name}
                     </button>
@@ -429,7 +429,7 @@ export default function AbsensiPage() {
                           {i === activeIdx && "✓ "}{loc.name} ({loc.lat.toFixed(4)}, {loc.lng.toFixed(4)}) • {loc.radius}m
                         </span>
                         {locations.length > 1 && (
-                          <button onClick={() => removeLocation(i)} className="text-subtle hover:text-rose-400 transition-colors p-1">
+                          <button onClick={() => removeLocation(i)} className="text-subtle hover:text-[#F0606E] transition-colors p-1">
                             <X className="h-3 w-3" />
                           </button>
                         )}
@@ -449,7 +449,7 @@ export default function AbsensiPage() {
                         <Input placeholder="Radius (meter)" value={newLoc.radius} onChange={(e) => setNewLoc({ ...newLoc, radius: e.target.value })} className="border-border bg-card text-foreground text-xs max-w-[120px]" />
                         <Input placeholder="Google Maps URL (opsional)" value={newLoc.maps} onChange={(e) => setNewLoc({ ...newLoc, maps: e.target.value })} className="border-border bg-card text-foreground text-xs" />
                       </div>
-                      <Button onClick={addLocation} disabled={!newLoc.name || !newLoc.lat || !newLoc.lng || savingLoc} className="bg-primary hover:bg-cyan-700 text-primary-foreground text-xs w-full">
+                      <Button onClick={addLocation} disabled={!newLoc.name || !newLoc.lat || !newLoc.lng || savingLoc} className="bg-primary hover:bg-primary-hover text-primary-foreground text-xs w-full">
                         {savingLoc ? <><Loader2 className="mr-1 h-3 w-3 animate-spin" /> Menyimpan...</> : "Tambah Lokasi"}
                       </Button>
                     </div>
@@ -479,7 +479,7 @@ export default function AbsensiPage() {
               <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
                 {todayRecords.map((record) => (
                   <div key={record.id} className="flex items-center gap-3 rounded-xl border border-border bg-card p-3">
-                    <div className="flex h-10 w-10 items-center justify-center rounded-full to-green-600 text-sm font-bold text-foreground">
+                    <div className="flex h-10 w-10 items-center justify-center rounded-full text-sm font-bold text-foreground">
                       {record.athleteName.split(" ").map((n) => n[0]).join("").slice(0, 2).toUpperCase()}
                     </div>
                     <div className="flex-1 min-w-0">
@@ -526,7 +526,7 @@ export default function AbsensiPage() {
                         <TableCell className="text-sm text-muted-foreground">{i + 1}</TableCell>
                         <TableCell className="font-medium text-foreground">{s.name}</TableCell>
                         <TableCell className="text-center">
-                          <Badge className={`text-xs ${s.count >= 10 ? "bg-emerald-500/30 text-emerald-200" : s.count >= 5 ? "bg-cyan-500/30 text-primary-hover" : "bg-amber-500/30 text-amber-200"}`}>
+                          <Badge className={`text-xs ${s.count >= 10 ? "bg-success/30 text-success" : s.count >= 5 ? "bg-info/30 text-primary-hover" : "bg-warning/30 text-warning"}`}>
                             {s.count}x hadir
                           </Badge>
                         </TableCell>

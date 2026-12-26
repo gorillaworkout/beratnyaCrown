@@ -146,7 +146,7 @@ export default function InfoDashboardPage() {
       case "done": return "bg-success/15 border-success/30 text-success";
       case "current": return "bg-warning/15 border-warning/30 text-warning animate-pulse";
       case "delayed": return "bg-ribbon/15 border-ribbon/40 text-[#F0606E]";
-      default: return "bg-slate-500/20 border-slate-500/30 text-muted-foreground";
+      default: return "bg-secondary/20 border-border text-muted-foreground";
     }
   };
 
@@ -206,7 +206,7 @@ export default function InfoDashboardPage() {
                     </div>
 
                     <div className={`p-4 rounded-xl border border-border transition-all
-                      ${ms.status === 'current' ? 'border-primary/40 bg-primary/[0.06]' : 'bg-background'}
+                      ${ms.status === 'current' ? 'border-primary/40 bg-primary/[0.06]' : 'bg-secondary/40'}
                     `}>
                       {editingId === ms.id ? (
                         <div className="space-y-3">
@@ -228,7 +228,7 @@ export default function InfoDashboardPage() {
                             <button onClick={() => handleUpdateMilestone(ms.id)} className="text-xs flex items-center gap-1 text-success bg-success/10 hover:bg-success/15 px-3 py-1.5 rounded transition-colors border border-success/25">
                               <Check className="h-3 w-3" /> Simpan Perubahan
                             </button>
-                            <button onClick={cancelEditing} className="text-xs flex items-center gap-1 text-muted-foreground hover:text-foreground bg-secondary hover:bg-secondary/70 px-3 py-1.5 rounded transition-colors border border-slate-500/20">
+                            <button onClick={cancelEditing} className="text-xs flex items-center gap-1 text-muted-foreground hover:text-foreground bg-secondary hover:bg-secondary/70 px-3 py-1.5 rounded transition-colors border border-border">
                               <X className="h-3 w-3" /> Batal
                             </button>
                           </div>
@@ -257,14 +257,14 @@ export default function InfoDashboardPage() {
                           )}
 
                           {isAdmin && (
-                            <div className="flex items-center gap-2 mt-3 pt-3 border-t border-border opacity-0 group-hover:opacity-100 transition-opacity">
-                              <button onClick={() => startEditing(ms)} className="text-xs flex items-center gap-1 text-warning hover:text-warning bg-warning/10 px-2 py-1 rounded">
+                            <div className="flex flex-wrap items-center gap-1.5 mt-3">
+                              <button onClick={() => startEditing(ms)} className="tap inline-flex items-center gap-1 rounded-md border border-border px-2.5 py-1.5 text-xs text-foreground hover:bg-secondary">
                                 <Pencil className="h-3 w-3" /> Edit
                               </button>
-                              <button onClick={() => handleDeleteMilestone(ms.id)} className="text-xs flex items-center gap-1 text-[#F0606E] bg-ribbon/10 px-2 py-1 rounded">
+                              <button onClick={() => handleDeleteMilestone(ms.id)} className="tap inline-flex items-center gap-1 rounded-md border border-border px-2.5 py-1.5 text-xs text-[#F0606E] hover:bg-ribbon/10">
                                 <Trash2 className="h-3 w-3" /> Hapus
                               </button>
-                              <button onClick={() => handleStatusChange(ms.id, ms.status)} className="text-xs flex items-center gap-1 text-primary hover:text-primary-hover bg-primary/10 px-2 py-1 rounded">
+                              <button onClick={() => handleStatusChange(ms.id, ms.status)} className="tap inline-flex items-center gap-1 rounded-md border border-border px-2.5 py-1.5 text-xs text-foreground hover:bg-secondary">
                                 <RefreshCw className="h-3 w-3" /> Ubah Status
                               </button>
                             </div>
@@ -449,22 +449,22 @@ export default function InfoDashboardPage() {
                     </TableHeader>
                     <TableBody>
                       <TableRow className="border-border hover:bg-secondary">
-                        <TableCell className="text-sm font-medium"><a href="https://www.youtube.com/watch?v=auBLPXO8Fww" target="_blank" className="hover:text-amber-400 transition-colors flex items-center gap-1">Burpee <ExternalLink className="h-2.5 w-2.5" /></a></TableCell>
+                        <TableCell className="text-sm font-medium"><a href="https://www.youtube.com/watch?v=auBLPXO8Fww" target="_blank" className="hover:text-warning transition-colors flex items-center gap-1">Burpee <ExternalLink className="h-2.5 w-2.5" /></a></TableCell>
                         <TableCell className="text-sm text-center">10</TableCell>
                         <TableCell className="text-sm text-center">3</TableCell>
                       </TableRow>
                       <TableRow className="border-border hover:bg-secondary">
-                        <TableCell className="text-sm font-medium"><a href="https://www.youtube.com/watch?v=nmwgirgXLYM" target="_blank" className="hover:text-amber-400 transition-colors flex items-center gap-1">Mountain Climber <ExternalLink className="h-2.5 w-2.5" /></a></TableCell>
+                        <TableCell className="text-sm font-medium"><a href="https://www.youtube.com/watch?v=nmwgirgXLYM" target="_blank" className="hover:text-warning transition-colors flex items-center gap-1">Mountain Climber <ExternalLink className="h-2.5 w-2.5" /></a></TableCell>
                         <TableCell className="text-sm text-center">30 Sec</TableCell>
                         <TableCell className="text-sm text-center">3</TableCell>
                       </TableRow>
                       <TableRow className="border-border hover:bg-secondary">
-                        <TableCell className="text-sm font-medium"><a href="https://www.youtube.com/watch?v=DfjpR6dzLVg" target="_blank" className="hover:text-amber-400 transition-colors flex items-center gap-1">High Knees <ExternalLink className="h-2.5 w-2.5" /></a></TableCell>
+                        <TableCell className="text-sm font-medium"><a href="https://www.youtube.com/watch?v=DfjpR6dzLVg" target="_blank" className="hover:text-warning transition-colors flex items-center gap-1">High Knees <ExternalLink className="h-2.5 w-2.5" /></a></TableCell>
                         <TableCell className="text-sm text-center">30 Sec</TableCell>
                         <TableCell className="text-sm text-center">3</TableCell>
                       </TableRow>
                       <TableRow className="hover:bg-secondary">
-                        <TableCell className="text-sm font-medium"><a href="https://www.youtube.com/watch?v=9FGilxCbdz8" target="_blank" className="hover:text-amber-400 transition-colors flex items-center gap-1">Bicycle Crunches <ExternalLink className="h-2.5 w-2.5" /></a></TableCell>
+                        <TableCell className="text-sm font-medium"><a href="https://www.youtube.com/watch?v=9FGilxCbdz8" target="_blank" className="hover:text-warning transition-colors flex items-center gap-1">Bicycle Crunches <ExternalLink className="h-2.5 w-2.5" /></a></TableCell>
                         <TableCell className="text-sm text-center">30 Sec</TableCell>
                         <TableCell className="text-sm text-center">3</TableCell>
                       </TableRow>
@@ -485,7 +485,7 @@ export default function InfoDashboardPage() {
           <div className="grid gap-4 sm:grid-cols-3">
             <div className="group flex cursor-pointer items-center justify-between rounded-xl border border-border bg-card p-4 transition-all hover:bg-secondary">
               <div className="flex items-center gap-3">
-                <div className="rounded-lg bg-blue-500/20 p-2 text-blue-400">
+                <div className="rounded-lg bg-info/20 p-2 text-info">
                   <FileText className="h-5 w-5" />
                 </div>
                 <div>
@@ -530,82 +530,82 @@ export default function InfoDashboardPage() {
           <h2 className="display mb-4 text-3xl text-foreground">Struktur Pengurus Tim (2026)
           </h2>
 
-          <Card className="border-indigo-500/20 bg-indigo-950/10 text-foreground">
+          <Card className="border-info/20 bg-info/10 text-foreground">
             <CardHeader className="pb-4 border-b border-border">
-              <CardTitle className="text-lg text-indigo-100">Jajaran Kepengurusan Crown Allstar</CardTitle>
-              <CardDescription className="text-indigo-200/60 mt-1">
+              <CardTitle className="text-lg text-foreground">Jajaran Kepengurusan Crown Allstar</CardTitle>
+              <CardDescription className="text-muted-foreground mt-1">
                 Daftar pengurus yang bertanggung jawab atas operasional dan kebutuhan tim. Jangan ragu untuk menghubungi mereka sesuai divisinya masing-masing.
               </CardDescription>
             </CardHeader>
             <CardContent className="pt-6">
               <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
                 
-                <div className="rounded-xl border border-indigo-500/20 bg-indigo-500/5 p-4 space-y-3">
-                  <h3 className="font-bold text-indigo-300 text-sm border-b border-indigo-500/20 pb-2 ">Pimpinan Tim</h3>
+                <div className="rounded-xl border border-border bg-secondary/40 p-4 space-y-3">
+                  <h3 className="font-semibold text-foreground text-sm border-b border-border pb-2 ">Pimpinan Tim</h3>
                   <div className="space-y-2">
                     <div className="flex flex-col">
                       <span className="text-foreground font-medium">Bayu</span>
-                      <span className="text-xs text-indigo-400">Captain</span>
+                      <span className="text-xs text-muted-foreground">Captain</span>
                     </div>
                     <div className="flex flex-col">
                       <span className="text-foreground font-medium">Dilla</span>
-                      <span className="text-xs text-indigo-400">Co-Captain</span>
+                      <span className="text-xs text-muted-foreground">Co-Captain</span>
                     </div>
                   </div>
                 </div>
 
-                <div className="rounded-xl border border-warning/25 bg-amber-500/5 p-4 space-y-3">
-                  <h3 className="font-bold text-warning text-sm border-b border-warning/25 pb-2 ">Divisi Keuangan</h3>
+                <div className="rounded-xl border border-border bg-secondary/40 p-4 space-y-3">
+                  <h3 className="font-semibold text-foreground text-sm border-b border-border pb-2 ">Divisi Keuangan</h3>
                   <div className="space-y-2">
                     <div className="flex flex-col">
                       <span className="text-foreground font-medium">Yuni</span>
-                      <span className="text-xs text-warning">Bendahara Tabungan</span>
+                      <span className="text-xs text-muted-foreground">Bendahara Tabungan</span>
                     </div>
                     <div className="flex flex-col">
                       <span className="text-foreground font-medium">Nanda & Aisa</span>
-                      <span className="text-xs text-warning">Bendahara Harian (Daily)</span>
+                      <span className="text-xs text-muted-foreground">Bendahara Harian (Daily)</span>
                     </div>
                   </div>
                 </div>
 
-                <div className="rounded-xl border border-success/25 bg-emerald-500/5 p-4 space-y-3">
-                  <h3 className="font-bold text-success text-sm border-b border-success/25 pb-2 ">Logistik & Medis</h3>
+                <div className="rounded-xl border border-border bg-secondary/40 p-4 space-y-3">
+                  <h3 className="font-semibold text-foreground text-sm border-b border-border pb-2 ">Logistik & Medis</h3>
                   <div className="space-y-2">
                     <div className="flex flex-col">
                       <span className="text-foreground font-medium">Amay</span>
-                      <span className="text-xs text-success">Kepala Logistik</span>
+                      <span className="text-xs text-muted-foreground">Kepala Logistik</span>
                     </div>
                     <div className="flex flex-col">
                       <span className="text-foreground font-medium">Zaidan</span>
-                      <span className="text-xs text-success">Co-Logistik</span>
+                      <span className="text-xs text-muted-foreground">Co-Logistik</span>
                     </div>
                     <div className="flex flex-col">
                       <span className="text-foreground font-medium">Malika</span>
-                      <span className="text-xs text-[#F0606E]">P3K / Medis</span>
+                      <span className="text-xs text-muted-foreground">P3K / Medis</span>
                     </div>
                   </div>
                 </div>
 
-                <div className="rounded-xl border border-primary/30 bg-primary/5 p-4 space-y-3">
-                  <h3 className="font-bold text-primary-hover text-sm border-b border-primary/30 pb-2 ">Humas & Kreatif</h3>
+                <div className="rounded-xl border border-border bg-secondary/40 p-4 space-y-3">
+                  <h3 className="font-bold text-muted-foreground-hover text-sm border-b border-border pb-2 ">Humas & Kreatif</h3>
                   <div className="space-y-2">
                     <div className="flex flex-col">
                       <span className="text-foreground font-medium">Lula & Renan</span>
-                      <span className="text-xs text-primary">Humas (Konten & Sponsor)</span>
+                      <span className="text-xs text-muted-foreground">Humas (Konten & Sponsor)</span>
                     </div>
                     <div className="flex flex-col">
                       <span className="text-foreground font-medium">Malika</span>
-                      <span className="text-xs text-primary">Desain Kaos / Merchandise</span>
+                      <span className="text-xs text-muted-foreground">Desain Kaos / Merchandise</span>
                     </div>
                   </div>
                 </div>
 
-                <div className="rounded-xl border border-fuchsia-500/20 bg-fuchsia-500/5 p-4 space-y-3">
-                  <h3 className="font-bold text-fuchsia-300 text-sm border-b border-fuchsia-500/20 pb-2 ">Official & Lapangan</h3>
+                <div className="rounded-xl border border-border bg-secondary/40 p-4 space-y-3">
+                  <h3 className="font-semibold text-foreground text-sm border-b border-border pb-2 ">Official & Lapangan</h3>
                   <div className="space-y-2">
                     <div className="flex flex-col">
                       <span className="text-foreground font-medium">Adeo</span>
-                      <span className="text-xs text-fuchsia-400">Liaison Officer (LO) / Official</span>
+                      <span className="text-xs text-muted-foreground">Liaison Officer (LO) / Official</span>
                     </div>
                   </div>
                 </div>

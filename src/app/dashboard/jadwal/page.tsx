@@ -201,7 +201,7 @@ function DivisionPicker({ value, onChange }: { value: string[]; onChange: (divis
             onClick={() => toggle(division)}
             className={`flex-1 py-2 rounded-lg text-sm font-medium border transition-all ${
               value.includes(division)
-                ? "bg-warning/15 text-amber-200 border-amber-500/40"
+                ? "bg-warning/15 text-warning border-warning/40"
                 : "bg-card text-muted-foreground border-border hover:bg-secondary"
             }`}
           >
@@ -1418,10 +1418,10 @@ export default function JadwalPage() {
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent className="bg-secondary border-border text-foreground">
-                  <SelectItem value="latihan" className="focus:bg-slate-700 focus:text-white cursor-pointer focus:bg-white/10">Latihan Rutin</SelectItem>
-                  <SelectItem value="libur" className="focus:bg-slate-700 focus:text-white cursor-pointer focus:bg-white/10">Libur</SelectItem>
-                  <SelectItem value="tambahan" className="focus:bg-slate-700 focus:text-white cursor-pointer focus:bg-white/10">Latihan Tambahan</SelectItem>
-                  <SelectItem value="event" className="focus:bg-slate-700 focus:text-white cursor-pointer focus:bg-white/10">Event & Lomba</SelectItem>
+                  <SelectItem value="latihan" className="focus:bg-secondary focus:text-white cursor-pointer focus:bg-white/10">Latihan Rutin</SelectItem>
+                  <SelectItem value="libur" className="focus:bg-secondary focus:text-white cursor-pointer focus:bg-white/10">Libur</SelectItem>
+                  <SelectItem value="tambahan" className="focus:bg-secondary focus:text-white cursor-pointer focus:bg-white/10">Latihan Tambahan</SelectItem>
+                  <SelectItem value="event" className="focus:bg-secondary focus:text-white cursor-pointer focus:bg-white/10">Event & Lomba</SelectItem>
                 </SelectContent>
               </Select>
             </div>
@@ -1469,9 +1469,9 @@ export default function JadwalPage() {
                     <SelectValue placeholder="Otomatis" />
                   </SelectTrigger>
                   <SelectContent className="bg-secondary border-border text-foreground">
-                    <SelectItem value="auto" className="focus:bg-slate-700 focus:text-white cursor-pointer">Otomatis / Ikuti Algoritma</SelectItem>
+                    <SelectItem value="auto" className="focus:bg-secondary focus:text-white cursor-pointer">Otomatis / Ikuti Algoritma</SelectItem>
                     {SHIRT_COLORS.map(c => (
-                      <SelectItem key={c.name} value={c.name} className="focus:bg-slate-700 focus:text-white cursor-pointer">
+                      <SelectItem key={c.name} value={c.name} className="focus:bg-secondary focus:text-white cursor-pointer">
                         <div className="flex items-center gap-2">
                           <div className="w-3 h-3 rounded-full border border-border" style={{backgroundColor: c.hex}}></div>
                           {c.name}
@@ -1553,7 +1553,7 @@ export default function JadwalPage() {
               <Button
                 onClick={() => { setEditDialogOpen(false); openAbsenceDialog(editingDate || ""); }}
                 variant="outline"
-                className="w-full border-orange-500/30 text-orange-400 hover:bg-orange-500/10 mt-1"
+                className="w-full border-warning/30 text-warning hover:bg-warning/10 mt-1"
               >
                 <UserX className="mr-2 h-4 w-4" />
                 Atur Izin Atlit
@@ -1634,10 +1634,10 @@ export default function JadwalPage() {
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent className="bg-secondary border-border text-foreground">
-                  <SelectItem value="latihan" className="focus:bg-slate-700 focus:text-white cursor-pointer focus:bg-white/10">Latihan Rutin</SelectItem>
-                  <SelectItem value="libur" className="focus:bg-slate-700 focus:text-white cursor-pointer focus:bg-white/10">Libur</SelectItem>
-                  <SelectItem value="tambahan" className="focus:bg-slate-700 focus:text-white cursor-pointer focus:bg-white/10">Latihan Tambahan</SelectItem>
-                  <SelectItem value="event" className="focus:bg-slate-700 focus:text-white cursor-pointer focus:bg-white/10">Event & Lomba</SelectItem>
+                  <SelectItem value="latihan" className="focus:bg-secondary focus:text-white cursor-pointer focus:bg-white/10">Latihan Rutin</SelectItem>
+                  <SelectItem value="libur" className="focus:bg-secondary focus:text-white cursor-pointer focus:bg-white/10">Libur</SelectItem>
+                  <SelectItem value="tambahan" className="focus:bg-secondary focus:text-white cursor-pointer focus:bg-white/10">Latihan Tambahan</SelectItem>
+                  <SelectItem value="event" className="focus:bg-secondary focus:text-white cursor-pointer focus:bg-white/10">Event & Lomba</SelectItem>
                 </SelectContent>
               </Select>
             </div>
@@ -1737,7 +1737,7 @@ export default function JadwalPage() {
             <div className="p-4 pb-3 border-b border-border">
               <DialogHeader>
                 <DialogTitle className="text-foreground flex items-center gap-2">
-                  <UserX className="h-5 w-5 text-orange-400" />
+                  <UserX className="h-5 w-5 text-warning" />
                   {absenceMode === "self" ? "Izin Saya" : "Atur Izin Atlit"}
                 </DialogTitle>
                 <DialogDescription className="text-muted-foreground text-sm">
@@ -1745,10 +1745,10 @@ export default function JadwalPage() {
                     weekday: "long", day: "numeric", month: "long", year: "numeric"
                   })}
                   {absenceMode === "admin" && absenceForm.length > 0 && (
-                    <span className="ml-2 text-orange-400 font-medium">• {absenceForm.length} izin</span>
+                    <span className="ml-2 text-warning font-medium">• {absenceForm.length} izin</span>
                   )}
                   {absenceMode === "self" && selfCutoff && (
-                    <span className={`ml-2 font-medium ${selfIzinLocked ? "text-[#F0606E]" : "text-orange-400"}`}>
+                    <span className={`ml-2 font-medium ${selfIzinLocked ? "text-[#F0606E]" : "text-warning"}`}>
                       • Batas izin {selfCutoff.toLocaleString("id-ID", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })} (H-8 jam)
                     </span>
                   )}
@@ -1768,9 +1768,9 @@ export default function JadwalPage() {
                     className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-all ${
                       absenceDivFilter === div
                         ? div === "All Girl"
-                          ? "bg-pink-500/20 text-pink-300 ring-1 ring-pink-500/40"
+                          ? "bg-secondary text-foreground/80 ring-1 ring-border"
                           : div === "Coed"
-                          ? "bg-blue-500/20 text-blue-300 ring-1 ring-blue-500/40"
+                          ? "bg-info/20 text-info ring-1 ring-info/40"
                           : "bg-secondary text-foreground ring-1 ring-white/20"
                         : "bg-card text-muted-foreground hover:bg-secondary"
                     }`}
@@ -1811,7 +1811,7 @@ export default function JadwalPage() {
                       key={athlete.name}
                       className={`rounded-xl border p-3 transition-all ${
                         isChecked
-                          ? "border-orange-500/40 bg-orange-500/10 shadow-orange-500/5"
+                          ? "border-warning/40 bg-warning/10 "
                           : "border-border bg-card hover:bg-white/[0.06]"
                       }`}
                     >
@@ -1823,15 +1823,15 @@ export default function JadwalPage() {
                           checked={isChecked}
                           disabled={selfIzinLocked}
                           onCheckedChange={() => { if (!selfIzinLocked) toggleAbsenceAthlete(athlete.name); }}
-                          className="data-[state=checked]:bg-orange-500 data-[state=checked]:border-orange-500"
+                          className="data-[state=checked]:bg-warning data-[state=checked]:border-warning"
                         />
                         <span className="text-sm text-foreground flex-1">{athlete.name}</span>
                         <div className="flex gap-1">
                           {athlete.divisions.includes("All Girl") && (
-                            <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-pink-500/20 text-pink-300 border border-pink-500/20">AG</span>
+                            <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-secondary text-foreground/80 border border-border">AG</span>
                           )}
                           {athlete.divisions.includes("Coed") && (
-                            <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-blue-500/20 text-blue-300 border border-blue-500/20">Coed</span>
+                            <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-info/20 text-info border border-info/20">Coed</span>
                           )}
                         </div>
                       </div>
@@ -1851,11 +1851,11 @@ export default function JadwalPage() {
                 })}
             </div>
 
-            <div className="p-4 pt-3 border-t border-border bg-slate-900/80">
+            <div className="p-4 pt-3 border-t border-border bg-card/80">
               <Button
                 onClick={saveAbsences}
                 disabled={selfIzinLocked}
-                className="w-full hover:from-cyan-400 hover:to-blue-500 text-foreground border-0 h-11 text-sm font-medium disabled:opacity-50"
+                className="w-full text-foreground border-0 h-11 text-sm font-medium disabled:opacity-50"
               >
                 {absenceMode === "self" ? "Simpan Izin Saya" : `Simpan${absenceForm.length > 0 ? ` (${absenceForm.length} izin)` : ""}`}
               </Button>
@@ -1866,8 +1866,8 @@ export default function JadwalPage() {
         {toast && (
           <div className={`fixed bottom-6 left-1/2 -translate-x-1/2 z-[100] px-5 py-3 rounded-xl text-sm font-medium  transition-all duration-300 ${
             toast.type === 'success'
-              ? 'bg-emerald-500/90 text-white shadow-emerald-500/20'
-              : 'bg-rose-500/90 text-white shadow-rose-500/20'
+              ? 'bg-success/90 text-white '
+              : 'bg-ribbon/90 text-white '
           }`}>
             {toast.type === 'success' ? '✅' : '❌'} {toast.message}
           </div>

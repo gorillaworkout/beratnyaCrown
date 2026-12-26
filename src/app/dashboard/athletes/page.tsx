@@ -100,7 +100,7 @@ const formatLoginTime = (d: Date | null) =>
 
 function DivisionPills({ divisions, size = "sm" }: { divisions: string[]; size?: "sm" | "xs" }) {
   if (!divisions || divisions.length === 0) return (
-    <span className={`inline-flex items-center rounded-full bg-slate-500/20 text-muted-foreground border border-slate-500/20 font-medium ${size === "xs" ? "text-[10px] px-1.5 py-0.5" : "text-xs px-2 py-0.5"}`}>
+    <span className={`inline-flex items-center rounded-full bg-secondary/20 text-muted-foreground border border-border font-medium ${size === "xs" ? "text-[10px] px-1.5 py-0.5" : "text-xs px-2 py-0.5"}`}>
       —
     </span>
   );
@@ -592,8 +592,8 @@ export default function AthletesDashboardPage() {
                           className={`flex-1 py-2 rounded-lg text-sm font-medium border transition-all ${
                             newAthleteRole === val
                               ? val === "coach"
-                                ? "bg-warning/15 text-warning border-amber-500/40"
-                                : "bg-success/15 text-success border-emerald-500/40"
+                                ? "bg-warning/15 text-warning border-warning/40"
+                                : "bg-success/15 text-success border-success/40"
                               : "bg-background text-muted-foreground border-border hover:bg-secondary"
                           }`}
                         >
@@ -690,8 +690,8 @@ export default function AthletesDashboardPage() {
                                 className={`flex-1 py-1.5 rounded-lg text-xs font-medium border transition-all ${
                                   editingAthleteRole === val
                                     ? val === "coach"
-                                      ? "bg-warning/15 text-warning border-amber-500/40"
-                                      : "bg-success/15 text-success border-emerald-500/40"
+                                      ? "bg-warning/15 text-warning border-warning/40"
+                                      : "bg-success/15 text-success border-success/40"
                                     : "bg-background text-subtle border-border"
                                 }`}
                               >
@@ -732,7 +732,7 @@ export default function AthletesDashboardPage() {
                           <p className="text-xs font-medium text-foreground truncate w-full leading-tight" title={icaByUid.get(ath.id)?.icaName || ath.name}>{icaByUid.get(ath.id)?.icaName || ath.name}</p>
                           {icaByUid.get(ath.id)?.icaName && icaByUid.get(ath.id)?.icaName !== ath.name && <p className="w-full truncate text-[10px] text-subtle" title={ath.name}>{ath.name}</p>}
                           {icaByUid.get(ath.id)?.birthDate && <p className="text-[10px] text-muted-foreground">Lahir {formatDateId(icaByUid.get(ath.id)!.birthDate)}</p>}
-                          {icaRows && !icaByUid.has(ath.id) && <p className="text-[10px] text-amber-300/80">Belum isi ID ICA</p>}
+                          {icaRows && !icaByUid.has(ath.id) && <p className="text-[10px] text-warning">Belum isi ID ICA</p>}
                           
                           <div className="mt-1.5 flex items-center gap-1 flex-wrap justify-center">
                             <DivisionPills divisions={ath.divisions} size="xs" />
@@ -749,19 +749,19 @@ export default function AthletesDashboardPage() {
                           </div>
 
                           {ath.role === "coach" && (
-                            <span className="mt-1 inline-flex items-center text-[9px] px-1.5 py-0.5 rounded-full bg-amber-500/15 text-warning border border-warning/25 font-medium">
+                            <span className="mt-1 inline-flex items-center text-[9px] px-1.5 py-0.5 rounded-full bg-warning/15 text-warning border border-warning/25 font-medium">
                               🎓 Coach
                             </span>
                           )}
 
                           {ath.kasExempt && (
-                            <span className="mt-1 inline-flex items-center text-[9px] px-1.5 py-0.5 rounded-full bg-amber-500/15 text-warning border border-warning/25 font-medium">
+                            <span className="mt-1 inline-flex items-center text-[9px] px-1.5 py-0.5 rounded-full bg-warning/15 text-warning border border-warning/25 font-medium">
                               Bebas Kas
                             </span>
                           )}
 
                           {ath.vakum && (
-                            <span className="mt-1 inline-flex items-center text-[9px] px-1.5 py-0.5 rounded-full bg-violet-500/15 text-violet-300 border border-violet-500/30 font-medium">
+                            <span className="mt-1 inline-flex items-center text-[9px] px-1.5 py-0.5 rounded-full bg-info/15 text-info border border-info/30 font-medium">
                               Vakum
                             </span>
                           )}
@@ -770,20 +770,20 @@ export default function AthletesDashboardPage() {
                           <AttendanceLine athleteId={ath.id} loaded={kasLoaded} attendance={attendanceByAthlete} />
 
                           {ath.coachFeeExempt && (
-                            <span className="mt-1 inline-flex items-center text-[9px] px-1.5 py-0.5 rounded-full bg-cyan-500/15 text-primary border border-primary/30 font-medium">
+                            <span className="mt-1 inline-flex items-center text-[9px] px-1.5 py-0.5 rounded-full bg-info/15 text-primary border border-primary/30 font-medium">
                               Bebas Iuran Pelatih
                             </span>
                           )}
 
                           {/* Actions — show on hover (desktop), always on mobile */}
-                          <div className="flex items-center gap-0.5 mt-2 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity">
+                          <div className="flex items-center gap-0.5 mt-2">
                             <button 
                               onClick={() => handleToggleKasExempt(ath.id, !!ath.kasExempt)}
                               title={ath.kasExempt ? "Aktifkan kas" : "Bebaskan dari kas"}
                               className={`h-7 w-7 rounded-md flex items-center justify-center active:scale-95 transition-all ${
                                 ath.kasExempt 
-                                  ? "text-warning bg-warning/10 hover:bg-amber-500/20" 
-                                  : "text-subtle hover:text-amber-300 hover:bg-amber-500/10"
+                                  ? "text-warning bg-warning/10 hover:bg-warning/20" 
+                                  : "text-subtle hover:text-warning hover:bg-warning/10"
                               }`}
                             >
                               <span className="text-[9px] font-bold leading-none">Kas</span>
@@ -804,8 +804,8 @@ export default function AthletesDashboardPage() {
                               title={ath.vakum ? "Aktifkan lagi (tagih kas & iuran)" : "Vakum: berhenti tagih kas & iuran pelatih"}
                               className={`h-7 w-7 rounded-md flex items-center justify-center active:scale-95 transition-all ${
                                 ath.vakum 
-                                  ? "text-violet-400 bg-violet-500/10 hover:bg-violet-500/20" 
-                                  : "text-subtle hover:text-violet-300 hover:bg-violet-500/10"
+                                  ? "text-info bg-info/10 hover:bg-info/20" 
+                                  : "text-subtle hover:text-info hover:bg-info/10"
                               }`}
                             >
                               <span className="text-[9px] font-bold leading-none">Vakum</span>
@@ -825,7 +825,7 @@ export default function AthletesDashboardPage() {
                             </button>
                             <button 
                               onClick={() => handleDeleteAthlete(ath.id)} 
-                              className="h-7 w-7 rounded-md flex items-center justify-center text-subtle hover:text-rose-300 hover:bg-ribbon/10 active:scale-95 transition-all"
+                              className="h-7 w-7 rounded-md flex items-center justify-center text-subtle hover:text-[#F0606E] hover:bg-ribbon/10 active:scale-95 transition-all"
                             >
                               <Trash2 className="h-3 w-3" />
                             </button>
@@ -899,7 +899,7 @@ export default function AthletesDashboardPage() {
                             <p className="text-[11px] text-subtle truncate">{usr.email}</p>
                           </div>
                           {usr.disabled ? (
-                            <span className="shrink-0 h-2 w-2 rounded-full bg-rose-500" title="Diblokir" />
+                            <span className="shrink-0 h-2 w-2 rounded-full bg-ribbon" title="Diblokir" />
                           ) : (
                             <span className="shrink-0 h-2 w-2 rounded-full bg-primary" title="Aktif" />
                           )}
@@ -908,7 +908,7 @@ export default function AthletesDashboardPage() {
                         <div className="flex items-center justify-between pl-[52px]">
                           <div className="text-[11px] text-subtle space-y-0.5">
                             <p>Join {new Date(usr.creationTime).toLocaleDateString('id-ID')}</p>
-                            <p className="text-emerald-500/70">
+                            <p className="text-success">
                               Login {usr.lastLoginCrown ? new Date(usr.lastLoginCrown).toLocaleDateString('id-ID') : "baru saja"}
                             </p>
                           </div>
@@ -928,7 +928,7 @@ export default function AthletesDashboardPage() {
                               <button
                                 onClick={() => handleRoleChange(usr.uid, usr.role === "viewer" ? "remove_viewer" : "make_viewer")}
                                 disabled={actionLoading !== null}
-                                className="px-2.5 py-1.5 rounded-lg text-[11px] font-medium text-violet-300 border border-violet-500/20 hover:bg-violet-500/10 transition-all active:scale-95"
+                                className="px-2.5 py-1.5 rounded-lg text-[11px] font-medium text-info border border-info/20 hover:bg-info/10 transition-all active:scale-95"
                               >
                                 {usr.role === "viewer" ? "Cabut Viewer" : "Jadikan Viewer"}
                               </button>
@@ -937,8 +937,8 @@ export default function AthletesDashboardPage() {
                                 disabled={actionLoading !== null}
                                 className={`px-2.5 py-1.5 rounded-lg text-[11px] font-medium transition-all active:scale-95 border ${
                                   usr.disabled 
-                                    ? "text-success border-success/25 hover:bg-emerald-500/10" 
-                                    : "text-warning border-warning/25 hover:bg-amber-500/10"
+                                    ? "text-success border-success/25 hover:bg-success/10" 
+                                    : "text-warning border-warning/25 hover:bg-warning/10"
                                 }`}
                               >
                                 {usr.disabled ? "Unblock" : "Block"}
@@ -1010,7 +1010,7 @@ export default function AthletesDashboardPage() {
                           () => setGpsError("Izin lokasi ditolak atau tidak tersedia.")
                         );
                       }}
-                      className="px-3 py-2 rounded-lg text-xs font-medium text-success border border-success/30 hover:bg-emerald-500/10 transition-all"
+                      className="px-3 py-2 rounded-lg text-xs font-medium text-success border border-success/30 hover:bg-success/10 transition-all"
                     >
                       Izinkan GPS
                     </button>

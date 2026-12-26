@@ -742,10 +742,10 @@ export default function KasPage() {
                             <input type="checkbox" disabled={!isKasAdmin} checked={!!record.paidKas} onChange={(e) => handleRecordChange(athlete, "paidKas", e.target.checked)} className="w-4 h-4 rounded border-border bg-background text-primary focus:ring-ring focus:ring-offset-background cursor-pointer disabled:opacity-30 disabled:cursor-not-allowed" />
                           </td>
                           <td className="px-2 py-3 text-center">
-                            <input type="checkbox" checked={!!record.isLate} disabled={!isKasAdmin || !!record.noNews} onChange={(e) => handleRecordChange(athlete, "isLate", e.target.checked)} className="w-4 h-4 rounded border-border bg-background text-orange-500 focus:ring-orange-500 focus:ring-offset-background cursor-pointer disabled:opacity-30 disabled:cursor-not-allowed" />
+                            <input type="checkbox" checked={!!record.isLate} disabled={!isKasAdmin || !!record.noNews} onChange={(e) => handleRecordChange(athlete, "isLate", e.target.checked)} className="w-4 h-4 rounded border-border bg-background text-warning focus:ring-warning focus:ring-offset-background cursor-pointer disabled:opacity-30 disabled:cursor-not-allowed" />
                           </td>
                           <td className="px-2 py-3 text-center">
-                            <input type="checkbox" disabled={!isKasAdmin} checked={!!record.noNews} onChange={(e) => handleRecordChange(athlete, "noNews", e.target.checked)} className="w-4 h-4 rounded border-border bg-background text-red-500 focus:ring-red-500 focus:ring-offset-background cursor-pointer disabled:opacity-30 disabled:cursor-not-allowed" />
+                            <input type="checkbox" disabled={!isKasAdmin} checked={!!record.noNews} onChange={(e) => handleRecordChange(athlete, "noNews", e.target.checked)} className="w-4 h-4 rounded border-border bg-background text-[#F0606E] focus:ring-ribbon focus:ring-offset-background cursor-pointer disabled:opacity-30 disabled:cursor-not-allowed" />
                           </td>
                           <td className="px-3 py-3 text-right font-semibold text-primary">
                             {(record.totalBilled || 0) > 0 ? `Rp ${((record.totalBilled || 0) / 1000).toFixed(0)}rb` : <span className="text-subtle">-</span>}
@@ -755,7 +755,7 @@ export default function KasPage() {
                               <button onClick={() => isKasAdmin && handleSettledToggle(athlete, kasOutstanding(record) > 0)} className={`inline-flex items-center justify-center gap-1 rounded-full px-2.5 py-1 text-xs font-medium transition-colors ${kasOutstanding(record) === 0 ? "bg-success/10 text-success hover:bg-success/15" : "bg-ribbon/10 text-[#F0606E] hover:bg-ribbon/15"}`}>
                                 {kasOutstanding(record) === 0 ? <><CheckCircle2 className="h-3 w-3 hidden sm:block" />Lunas</> : <><XCircle className="h-3 w-3 hidden sm:block" />Belum Lunas</>}
                               </button>
-                            ) : <span className="text-slate-700">-</span>}
+                            ) : <span className="text-subtle">-</span>}
                           </td>
                         </tr>
                       );
@@ -763,7 +763,7 @@ export default function KasPage() {
                   )}
                   <tr className="bg-white/[0.04] border-t border-border">
                     <td colSpan={4} className="pl-4 sm:pl-6 pr-2 py-3 text-right font-semibold text-foreground/80 text-sm">Total Tagihan Hari Ini</td>
-                    <td className="px-3 py-3 text-right font-bold text-yellow-400 text-sm">
+                    <td className="px-3 py-3 text-right font-bold text-warning text-sm">
                       {todayTotal > 0 ? `Rp ${(todayTotal / 1000).toFixed(0)}rb` : "-"}
                     </td>
                     <td></td>
@@ -773,7 +773,7 @@ export default function KasPage() {
             </div>
             <div className="px-4 sm:px-6 pb-4 pt-3 flex flex-wrap gap-x-5 gap-y-1.5 text-xs text-subtle border-t border-border">
               <span><span className="inline-block w-2 h-2 rounded-full bg-primary mr-1.5"></span>Kas = 13rb</span>
-              <span><span className="inline-block w-2 h-2 rounded-full bg-orange-500 mr-1.5"></span>Telat = +5rb</span>
+              <span><span className="inline-block w-2 h-2 rounded-full bg-warning mr-1.5"></span>Telat = +5rb</span>
               <span><span className="inline-block w-2 h-2 rounded-full bg-ribbon mr-1.5"></span>Alpa = 26rb</span>
             </div>
           </section>
@@ -819,7 +819,7 @@ export default function KasPage() {
                       <tr key={trx.id} className="hover:bg-white/[0.02]">
                         <td className="px-6 py-4">{format(new Date(trx.date), 'dd MMM yyyy', { locale: idLocale })}</td>
                         <td className="px-6 py-4">
-                          {trx.type === 'IN_JOB' && <span className="inline-flex items-center gap-1 text-info bg-indigo-500/10 px-2 py-1 rounded text-xs"><ArrowUpCircle className="w-3 h-3" /> Uang Job</span>}
+                          {trx.type === 'IN_JOB' && <span className="inline-flex items-center gap-1 text-info bg-info/10 px-2 py-1 rounded text-xs"><ArrowUpCircle className="w-3 h-3" /> Uang Job</span>}
                           {trx.type === 'IN_OTHER' && <span className="inline-flex items-center gap-1 text-success bg-success/10 px-2 py-1 rounded text-xs"><ArrowUpCircle className="w-3 h-3" /> Pemasukan</span>}
                           {trx.type === 'OUT_EXPENSE' && <span className="inline-flex items-center gap-1 text-[#F0606E] bg-ribbon/10 px-2 py-1 rounded text-xs"><ArrowDownCircle className="w-3 h-3" /> Pengeluaran</span>}
                         </td>
@@ -831,7 +831,7 @@ export default function KasPage() {
                           {trx.type === 'OUT_EXPENSE' ? '-' : '+'} Rp {trx.amount.toLocaleString('id-ID')}
                         </td>
                         <td className="px-4 py-4 text-center">
-                          {isKasAdmin && <button onClick={() => handleDeleteTrx(trx.id!)} className="text-subtle hover:text-red-400 transition-colors"><Trash2 className="w-4 h-4 mx-auto" /></button>}
+                          {isKasAdmin && <button onClick={() => handleDeleteTrx(trx.id!)} className="text-subtle hover:text-[#F0606E] transition-colors"><Trash2 className="w-4 h-4 mx-auto" /></button>}
                         </td>
                       </tr>
                     ))
@@ -847,13 +847,13 @@ export default function KasPage() {
         {activeTab === "recap" && (
           <section className="surface overflow-hidden p-6">
             <div className="flex flex-col items-center justify-center py-12 text-center">
-              <TrendingUp className="w-12 h-12 text-cyan-500/50 mb-4" />
+              <TrendingUp className="w-12 h-12 text-info mb-4" />
               <h2 className="text-xl font-semibold text-foreground mb-2">Rekap Kas Semua Tanggal</h2>
               <p className="text-muted-foreground max-w-md mb-6">Unduh file CSV untuk melihat riwayat absensi, tagihan, dan tunggakan seluruh atlet di semua tanggal latihan.</p>
 
               <button
                 onClick={exportToCSV}
-                className="flex items-center justify-center gap-2 rounded-xl bg-white text-black px-6 py-3 font-semibold transition-all hover:bg-slate-200 active:scale-95"
+                className="flex items-center justify-center gap-2 rounded-xl bg-white text-black px-6 py-3 font-semibold transition-all hover:bg-secondary active:scale-95"
               >
                 <Download className="h-4 w-4" />
                 Export Rekap Kas (CSV)
@@ -887,7 +887,7 @@ export default function KasPage() {
                   )
                 ) : (
                   <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                    <div className="rounded-xl border border-ribbon/30 bg-red-500/5 p-4 flex flex-col justify-between">
+                    <div className="rounded-xl border border-ribbon/30 bg-ribbon/5 p-4 flex flex-col justify-between">
                       <div>
                         <h3 className="font-bold text-foreground text-lg">{selfName}</h3>
                         <p className="text-xs text-muted-foreground mb-3">{selfUnpaid.length}x Latihan Belum Bayar</p>
@@ -924,7 +924,7 @@ export default function KasPage() {
                     if (athleteUnpaid.length === 0) return null;
                     const totalUnpaid = athleteUnpaid.reduce((sum, r) => sum + kasOutstanding(r), 0);
                     return (
-                      <div key={athlete.id} className="rounded-xl border border-ribbon/30 bg-red-500/5 p-4 flex flex-col justify-between">
+                      <div key={athlete.id} className="rounded-xl border border-ribbon/30 bg-ribbon/5 p-4 flex flex-col justify-between">
                         <div>
                           <h3 className="font-bold text-foreground text-lg">{athlete.name}</h3>
                           <p className="text-xs text-muted-foreground mb-3">{athleteUnpaid.length}x Latihan Belum Bayar</p>
@@ -940,7 +940,7 @@ export default function KasPage() {
                               .map(r => ({ record: r, toPay: kasOutstanding(r), selected: false })));
                             setShowBulkModal(true);
                           }}
-                          className={`w-full rounded-lg px-4 py-2 text-sm font-semibold transition-colors ${isKasAdmin ? "bg-ribbon/15 text-[#F0606E] hover:bg-red-500/30" : "bg-card text-subtle cursor-not-allowed"}`}
+                          className={`w-full rounded-lg px-4 py-2 text-sm font-semibold transition-colors ${isKasAdmin ? "bg-ribbon/15 text-[#F0606E] hover:bg-ribbon/30" : "bg-card text-subtle cursor-not-allowed"}`}
                         >
                           Bayar Tagihan
                         </button>
@@ -1021,7 +1021,7 @@ export default function KasPage() {
                     {isKasAdmin && (
                       <>
                         <button onClick={() => handleToggleDebtSettled(debt)} className="text-xs font-semibold text-primary hover:text-primary-hover">{debt.isSettled ? "Batalkan lunas" : "Tandai lunas"}</button>
-                        <button onClick={() => handleDeleteDebt(debt.id!)} aria-label="Hapus hutang" className="text-subtle hover:text-red-400 transition-colors"><Trash2 className="w-4 h-4" /></button>
+                        <button onClick={() => handleDeleteDebt(debt.id!)} aria-label="Hapus hutang" className="text-subtle hover:text-[#F0606E] transition-colors"><Trash2 className="w-4 h-4" /></button>
                       </>
                     )}
                   </div>
@@ -1179,7 +1179,7 @@ export default function KasPage() {
                 </>
               )}
 
-              {statusMessage && !statusMessage.ok && <p role="alert" className="mt-3 rounded-lg border border-ribbon/40 bg-ribbon/10 px-3 py-2 text-xs text-rose-200">{statusMessage.text}</p>}
+              {statusMessage && !statusMessage.ok && <p role="alert" className="mt-3 rounded-lg border border-ribbon/40 bg-ribbon/10 px-3 py-2 text-xs text-[#F0606E]">{statusMessage.text}</p>}
 
               <div className="mt-4 flex gap-3">
                 <button onClick={() => setShowFutureBulkModal(false)} className="flex-1 rounded-xl border border-border px-4 py-3 text-sm font-medium text-foreground hover:bg-secondary">Batal</button>
@@ -1248,7 +1248,7 @@ export default function KasPage() {
                 </div>
                 <div className="mt-8 flex gap-3">
                   <button type="button" onClick={() => setShowTrxModal(false)} className="flex-1 rounded-xl border border-border bg-transparent px-4 py-3 text-sm font-medium text-foreground hover:bg-secondary">Batal</button>
-                  <button type="submit" disabled={isSubmitting} className="flex-1 rounded-xl bg-indigo-500 px-4 py-3 text-sm font-bold text-foreground hover:bg-indigo-400 disabled:opacity-50">
+                  <button type="submit" disabled={isSubmitting} className="flex-1 rounded-xl bg-primary px-4 py-3 text-sm font-bold text-primary-foreground hover:bg-primary-hover disabled:opacity-50">
                     {isSubmitting ? "Menyimpan..." : "Simpan Transaksi"}
                   </button>
                 </div>
@@ -1289,7 +1289,7 @@ export default function KasPage() {
                 </div>
                 <div className="mt-8 flex gap-3">
                   <button type="button" onClick={() => setShowDebtModal(false)} className="flex-1 rounded-xl border border-border bg-transparent px-4 py-3 text-sm font-medium text-foreground hover:bg-secondary">Batal</button>
-                  <button type="submit" disabled={isSubmitting} className="flex-1 rounded-xl bg-rose-500 px-4 py-3 text-sm font-bold text-white hover:bg-rose-400 disabled:opacity-50">
+                  <button type="submit" disabled={isSubmitting} className="flex-1 rounded-xl bg-ribbon px-4 py-3 text-sm font-bold text-white hover:bg-ribbon/85 disabled:opacity-50">
                     {isSubmitting ? "Menyimpan..." : "Simpan Hutang"}
                   </button>
                 </div>
@@ -1370,7 +1370,7 @@ export default function KasPage() {
                   </ul>
                 </div>
                 {bulkPaymentRecords.length === 0 && <p className="mt-3 text-center text-sm text-success">Tidak ada tunggakan tersisa untuk atlet ini.</p>}
-                {statusMessage && <p role="status" className={`mt-3 rounded-lg border px-3 py-2 text-xs ${statusMessage.ok ? "border-success/30 bg-success/10 text-emerald-200" : "border-ribbon/40 bg-ribbon/10 text-rose-200"}`}>{statusMessage.text}</p>}
+                {statusMessage && <p role="status" className={`mt-3 rounded-lg border px-3 py-2 text-xs ${statusMessage.ok ? "border-success/30 bg-success/10 text-success" : "border-ribbon/40 bg-ribbon/10 text-[#F0606E]"}`}>{statusMessage.text}</p>}
 
                 <div className="mt-4 rounded-xl bg-card border border-border p-4">
                   <div className="flex justify-between items-center">

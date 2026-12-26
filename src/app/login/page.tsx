@@ -36,7 +36,7 @@ export default function LoginPage() {
         className={`mx-auto w-full max-w-sm rounded-2xl border p-8 ${glassCardClass}`}
       >
         <div className="mb-8 flex flex-col items-center gap-4">
-          <div className="flex h-20 w-20 items-center justify-center rounded-2xl border border-border bg-secondary shadow-cyan-500/10">
+          <div className="flex h-20 w-20 items-center justify-center rounded-2xl border border-border bg-secondary ">
             <Image
               src="/logo-crown-new.png"
               alt="Crown Allstar"

@@ -21,7 +21,7 @@ function PaceHint({ s }: { s: number | null }) {
   if (s === null) return null;
   const walk = s >= WALK_PACE_S_PER_KM;
   return (
-    <span className={walk ? "rounded-full bg-amber-500/15 px-2 py-0.5 text-xs font-medium text-amber-200" : "rounded-full bg-emerald-500/15 px-2 py-0.5 text-xs font-medium text-emerald-200"}>
+    <span className={walk ? "rounded-full bg-warning/15 px-2 py-0.5 text-xs font-medium text-warning" : "rounded-full bg-success/15 px-2 py-0.5 text-xs font-medium text-success"}>
       {walk ? "Banyak jalan" : "Lari"}
     </span>
   );

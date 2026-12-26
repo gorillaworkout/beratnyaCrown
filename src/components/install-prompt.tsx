@@ -120,7 +120,7 @@ export function InstallPrompt() {
   if (isInstalled || dismissed) return null;
 
   return (
-    <div className="relative overflow-hidden rounded-2xl border border-warning/30 from-amber-500/10 via-amber-600/5 to-transparent p-4 shadow-amber-500/5">
+    <div className="surface relative p-4">
       <button
         onClick={handleDismiss}
         className="absolute top-2 right-2 p-1.5 rounded-full text-muted-foreground hover:text-foreground hover:bg-secondary transition-colors z-10"
@@ -130,8 +130,8 @@ export function InstallPrompt() {
       </button>
 
       <div className="flex items-center gap-3 mb-3">
-        <div className="flex-shrink-0 rounded-xl from-amber-500 to-amber-700 p-2.5 shadow-amber-500/20">
-          <Download className="h-5 w-5 text-foreground" />
+        <div className="flex-shrink-0 rounded-lg bg-primary/15 p-2.5 text-primary">
+          <Download className="h-5 w-5" />
         </div>
         <div>
           <h3 className="font-bold text-foreground text-sm sm:text-base">
@@ -147,9 +147,9 @@ export function InstallPrompt() {
       {canInstall && (
         <button
           onClick={handleInstall}
-          className="w-full rounded-xl from-amber-500 to-amber-600 hover:from-amber-400 hover:to-amber-500 text-black font-bold text-sm px-4 py-3 transition-all shadow-amber-500/20 hover:shadow-amber-500/30 active:scale-[0.98] mb-3"
+          className="tap w-full rounded-lg bg-primary px-4 py-3 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary-hover mb-3"
         >
-          ⚡ Install Sekarang
+          Install sekarang
         </button>
       )}
 
@@ -163,11 +163,11 @@ export function InstallPrompt() {
               </p>
             </div>
           )}
-          <p className="text-xs font-semibold text-warning ">
+          <p className="text-xs font-semibold text-foreground">
             Cara Install di iPhone:
           </p>
           <div className="flex items-start gap-3 rounded-lg bg-card border border-border p-3">
-            <div className="flex-shrink-0 w-7 h-7 rounded-full bg-warning/15 flex items-center justify-center text-warning font-bold text-xs mt-0.5">
+            <div className="flex-shrink-0 w-7 h-7 rounded-full bg-secondary flex items-center justify-center text-foreground font-bold text-xs mt-0.5">
               1
             </div>
             <div className="text-sm text-foreground/80">
@@ -176,15 +176,15 @@ export function InstallPrompt() {
             </div>
           </div>
           <div className="flex items-start gap-3 rounded-lg bg-card border border-border p-3">
-            <div className="flex-shrink-0 w-7 h-7 rounded-full bg-warning/15 flex items-center justify-center text-warning font-bold text-xs mt-0.5">
+            <div className="flex-shrink-0 w-7 h-7 rounded-full bg-secondary flex items-center justify-center text-foreground font-bold text-xs mt-0.5">
               2
             </div>
             <div className="text-sm text-foreground/80">
-              <p>Tap tombol <Share className="inline h-4 w-4 text-blue-400 -mt-0.5 mx-0.5" /> <strong className="text-foreground">Share</strong> di <strong className="text-foreground">bawah layar</strong> (kotak dengan panah ke atas)</p>
+              <p>Tap tombol <Share className="inline h-4 w-4 text-info -mt-0.5 mx-0.5" /> <strong className="text-foreground">Share</strong> di <strong className="text-foreground">bawah layar</strong> (kotak dengan panah ke atas)</p>
             </div>
           </div>
           <div className="flex items-start gap-3 rounded-lg bg-card border border-border p-3">
-            <div className="flex-shrink-0 w-7 h-7 rounded-full bg-warning/15 flex items-center justify-center text-warning font-bold text-xs mt-0.5">
+            <div className="flex-shrink-0 w-7 h-7 rounded-full bg-secondary flex items-center justify-center text-foreground font-bold text-xs mt-0.5">
               3
             </div>
             <div className="text-sm text-foreground/80">
@@ -195,7 +195,7 @@ export function InstallPrompt() {
             </div>
           </div>
           <div className="flex items-start gap-3 rounded-lg bg-card border border-border p-3">
-            <div className="flex-shrink-0 w-7 h-7 rounded-full bg-warning/15 flex items-center justify-center text-warning font-bold text-xs mt-0.5">
+            <div className="flex-shrink-0 w-7 h-7 rounded-full bg-secondary flex items-center justify-center text-foreground font-bold text-xs mt-0.5">
               4
             </div>
             <div className="text-sm text-foreground/80">
@@ -209,11 +209,11 @@ export function InstallPrompt() {
       {/* Android Chrome (no prompt yet) */}
       {!canInstall && platform === "android" && (
         <div className="space-y-2.5">
-          <p className="text-xs font-semibold text-warning ">
+          <p className="text-xs font-semibold text-foreground">
             Cara Install (Chrome):
           </p>
           <div className="flex items-center gap-3 rounded-lg bg-card border border-border p-3">
-            <div className="flex-shrink-0 w-7 h-7 rounded-full bg-warning/15 flex items-center justify-center text-warning font-bold text-xs">
+            <div className="flex-shrink-0 w-7 h-7 rounded-full bg-secondary flex items-center justify-center text-foreground font-bold text-xs">
               1
             </div>
             <span className="text-sm text-foreground/80">
@@ -223,7 +223,7 @@ export function InstallPrompt() {
             </span>
           </div>
           <div className="flex items-center gap-3 rounded-lg bg-card border border-border p-3">
-            <div className="flex-shrink-0 w-7 h-7 rounded-full bg-warning/15 flex items-center justify-center text-warning font-bold text-xs">
+            <div className="flex-shrink-0 w-7 h-7 rounded-full bg-secondary flex items-center justify-center text-foreground font-bold text-xs">
               2
             </div>
             <span className="text-sm text-foreground/80">
@@ -236,7 +236,7 @@ export function InstallPrompt() {
             </span>
           </div>
           <div className="flex items-center gap-3 rounded-lg bg-card border border-border p-3">
-            <div className="flex-shrink-0 w-7 h-7 rounded-full bg-warning/15 flex items-center justify-center text-warning font-bold text-xs">
+            <div className="flex-shrink-0 w-7 h-7 rounded-full bg-secondary flex items-center justify-center text-foreground font-bold text-xs">
               3
             </div>
             <span className="text-sm text-foreground/80">
@@ -249,11 +249,11 @@ export function InstallPrompt() {
 
       {!canInstall && platform === "desktop" && (
         <div className="space-y-2.5">
-          <p className="text-xs font-semibold text-warning ">
+          <p className="text-xs font-semibold text-foreground">
             Cara Install (Desktop Chrome):
           </p>
           <div className="flex items-center gap-3 rounded-lg bg-card border border-border p-3">
-            <div className="flex-shrink-0 w-7 h-7 rounded-full bg-warning/15 flex items-center justify-center text-warning font-bold text-xs">
+            <div className="flex-shrink-0 w-7 h-7 rounded-full bg-secondary flex items-center justify-center text-foreground font-bold text-xs">
               1
             </div>
             <span className="text-sm text-foreground/80">
@@ -261,7 +261,7 @@ export function InstallPrompt() {
             </span>
           </div>
           <div className="flex items-center gap-3 rounded-lg bg-card border border-border p-3">
-            <div className="flex-shrink-0 w-7 h-7 rounded-full bg-warning/15 flex items-center justify-center text-warning font-bold text-xs">
+            <div className="flex-shrink-0 w-7 h-7 rounded-full bg-secondary flex items-center justify-center text-foreground font-bold text-xs">
               2
             </div>
             <span className="text-sm text-foreground/80">
@@ -304,7 +304,7 @@ export function InstallLink() {
         setShow(false);
         window.scrollTo({ top: 0, behavior: "smooth" });
       }}
-      className="text-xs text-amber-400/60 hover:text-amber-400 transition-colors"
+      className="text-xs text-warning hover:text-warning transition-colors"
     >
       📲 Install CrownHub di HP
     </button>

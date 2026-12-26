@@ -77,7 +77,7 @@ export function IcaGate() {
 
   return (
     <div className="flex min-h-screen items-center justify-center p-4 text-foreground">
-      <div role="dialog" aria-modal="true" aria-labelledby="ica-title" className="w-full max-w-md rounded-2xl border border-border bg-neutral-950 p-5 sm:p-6">
+      <div role="dialog" aria-modal="true" aria-labelledby="ica-title" className="w-full max-w-md rounded-2xl border border-border bg-card p-5 sm:p-6">
         <div className="mb-5 flex items-center gap-3">
           <Image src="/logo-crown-new.png" alt="" width={40} height={40} />
           <div className="min-w-0">
@@ -90,7 +90,7 @@ export function IcaGate() {
 
         {step === "code" && (
           <form className="space-y-4" onSubmit={(e) => { e.preventDefault(); void run(async () => { setMaskedName((await api({ action: "lookup", memberCode })).maskedName); setStep("confirm"); }); }}>
-            {revoked && <p className="rounded-lg border border-warning/30 bg-warning/10 p-3 text-sm text-amber-200">Akses akun ini dicabut admin. Masukkan ID ICA milikmu sendiri, atau hubungi admin Crown.</p>}
+            {revoked && <p className="rounded-lg border border-warning/30 bg-warning/10 p-3 text-sm text-warning">Akses akun ini dicabut admin. Masukkan ID ICA milikmu sendiri, atau hubungi admin Crown.</p>}
             <p className="text-sm text-muted-foreground">Untuk membuka web Crown, masukkan nomor ID yang tertulis di ID card ICA kamu. Cukup sekali.</p>
             <label className="block space-y-1.5">
               <span className="text-xs font-medium text-muted-foreground">Nomor ID ICA</span>
@@ -118,15 +118,15 @@ export function IcaGate() {
 
         {step === "taken" && (
           <div className="space-y-4">
-            <p className="rounded-lg border border-warning/30 bg-warning/10 p-3 text-sm text-amber-200">Nomor ID {memberCode} sudah dipakai akun Google lain. Kalau itu akun lamamu, keluar lalu masuk dengan akun itu.</p>
-            <Button disabled={busy} onClick={() => void run(async () => { await api({ action: "report", memberCode }); setStep("reported"); })} className="h-11 w-full bg-amber-600 text-white hover:bg-amber-500">{busy ? "Mengirim..." : "Ini ID saya, laporkan ke admin"}</Button>
+            <p className="rounded-lg border border-warning/30 bg-warning/10 p-3 text-sm text-warning">Nomor ID {memberCode} sudah dipakai akun Google lain. Kalau itu akun lamamu, keluar lalu masuk dengan akun itu.</p>
+            <Button disabled={busy} onClick={() => void run(async () => { await api({ action: "report", memberCode }); setStep("reported"); })} className="h-11 w-full bg-primary text-primary-foreground hover:bg-primary-hover">{busy ? "Mengirim..." : "Ini ID saya, laporkan ke admin"}</Button>
             <Button variant="outline" disabled={busy} onClick={back} className="h-11 w-full border-border bg-transparent">Ganti nomor</Button>
           </div>
         )}
 
         {step === "reported" && (
           <div className="space-y-4">
-            <p className="rounded-lg border border-success/30 bg-success/10 p-3 text-sm text-emerald-200">Laporan terkirim. Setelah admin memeriksa, buka lagi halaman ini dan masukkan nomor ID-mu.</p>
+            <p className="rounded-lg border border-success/30 bg-success/10 p-3 text-sm text-success">Laporan terkirim. Setelah admin memeriksa, buka lagi halaman ini dan masukkan nomor ID-mu.</p>
             <Button variant="outline" onClick={back} className="h-11 w-full border-border bg-transparent">Kembali</Button>
           </div>
         )}
