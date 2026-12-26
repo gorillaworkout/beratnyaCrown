@@ -42,7 +42,7 @@ function Stat({ icon: Icon, label, value, unit }: { icon: typeof Users; label: s
 
 function Notice({ children }: { children: React.ReactNode }) {
   return (
-    <div role="status" className="flex items-start gap-2 rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-2.5 text-sm text-amber-100">
+    <div role="status" className="flex items-start gap-2 rounded-lg border border-warning/30 bg-warning/10 px-3 py-2.5 text-sm text-amber-100">
       <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
       <div>{children}</div>
     </div>
@@ -54,7 +54,7 @@ function MissingWeekBanner({ week, daysLeft, onPaste }: { week: string; daysLeft
   const deadline = new Date(`${stravaDeadline(week)}T00:00:00Z`).toLocaleDateString("id-ID", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" });
   return (
     <div role="alert" className={`flex flex-col gap-3 rounded-xl border-2 p-4 sm:flex-row sm:items-center ${urgent ? "border-red-500/60 bg-red-500/15 text-red-50" : "border-amber-400/60 bg-amber-500/15 text-amber-50"}`}>
-      <BellRing className={`h-7 w-7 shrink-0 ${urgent ? "text-red-400" : "text-amber-400"}`} aria-hidden />
+      <BellRing className={`h-7 w-7 shrink-0 ${urgent ? "text-[#F0606E]" : "text-warning"}`} aria-hidden />
       <div className="min-w-0 flex-1 space-y-1">
         <p className="text-base font-bold">Leaderboard {weekNo(week)} ({weekDates(week)}) belum disimpan</p>
         <p className="text-sm opacity-90">
@@ -159,18 +159,18 @@ export default function CatatanLariPage() {
   const currentWeek = weekKeyOf(new Date());
 
   return (
-    <div className="theme-dark min-h-screen bg-[radial-gradient(circle_at_top,_#1a1a1a,_#050505_55%,_#000_100%)] text-foreground">
+    <div className="theme-dark min-h-screen text-foreground">
     <div className="mx-auto w-full max-w-5xl space-y-4 p-4 sm:space-y-6 sm:p-6">
       <header className="flex items-start gap-3">
         <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary"><Footprints className="h-6 w-6" aria-hidden /></div>
         <div className="min-w-0">
-          <h1 className="text-2xl font-bold tracking-tight">Catatan Lari</h1>
+          <h1 className="display text-4xl text-foreground md:text-5xl">Catatan Lari</h1>
           <p className="text-sm text-muted-foreground">Leaderboard club Strava Crown. Strava reset tiap Minggu 23.59 WIB, di sini semua minggu dijumlah sampai Kejurnas.</p>
         </div>
       </header>
 
       {msg && (
-        <div role={msg.error ? "alert" : "status"} className={msg.error ? "rounded-lg border border-destructive/40 bg-destructive/10 px-3 py-2.5 text-sm text-destructive" : "rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-3 py-2.5 text-sm text-emerald-100"}>
+        <div role={msg.error ? "alert" : "status"} className={msg.error ? "rounded-lg border border-destructive/40 bg-destructive/10 px-3 py-2.5 text-sm text-destructive" : "rounded-lg border border-success/30 bg-success/10 px-3 py-2.5 text-sm text-emerald-100"}>
           {msg.text}
         </div>
       )}
@@ -204,7 +204,7 @@ export default function CatatanLariPage() {
         <TabsContent value="total" className="mt-0">
           <Card>
             <CardHeader className="p-4 pb-2 sm:p-6 sm:pb-3">
-              <CardTitle className="flex items-center gap-2 text-lg"><Trophy className="h-5 w-5 text-amber-400" aria-hidden />Leaderboard Total</CardTitle>
+              <CardTitle className="flex items-center gap-2 text-lg"><Trophy className="h-5 w-5 text-warning" aria-hidden />Leaderboard Total</CardTitle>
               <CardDescription>
                 {season ? <>Sejak {weekNo(season.startWeek)} ({weekDates(season.startWeek)}) · {season.countedWeeks.length} minggu tercatat. Minggu berjalan masuk setelah dicatat.</> : "Memuat…"}
               </CardDescription>

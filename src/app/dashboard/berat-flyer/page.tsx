@@ -132,11 +132,11 @@ const keepTrainingNote = "Pertahankan pola latihan.";
 const missingGoalNote = "Goal wajib diisi agar progres terhitung.";
 
 const glassCardClass =
-  "border-white/20 bg-white/10 backdrop-blur-xl text-slate-100 shadow-[0_8px_30px_rgba(0,0,0,0.35)]";
+  "border-border bg-secondary  text-foreground shadow-[0_8px_30px_rgba(0,0,0,0.35)]";
 const glassFieldClass =
-  "border-white/20 bg-white/10 text-slate-100 placeholder:text-slate-400 focus-visible:ring-white/40";
+  "border-border bg-secondary text-foreground placeholder:text-subtle focus-visible:ring-white/40";
 const glassButtonClass =
-  "border-white/30 bg-white/10 text-slate-100 hover:bg-white/20 focus-visible:ring-white/40";
+  "border-white/30 bg-secondary text-foreground hover:bg-secondary focus-visible:ring-white/40";
 
 const getTodayDateValue = () => {
   const now = new Date();
@@ -843,13 +843,13 @@ export default function DashboardPage() {
 
   
   return (
-    <main className="min-h-screen bg-[radial-gradient(circle_at_top,_#1a1a1a,_#050505_55%,_#000_100%)] p-4 text-slate-100 sm:p-6">
+    <main className="min-h-screen p-4 text-foreground sm:p-6">
       <div className="mx-auto flex w-full max-w-6xl flex-col gap-6">
         <header
           className={`flex flex-wrap items-center justify-between gap-4 rounded-2xl border p-6 ${glassCardClass}`}
         >
           <div className="flex items-center gap-4">
-            <div className="flex h-12 w-12 items-center justify-center rounded-xl border border-white/20 bg-white/10">
+            <div className="flex h-12 w-12 items-center justify-center rounded-xl border border-border bg-secondary">
               <Image
                 src="/logo-crown-new.png"
                 alt="Crown Allstar"
@@ -860,14 +860,14 @@ export default function DashboardPage() {
               />
             </div>
             <div>
-              <p className="text-sm uppercase tracking-[0.24em] text-slate-300">
+              <p className="text-sm uppercase tracking-[0.24em] text-foreground/80">
                 Crown Allstar
               </p>
-              <h1 className="text-2xl font-semibold">Dashboard Catatan Berat</h1>
-              <p className="text-sm text-slate-300">
+              <h1 className="display text-4xl text-foreground md:text-5xl">Dashboard Catatan Berat</h1>
+              <p className="text-sm text-foreground/80">
                 Update terakhir: {lastUpdated ? formatDate(lastUpdated) : "Belum ada data"}
               </p>
-              <p className="text-xs text-slate-400">
+              <p className="text-xs text-muted-foreground">
                 {isAdmin ? "Mode Admin Aktif" : "Mode Publik (Read-only)"}
               </p>
             </div>
@@ -878,7 +878,7 @@ export default function DashboardPage() {
               type="button"
               variant="outline"
               onClick={() => { setResetError(""); setResetConfirmText(""); setResetDialogOpen(true); }}
-              className="border-red-500/40 bg-red-500/10 text-red-200 hover:bg-red-500/20 hover:text-red-100"
+              className="border-red-500/40 bg-ribbon/10 text-red-200 hover:bg-red-500/20 hover:text-red-100"
             >
               Reset Sesi Latihan
             </Button>
@@ -886,24 +886,24 @@ export default function DashboardPage() {
         </header>
 
         <Dialog open={resetDialogOpen} onOpenChange={setResetDialogOpen}>
-          <DialogContent className="border-white/10 bg-slate-950 text-white">
+          <DialogContent className="border-border bg-slate-950 text-white">
             <DialogHeader>
-              <DialogTitle className="text-red-300">Reset Sesi Latihan</DialogTitle>
-              <DialogDescription className="text-slate-300">
+              <DialogTitle className="text-[#F0606E]">Reset Sesi Latihan</DialogTitle>
+              <DialogDescription className="text-foreground/80">
                 Seluruh riwayat log berat semua athlete akan dihapus permanen dan
                 tidak bisa dikembalikan. Nama athlete, berat terakhir, dan goal
                 tetap tersimpan sebagai titik awal sesi baru.
               </DialogDescription>
             </DialogHeader>
             <div className="space-y-2">
-              <Label htmlFor="reset-confirm">Ketik <span className="font-semibold text-red-300">RESET</span> untuk konfirmasi</Label>
+              <Label htmlFor="reset-confirm">Ketik <span className="font-semibold text-[#F0606E]">RESET</span> untuk konfirmasi</Label>
               <Input
                 id="reset-confirm"
                 value={resetConfirmText}
                 onChange={(event) => setResetConfirmText(event.target.value)}
                 placeholder="RESET"
                 autoComplete="off"
-                className="bg-black/40 border-white/10"
+                className="bg-black/40 border-border"
               />
               {resetError ? <p className="text-sm text-destructive">{resetError}</p> : null}
             </div>
@@ -915,7 +915,7 @@ export default function DashboardPage() {
                 type="button"
                 onClick={handleResetSession}
                 disabled={isResetting || resetConfirmText.trim().toUpperCase() !== "RESET"}
-                className="bg-red-600 text-white hover:bg-red-500"
+                className="bg-ribbon text-white hover:bg-ribbon/90"
               >
                 {isResetting ? "Menghapus..." : "Hapus & Mulai Sesi Baru"}
               </Button>
@@ -953,7 +953,7 @@ export default function DashboardPage() {
             <Card className={glassCardClass}>
               <CardHeader>
                 <CardTitle>Tambah Athlete</CardTitle>
-                <CardDescription className="text-slate-300">
+                <CardDescription className="text-foreground/80">
                   Simpan athlete baru ke Firestore.
                 </CardDescription>
               </CardHeader>
@@ -1021,7 +1021,7 @@ export default function DashboardPage() {
             <Card className={glassCardClass}>
               <CardHeader>
                 <CardTitle>Update Berat</CardTitle>
-                <CardDescription className="text-slate-300">
+                <CardDescription className="text-foreground/80">
                   Catat perubahan berat terbaru athlete.
                 </CardDescription>
               </CardHeader>
@@ -1099,8 +1099,8 @@ export default function DashboardPage() {
             </Card>
           </section>
         ) : (
-          <div className="rounded-xl border border-white/10 bg-white/5 p-4 text-center backdrop-blur-md">
-            <p className="text-sm text-slate-400">Mode Publik. Anda dapat melihat progress athlete di bawah.</p>
+          <div className="rounded-xl border border-border bg-card p-4 text-center">
+            <p className="text-sm text-muted-foreground">Mode Publik. Anda dapat melihat progress athlete di bawah.</p>
           </div>
         )}
 
@@ -1109,12 +1109,12 @@ export default function DashboardPage() {
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
                 <CardTitle>📋 Daftar Perbandingan Berat Athlete</CardTitle>
-                <CardDescription className="text-slate-300">
+                <CardDescription className="text-foreground/80">
                   Menampilkan 5 data timbang terbaru. Klik athlete untuk detail lengkap.
                 </CardDescription>
               </div>
               {lastUpdated && (
-                <Badge className="bg-cyan-500/25 text-cyan-100 text-sm px-3 py-1">
+                <Badge className="bg-cyan-500/25 text-foreground text-sm px-3 py-1">
                   📅 {formatDate(lastUpdated)}
                 </Badge>
               )}
@@ -1122,20 +1122,20 @@ export default function DashboardPage() {
           </CardHeader>
           <CardContent>
             {allLogsLoading ? (
-              <p className="text-sm text-slate-300">Memuat data timbang...</p>
+              <p className="text-sm text-foreground/80">Memuat data timbang...</p>
             ) : (
               <div className="overflow-x-auto">
-                <Table className="min-w-[600px] text-slate-100">
+                <Table className="min-w-[600px] text-foreground">
                   <TableHeader>
                     <TableRow>
-                      <TableHead className="text-slate-300 sticky left-0 bg-black/80 backdrop-blur-sm z-10 min-w-[120px]">Atlet</TableHead>
-                      <TableHead className="text-slate-300 text-center">Goal</TableHead>
+                      <TableHead className="text-foreground/80 sticky left-0 bg-black/80 z-10 min-w-[120px]">Atlet</TableHead>
+                      <TableHead className="text-foreground/80 text-center">Goal</TableHead>
                       {allTrainingDates.map((dateStr) => {
                         const d = new Date(`${dateStr}T00:00:00`);
                         return (
-                          <TableHead key={dateStr} className="text-slate-300 text-center min-w-[80px]">
+                          <TableHead key={dateStr} className="text-foreground/80 text-center min-w-[80px]">
                             <div className="text-xs">{d.toLocaleDateString("id-ID", { day: "2-digit", month: "short" })}</div>
-                            <div className="text-[10px] text-slate-400">{d.getFullYear()}</div>
+                            <div className="text-[10px] text-muted-foreground">{d.getFullYear()}</div>
                           </TableHead>
                         );
                       })}
@@ -1144,13 +1144,13 @@ export default function DashboardPage() {
                   <TableBody>
                     {loading ? (
                       <TableRow>
-                        <TableCell colSpan={allTrainingDates.length + 3} className="text-center text-sm text-slate-300">
+                        <TableCell colSpan={allTrainingDates.length + 3} className="text-center text-sm text-foreground/80">
                           Memuat data...
                         </TableCell>
                       </TableRow>
                     ) : athletes.length === 0 ? (
                       <TableRow>
-                        <TableCell colSpan={allTrainingDates.length + 3} className="text-center text-sm text-slate-300">
+                        <TableCell colSpan={allTrainingDates.length + 3} className="text-center text-sm text-foreground/80">
                           Belum ada data athlete.
                         </TableCell>
                       </TableRow>
@@ -1166,7 +1166,7 @@ export default function DashboardPage() {
                         return (
                           <TableRow
                             key={athlete.id}
-                            className={`cursor-pointer hover:bg-white/10 transition-colors ${isSelected ? "bg-white/15" : idx % 2 === 0 ? "bg-white/[0.02]" : "bg-white/[0.06]"}`}
+                            className={`cursor-pointer hover:bg-secondary transition-colors ${isSelected ? "bg-secondary" : idx % 2 === 0 ? "bg-card" : "bg-white/[0.06]"}`}
                             onClick={() => setDetailAthleteId(athlete.id)}
                             role="button"
                             tabIndex={0}
@@ -1177,7 +1177,7 @@ export default function DashboardPage() {
                               }
                             }}
                           >
-                            <TableCell className="sticky left-0 bg-black/80 backdrop-blur-sm z-10 font-medium">
+                            <TableCell className="sticky left-0 bg-black/80 z-10 font-medium">
                               {athlete.name}
                             </TableCell>
                             <TableCell className="text-center text-xs">
@@ -1194,13 +1194,13 @@ export default function DashboardPage() {
                                     <div>
                                       <span className="font-semibold text-sm">{log.weight.toFixed(1)}</span>
                                       {logDelta !== null && (
-                                        <div className={`text-[10px] ${logDelta < 0 ? "text-emerald-400" : logDelta > 0 ? "text-rose-400" : "text-slate-400"}`}>
+                                        <div className={`text-[10px] ${logDelta < 0 ? "text-success" : logDelta > 0 ? "text-[#F0606E]" : "text-muted-foreground"}`}>
                                           {logDelta > 0 ? "+" : ""}{logDelta.toFixed(1)}
                                         </div>
                                       )}
                                     </div>
                                   ) : (
-                                    <span className="text-slate-600">-</span>
+                                    <span className="text-subtle">-</span>
                                   )}
                                 </TableCell>
                               );
@@ -1222,7 +1222,7 @@ export default function DashboardPage() {
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
                 <CardTitle>⚠️ Daftar Athlete Kena Hukuman</CardTitle>
-                <CardDescription className="text-slate-300">
+                <CardDescription className="text-foreground/80">
                   Athlete yang tidak menunjukkan progres menuju goal berat.
                 </CardDescription>
               </div>
@@ -1233,26 +1233,26 @@ export default function DashboardPage() {
           </CardHeader>
           <CardContent>
             {penaltyLoading ? (
-              <p className="text-sm text-slate-300">Memuat data hukuman...</p>
+              <p className="text-sm text-foreground/80">Memuat data hukuman...</p>
             ) : penaltyInfos.length === 0 ? (
-              <p className="text-sm text-emerald-300">✅ Semua athlete menunjukkan progres!</p>
+              <p className="text-sm text-success">✅ Semua athlete menunjukkan progres!</p>
             ) : (
               <div className="overflow-x-auto">
-                <Table className="min-w-[650px] text-slate-100">
+                <Table className="min-w-[650px] text-foreground">
                   <TableHeader>
                     <TableRow>
-                      <TableHead className="text-slate-300 w-10">No</TableHead>
-                      <TableHead className="text-slate-300">Nama</TableHead>
-                      <TableHead className="text-slate-300">Berat</TableHead>
-                      <TableHead className="text-slate-300">Goal</TableHead>
-                      <TableHead className="text-slate-300">Streak</TableHead>
-                      <TableHead className="text-slate-300">Level</TableHead>
-                      <TableHead className="text-slate-300">Detail Hukuman</TableHead>
+                      <TableHead className="text-foreground/80 w-10">No</TableHead>
+                      <TableHead className="text-foreground/80">Nama</TableHead>
+                      <TableHead className="text-foreground/80">Berat</TableHead>
+                      <TableHead className="text-foreground/80">Goal</TableHead>
+                      <TableHead className="text-foreground/80">Streak</TableHead>
+                      <TableHead className="text-foreground/80">Level</TableHead>
+                      <TableHead className="text-foreground/80">Detail Hukuman</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
                     {penaltyInfos.map((info, i) => (
-                      <TableRow key={info.athleteId} className={`hover:bg-white/10 ${i % 2 === 0 ? "bg-white/[0.02]" : "bg-white/[0.06]"}`}>
+                      <TableRow key={info.athleteId} className={`hover:bg-secondary ${i % 2 === 0 ? "bg-card" : "bg-white/[0.06]"}`}>
                         <TableCell className="text-sm">{i + 1}</TableCell>
                         <TableCell className="font-medium">{info.athleteName}</TableCell>
                         <TableCell>{info.currentWeight.toFixed(1)} kg</TableCell>
@@ -1265,10 +1265,10 @@ export default function DashboardPage() {
                             <Badge className="bg-amber-500/30 text-amber-100 text-xs">Level {info.penalty.level}</Badge>
                           ) : "-"}
                         </TableCell>
-                        <TableCell className="text-xs text-slate-300 max-w-[200px]">
+                        <TableCell className="text-xs text-foreground/80 max-w-[200px]">
                           {info.penalty ? (
                             <div>
-                              <span className="font-medium text-slate-200">{info.penalty.duration}</span>
+                              <span className="font-medium text-foreground">{info.penalty.duration}</span>
                               {" • "}{info.penalty.rounds}
                               <br />
                               {info.penalty.exercises.slice(0, 3).join(", ")}
@@ -1288,7 +1288,7 @@ export default function DashboardPage() {
         <Card className={glassCardClass}>
           <CardHeader>
             <CardTitle>Riwayat Berat Athlete</CardTitle>
-            <CardDescription className="text-slate-300">
+            <CardDescription className="text-foreground/80">
               Klik baris athlete di atas untuk melihat riwayat lengkap.
             </CardDescription>
           </CardHeader>
@@ -1300,9 +1300,9 @@ export default function DashboardPage() {
                     <p className="text-lg font-semibold">
                       {detailAthlete?.name ?? "Athlete"}
                     </p>
-                    <p className="text-xs text-slate-300">ID: {detailAthleteId}</p>
+                    <p className="text-xs text-foreground/80">ID: {detailAthleteId}</p>
                   </div>
-                  <Badge className="bg-cyan-500/25 text-cyan-100">
+                  <Badge className="bg-cyan-500/25 text-foreground">
                     Goal:{" "}
                     {detailAthlete?.goalWeight !== null &&
                     detailAthlete?.goalWeight !== undefined
@@ -1316,33 +1316,33 @@ export default function DashboardPage() {
                     <p className="text-xs uppercase tracking-wide text-cyan-100/80">
                       Goal Berat
                     </p>
-                    <p className="mt-1 text-2xl font-bold text-cyan-100">
+                    <p className="mt-1 text-2xl font-bold text-foreground">
                       {detailAthlete?.goalWeight !== null &&
                       detailAthlete?.goalWeight !== undefined
                         ? `${detailAthlete.goalWeight.toFixed(1)} kg`
                         : "-"}
                     </p>
                   </div>
-                  <div className="rounded-xl border border-white/10 bg-white/5 p-4">
-                    <p className="text-xs uppercase tracking-wide text-slate-300">
+                  <div className="rounded-xl border border-border bg-card p-4">
+                    <p className="text-xs uppercase tracking-wide text-foreground/80">
                       Berat Terakhir
                     </p>
                     <p className="mt-1 text-2xl font-bold">
                       {latestLog ? `${latestLog.weight.toFixed(1)} kg` : "-"}
                     </p>
                   </div>
-                  <div className="rounded-xl border border-white/10 bg-white/5 p-4">
-                    <p className="text-xs uppercase tracking-wide text-slate-300">
+                  <div className="rounded-xl border border-border bg-card p-4">
+                    <p className="text-xs uppercase tracking-wide text-foreground/80">
                       Selisih Ke Goal
                     </p>
                     <p
                       className={`mt-1 text-2xl font-bold ${
-                        goalGap !== null && goalGap <= 0 ? "text-emerald-300" : "text-rose-300"
+                        goalGap !== null && goalGap <= 0 ? "text-success" : "text-[#F0606E]"
                       }`}
                     >
                       {goalGap === null ? "-" : `${Math.abs(goalGap).toFixed(1)} kg`}
                     </p>
-                    <p className="text-xs text-slate-300">
+                    <p className="text-xs text-foreground/80">
                       {goalGap === null
                         ? "Set goal dulu"
                         : goalGap <= 0
@@ -1353,14 +1353,14 @@ export default function DashboardPage() {
                 </div>
 
                 {goalProgressPercent !== null ? (
-                  <div className="mb-5 rounded-xl border border-white/10 bg-white/5 p-4">
+                  <div className="mb-5 rounded-xl border border-border bg-card p-4">
                     <div className="mb-2 flex items-center justify-between gap-2">
-                      <p className="text-sm text-slate-300">Progress ke Goal</p>
-                      <p className="text-sm font-semibold text-cyan-100">
+                      <p className="text-sm text-foreground/80">Progress ke Goal</p>
+                      <p className="text-sm font-semibold text-foreground">
                         {goalProgressPercent.toFixed(0)}%
                       </p>
                     </div>
-                    <div className="h-2 rounded-full bg-white/10">
+                    <div className="h-2 rounded-full bg-secondary">
                       <div
                         className="h-2 rounded-full bg-cyan-400"
                         style={{ width: `${goalProgressPercent}%` }}
@@ -1371,15 +1371,15 @@ export default function DashboardPage() {
 
                 {logsError ? <p className="text-sm text-destructive">{logsError}</p> : null}
                 {logsLoading ? (
-                  <p className="text-sm text-slate-300">Memuat riwayat...</p>
+                  <p className="text-sm text-foreground/80">Memuat riwayat...</p>
                 ) : (
                   <div className="space-y-4">
-                    <div className="rounded-xl border border-white/10 bg-white/5 p-4">
-                      <p className="text-sm text-slate-300">Hukuman Aktif</p>
+                    <div className="rounded-xl border border-border bg-card p-4">
+                      <p className="text-sm text-foreground/80">Hukuman Aktif</p>
                       {activePenalty ? (
                         <div className="mt-2 space-y-2">
                           <p className="text-base font-semibold">{activePenalty.title}</p>
-                          <p className="text-sm text-slate-300">
+                          <p className="text-sm text-foreground/80">
                             {noProgressStreak}x tanpa progres • {activePenalty.duration} •{" "}
                             {activePenalty.rounds}
                           </p>
@@ -1388,42 +1388,42 @@ export default function DashboardPage() {
                               <li key={item}>{item}</li>
                             ))}
                           </ul>
-                          <p className="text-xs text-slate-400">
+                          <p className="text-xs text-muted-foreground">
                             Wajib diselesaikan penuh sesuai level.
                           </p>
                         </div>
                       ) : (
-                        <p className="mt-2 text-sm text-slate-300">
+                        <p className="mt-2 text-sm text-foreground/80">
                           Tidak ada hukuman aktif. Progress sudah turun.
                         </p>
                       )}
                     </div>
 
                     {weightLogs.length === 0 ? (
-                      <p className="text-sm text-slate-300">
+                      <p className="text-sm text-foreground/80">
                         Belum ada riwayat tersimpan. Data di bawah dari dokumen utama athlete.
                       </p>
                     ) : null}
 
-                    <div className="rounded-xl border border-white/10 bg-white/5 p-1 sm:p-2">
-                      <Table className="w-full table-fixed text-slate-100">
+                    <div className="rounded-xl border border-border bg-card p-1 sm:p-2">
+                      <Table className="w-full table-fixed text-foreground">
                         <TableHeader>
                           <TableRow>
-                            <TableHead className="px-2 py-2 text-xs text-slate-300 sm:text-sm">
+                            <TableHead className="px-2 py-2 text-xs text-foreground/80 sm:text-sm">
                               Tanggal
                             </TableHead>
-                            <TableHead className="px-2 py-2 text-xs text-slate-300 sm:text-sm">
+                            <TableHead className="px-2 py-2 text-xs text-foreground/80 sm:text-sm">
                               Berat (kg)
                             </TableHead>
-                            <TableHead className="px-2 py-2 text-xs text-slate-300 sm:text-sm">
+                            <TableHead className="px-2 py-2 text-xs text-foreground/80 sm:text-sm">
                               Delta (kg)
                             </TableHead>
                           </TableRow>
                         </TableHeader>
                         <TableBody>
                           {historyLogs.length === 0 ? (
-                            <TableRow className="hover:bg-white/5">
-                              <TableCell colSpan={3} className="px-2 py-2 text-xs text-slate-300 sm:text-sm">
+                            <TableRow className="hover:bg-secondary">
+                              <TableCell colSpan={3} className="px-2 py-2 text-xs text-foreground/80 sm:text-sm">
                                 Belum ada data timbang.
                               </TableCell>
                             </TableRow>
@@ -1433,7 +1433,7 @@ export default function DashboardPage() {
                               const delta = previousLog ? log.weight - previousLog.weight : null;
 
                               return (
-                                <TableRow key={log.id} className="hover:bg-white/5">
+                                <TableRow key={log.id} className="hover:bg-secondary">
                                   <TableCell className="px-2 py-2 text-xs sm:text-sm">
                                     {log.trainingDate ? (
                                       <>
@@ -1486,7 +1486,7 @@ export default function DashboardPage() {
                 )}
               </>
             ) : (
-              <p className="text-sm text-slate-300">
+              <p className="text-sm text-foreground/80">
                 Klik baris athlete untuk melihat riwayat lengkap.
               </p>
             )}
@@ -1496,7 +1496,7 @@ export default function DashboardPage() {
         <Card className={glassCardClass}>
           <CardHeader>
             <CardTitle>Hukuman Level</CardTitle>
-            <CardDescription className="text-slate-300">
+            <CardDescription className="text-foreground/80">
               Naik level otomatis jika timbang berulang tanpa progres menuju goal.
             </CardDescription>
           </CardHeader>
@@ -1505,15 +1505,15 @@ export default function DashboardPage() {
               {penaltyPlans.map((plan) => (
                 <div
                   key={plan.level}
-                  className="rounded-xl border border-white/10 bg-white/5 p-4"
+                  className="rounded-xl border border-border bg-card p-4"
                 >
                   <div className="mb-3 flex items-center justify-between gap-2">
                     <p className="font-semibold">{plan.title}</p>
-                    <Badge className="bg-white/20 text-slate-100">
+                    <Badge className="bg-white/20 text-foreground">
                       Level {plan.level}
                     </Badge>
                   </div>
-                  <p className="text-sm text-slate-300">
+                  <p className="text-sm text-foreground/80">
                     {plan.duration} • {plan.rounds}
                   </p>
                   <ul className="list-disc space-y-1 pl-4 text-sm">
@@ -1521,7 +1521,7 @@ export default function DashboardPage() {
                       <li key={exercise}>{exercise}</li>
                     ))}
                   </ul>
-                  <p className="mt-3 text-xs text-slate-400">
+                  <p className="mt-3 text-xs text-muted-foreground">
                     Wajib diselesaikan penuh sesuai level.
                   </p>
                 </div>

@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { useAuth } from "@/lib/auth-context";
 import Image from "next/image";
 
-const glassCardClass = "border-white/10 bg-white/5 backdrop-blur-md shadow-xl";
+const glassCardClass = "border-border bg-card";
 
 export default function LoginPage() {
   const { user, loading, signInWithGoogle, accessDenied } = useAuth();
@@ -19,10 +19,10 @@ export default function LoginPage() {
 
   if (loading) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-[radial-gradient(circle_at_top,_#1a1a1a,_#050505_55%,_#000_100%)]">
+      <div className="flex min-h-screen items-center justify-center">
         <div className="flex flex-col items-center gap-4">
-          <div className="h-10 w-10 animate-spin rounded-full border-2 border-white/20 border-t-cyan-400" />
-          <p className="text-sm text-slate-400">Memuat...</p>
+          <div className="h-10 w-10 animate-spin rounded-full border-2 border-border border-t-primary" />
+          <p className="text-sm text-muted-foreground">Memuat...</p>
         </div>
       </div>
     );
@@ -31,12 +31,12 @@ export default function LoginPage() {
   if (user) return null;
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-[radial-gradient(circle_at_top,_#1a1a1a,_#050505_55%,_#000_100%)] p-4">
+    <div className="flex min-h-screen items-center justify-center p-4">
       <div
         className={`mx-auto w-full max-w-sm rounded-2xl border p-8 ${glassCardClass}`}
       >
         <div className="mb-8 flex flex-col items-center gap-4">
-          <div className="flex h-20 w-20 items-center justify-center rounded-2xl border border-white/20 bg-white/10 shadow-lg shadow-cyan-500/10">
+          <div className="flex h-20 w-20 items-center justify-center rounded-2xl border border-border bg-secondary shadow-cyan-500/10">
             <Image
               src="/logo-crown-new.png"
               alt="Crown Allstar"
@@ -48,22 +48,22 @@ export default function LoginPage() {
           </div>
           <div className="text-center">
             <h1 className="text-2xl font-bold text-white">Crown Allstar</h1>
-            <p className="mt-1 text-sm text-slate-400">
+            <p className="mt-1 text-sm text-muted-foreground">
               Crown Allstar Cheerleading
             </p>
           </div>
         </div>
 
         <div className="mb-6 flex items-center gap-3">
-          <div className="h-px flex-1 bg-white/10" />
-          <span className="text-xs text-slate-500">Login dengan</span>
-          <div className="h-px flex-1 bg-white/10" />
+          <div className="h-px flex-1 bg-secondary" />
+          <span className="text-xs text-subtle">Login dengan</span>
+          <div className="h-px flex-1 bg-secondary" />
         </div>
 
-        {accessDenied ? <p className="mb-4 text-sm text-red-400">{accessDenied}</p> : null}
+        {accessDenied ? <p className="mb-4 text-sm text-[#F0606E]">{accessDenied}</p> : null}
         <button
           onClick={signInWithGoogle}
-          className="flex w-full items-center justify-center gap-3 rounded-xl border border-white/20 bg-white/10 px-4 py-3.5 text-sm font-semibold text-white transition-all hover:bg-white/20 hover:shadow-lg hover:shadow-white/5 active:scale-[0.98]"
+          className="flex w-full items-center justify-center gap-3 rounded-xl border border-border bg-secondary px-4 py-3.5 text-sm font-semibold text-white transition-all hover:bg-secondary hover:shadow-lg hover:shadow-white/5 active:scale-[0.98]"
         >
           <svg className="h-5 w-5" viewBox="0 0 24 24">
             <path
@@ -86,7 +86,7 @@ export default function LoginPage() {
           Masuk dengan Gmail
         </button>
 
-        <p className="mt-6 text-center text-xs text-slate-500">
+        <p className="mt-6 text-center text-xs text-subtle">
           Masuk dengan akun Gmail apa pun, tidak perlu daftar dulu
         </p>
       </div>

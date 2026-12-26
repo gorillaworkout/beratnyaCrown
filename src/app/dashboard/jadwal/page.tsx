@@ -39,6 +39,7 @@ import {
 } from "lucide-react";
 import { Checkbox } from "@/components/ui/checkbox";
 import { useAuth } from "@/lib/auth-context";
+import { PageHeader } from "@/components/app-shell";
 import { db } from "@/lib/firebase";
 import { isHoliday } from "@/lib/holidays";
 import { daysBetween, jakartaDateString, jakartaParts } from "@/lib/jakarta-date";
@@ -64,7 +65,7 @@ import {
 
 // ─── Constants ───────────────────────────────────────────────────────────────
 
-const glassCardClass = "border-white/10 bg-white/5 backdrop-blur-md shadow-xl";
+const glassCardClass = "border-border bg-card";
 
 const DAY_NAMES_ID = [
   "Minggu",
@@ -129,17 +130,13 @@ const DEFAULT_CITY: City = "Bandung";
 const getDefaultTimeStart = (dayOfWeek: number, city: City) =>
   dayOfWeek === 0 ? "10:00" : city === "Bandung" ? "17:30" : "19:00";
 const CITY_META: Record<City, { emoji: string; label: string; badge: string }> = {
-  Bandung: { emoji: "🏔️", label: "Bandung", badge: "bg-cyan-500/15 text-cyan-300 border-cyan-500/30" },
-  Jakarta: { emoji: "🏙️", label: "Jakarta", badge: "bg-amber-500/15 text-amber-300 border-amber-500/30" },
-  Gabungan: { emoji: "🤝", label: "Gabungan · di Bandung", badge: "bg-fuchsia-500/15 text-fuchsia-300 border-fuchsia-500/30" },
+  Bandung: { emoji: "🏔️", label: "Bandung", badge: "border-info/40 text-info" },
+  Jakarta: { emoji: "🏙️", label: "Jakarta", badge: "border-warning/40 text-warning" },
+  Gabungan: { emoji: "🤝", label: "Gabungan", badge: "border-primary/40 text-primary" },
 };
-// Kode pendek untuk sel kalender yang sempit.
+// Kode pendek untuk tempat yang sempit.
 const CITY_CODE: Record<City, string> = { Bandung: "BDG", Jakarta: "JKT", Gabungan: "GAB" };
-const CITY_CHIP: Record<City, string> = {
-  Bandung: "bg-cyan-400/25 text-cyan-100",
-  Jakarta: "bg-amber-400/25 text-amber-100",
-  Gabungan: "bg-fuchsia-400/25 text-fuchsia-100",
-};
+const CITY_DOT: Record<City, string> = { Bandung: "bg-info", Jakarta: "bg-warning", Gabungan: "bg-primary" };
 
 type ScheduleEntry = {
   id?: string;
@@ -231,7 +228,7 @@ function DivisionPicker({ value, onChange }: { value: string[]; onChange: (divis
   const label = divisionsLabel(value);
   return (
     <div className="mt-4">
-      <label className="text-sm text-slate-400 block mb-1.5">Divisi yang latihan</label>
+      <label className="text-sm text-muted-foreground block mb-1.5">Divisi yang latihan</label>
       <div className="flex gap-2">
         {DIVISIONS.map((division) => (
           <button
@@ -240,15 +237,15 @@ function DivisionPicker({ value, onChange }: { value: string[]; onChange: (divis
             onClick={() => toggle(division)}
             className={`flex-1 py-2 rounded-lg text-sm font-medium border transition-all ${
               value.includes(division)
-                ? "bg-amber-500/20 text-amber-200 border-amber-500/40"
-                : "bg-white/5 text-slate-400 border-white/10 hover:bg-white/10"
+                ? "bg-warning/15 text-amber-200 border-amber-500/40"
+                : "bg-card text-muted-foreground border-border hover:bg-secondary"
             }`}
           >
             {value.includes(division) ? "☑" : "☐"} {division}
           </button>
         ))}
       </div>
-      <p className="text-xs text-slate-500 mt-1.5">
+      <p className="text-xs text-subtle mt-1.5">
         {label ? `Kas hanya ditagih ke atlet ${label}.` : "Tidak ada yang dicentang = semua divisi latihan dan ditagih."}
       </p>
     </div>
@@ -319,6 +316,8 @@ export default function JadwalPage() {
   // Sync state
   const [isSyncing, setIsSyncing] = useState(false);
   const [calendarVersion, setCalendarVersion] = useState(1);
+  // Day tapped in the calendar; null = today.
+  const [selectedDate, setSelectedDate] = useState<string | null>(null);
 
   // Toast helper
   const showToast = useCallback((message: string, type: 'success' | 'error' = 'success') => {
@@ -1027,8 +1026,8 @@ export default function JadwalPage() {
     return (
       <div className="flex min-h-screen items-center justify-center">
         <div className="flex flex-col items-center gap-4">
-          <div className="h-12 w-12 animate-spin rounded-full border-4 border-white/20 border-t-white/80" />
-          <p className="text-sm text-white/60">Memuat jadwal...</p>
+          <div className="h-9 w-9 animate-spin rounded-full border-2 border-border border-t-primary" />
+          <p className="text-sm text-muted-foreground">Memuat jadwal…</p>
         </div>
       </div>
     );
@@ -1045,692 +1044,442 @@ export default function JadwalPage() {
   const extraCount = validSessions.filter((s) => !s.isRegular && s.status === "tambahan").length;
   const todayEntry = pickDaySchedule(schedule, todayStr);
 
-  return (
-    <div className="min-h-screen bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-slate-900 via-gray-900 to-black p-4 text-slate-100">
-      <div className="mx-auto max-w-5xl space-y-6">
-        <div className="text-center space-y-2 py-6 relative">
-          <div className="flex items-center justify-center gap-3">
-            <Calendar className="h-8 w-8 text-cyan-400" />
-            <h1 className="text-3xl font-bold bg-gradient-to-r from-cyan-400 to-blue-500 bg-clip-text text-transparent">
-              Jadwal Latihan
-            </h1>
+  const selectedDay = selectedDate ?? todayStr;
+  const selectedEntries = schedule.filter((s) => s.date === selectedDay);
+  const isCurrentMonthView = todayStr.startsWith(`${currentYear}-${String(currentMonth + 1).padStart(2, "0")}`);
+  const nextSession = schedule.find((s) => s.date > todayStr && isTraining(s.status));
+  const fmtDay = (dateStr: string, opts: Intl.DateTimeFormatOptions = { weekday: "long", day: "numeric", month: "long" }) =>
+    new Date(`${dateStr}T00:00:00`).toLocaleDateString("id-ID", opts);
+  const absenceRecord = (dateStr: string) => absences.find((a) => a.date === dateStr);
+
+  // One row per session, used for the selected day and the month list.
+  const renderSessionRow = (entry: ScheduleEntry, showDate: boolean) => {
+    const training = isTraining(entry.status);
+    const d = new Date(`${entry.date}T00:00:00`);
+    const absCount = training ? getAbsenceCount(entry.date) : 0;
+    const absRec = absenceRecord(entry.date);
+    const selfIzin = !!selfAthlete && !!absRec?.absences.some((a) => a.name === selfAthlete.name);
+    const canIzin = training && !isAdmin && !!selfAthlete && entry.date >= todayStr && canSelfIzinOn(entry.city);
+    const title = entry.status === "event" && entry.eventName
+      ? entry.eventName
+      : entry.status === "libur"
+        ? `Libur${entry.city ? ` ${CITY_META[entry.city].label}` : ""}`
+        : entry.status === "tambahan" ? "Latihan tambahan" : "Latihan";
+    return (
+      <div
+        className={`relative flex gap-3 py-3.5 pl-4 pr-3 ${isAdmin ? "tap cursor-pointer" : ""}`}
+        onClick={() => isAdmin && openEditDialog(entry)}
+      >
+        {/* Jersey stripe: the shirt of the session, the one thing athletes check before leaving home. */}
+        <span
+          aria-hidden
+          className="absolute inset-y-3 left-0 w-1 rounded-r"
+          style={{ backgroundColor: training ? entry.shirtColor?.hex ?? "hsl(var(--primary))" : "transparent" }}
+        />
+        {showDate && (
+          <div className="w-11 shrink-0 text-center">
+            <p className="num text-2xl leading-none text-foreground">{d.getDate()}</p>
+            <p className="mt-0.5 text-xs text-muted-foreground">{d.toLocaleDateString("id-ID", { weekday: "short" })}</p>
           </div>
-          <p className="text-slate-400 text-sm">
-            Rabu • Sabtu • Minggu + Latihan Tambahan
+        )}
+        <div className="min-w-0 flex-1">
+          <p className={`font-semibold ${entry.status === "libur" ? "text-muted-foreground" : "text-foreground"}`}>
+            {entry.status === "event" && <span className="mr-1">{entry.eventEmoji || "🏆"}</span>}
+            {title}
           </p>
-          
-          <Button
-            onClick={fetchScheduleData}
-            disabled={isSyncing}
-            variant="outline"
-            size="sm"
-            className={`absolute top-6 right-0 border-cyan-500/30 text-cyan-400 hover:bg-cyan-500/10 hover:text-cyan-300 transition-all ${isSyncing ? "opacity-50 cursor-not-allowed" : ""}`}
-          >
-            <RefreshCw className={`h-4 w-4 mr-2 ${isSyncing ? "animate-spin" : ""}`} />
-            Sync Jadwal
-          </Button>
-        </div>
-
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-          <Card className={glassCardClass}>
-            <CardContent className="p-4 text-center">
-              <p className="text-xs text-slate-400 uppercase tracking-wider">
-                Total Latihan
-              </p>
-              <p className="text-3xl font-bold text-cyan-400 mt-1">
-                {totalSessions}
-              </p>
-            </CardContent>
-          </Card>
-          <Card className={glassCardClass}>
-            <CardContent className="p-4 text-center">
-              <p className="text-xs text-slate-400 uppercase tracking-wider">
-                Rutin
-              </p>
-              <p className="text-3xl font-bold text-emerald-400 mt-1">
-                {regularCount}
-              </p>
-            </CardContent>
-          </Card>
-          <Card className={glassCardClass}>
-            <CardContent className="p-4 text-center">
-              <p className="text-xs text-slate-400 uppercase tracking-wider">
-                Tambahan
-              </p>
-              <p className="text-3xl font-bold text-amber-400 mt-1">
-                {extraCount}
-              </p>
-            </CardContent>
-          </Card>
-          <Card className={`${glassCardClass} ${calendarTileClass(todayTrainings[0] ?? todayEntry)}`}>
-            <CardContent className="p-4 text-center">
-              <p className={`text-xs uppercase tracking-wider text-slate-400`}>
-                Hari Ini
-              </p>
-              {todayTrainings.length > 0 ? (
-                <div className="mt-1 space-y-1">
-                  {todayTrainings.map((entry) => (
-                    <div key={`${entry.city ?? "kota"}-${entry.status}-${entry.timeStart}`}>
-                      <p className="text-xl font-bold text-white">{entry.timeStart}</p>
-                      <p className="text-xs text-slate-400">
-                        {entry.city ? `${CITY_META[entry.city].label} · ` : ""}
-                        {divisionsLabel(entry.divisions) ? `${divisionsLabel(entry.divisions)} · ` : ""}
-                        {entry.status === "tambahan" ? "Latihan Extra" : "Ada Latihan"}
-                      </p>
-                    </div>
-                  ))}
-                </div>
-              ) : (
-                <p className="text-3xl mt-1">
-                  😴 <span className="text-sm text-slate-500">Libur</span>
-                </p>
-              )}
-            </CardContent>
-          </Card>
-        </div>
-
-        <Card className={glassCardClass}>
-          <CardHeader>
-            <CardTitle className="text-white flex items-center gap-2">
-              <span>🏆</span> Events & Lomba
-            </CardTitle>
-            <CardDescription className="text-slate-400">
-              Acara mendatang dan countdown
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-3">
-            {(() => {
-              const kejurda = events.find(e => e.name.toLowerCase().includes("kejurda"));
-              const kejurnas = events.find(e => e.name.toLowerCase().includes("kejurnas"));
-              const todayJakarta = jakartaDateString();
-              const hasKejurda = kejurda && kejurda.date >= todayJakarta;
-              const hasKejurnas = kejurnas && kejurnas.date >= todayJakarta;
-              if (!hasKejurda && !hasKejurnas) return null;
-              return (
-                <div className="flex flex-wrap items-center gap-3 bg-gradient-to-r from-amber-500/10 to-cyan-500/10 border border-white/10 rounded-lg px-4 py-3 mb-1">
-                  <span className="text-sm text-slate-300 font-medium">🔥 Sisa Full Team:</span>
-                  {hasKejurda && (
-                    <span className="text-sm">
-                      <span className="text-amber-400 font-bold">{getFullTeamSessionsUntil(kejurda.date)}x</span>
-                      <span className="text-slate-400 ml-1">ke Kejurda</span>
-                    </span>
-                  )}
-                  {hasKejurda && hasKejurnas && <span className="text-slate-600">•</span>}
-                  {hasKejurnas && (
-                    <span className="text-sm">
-                      <span className="text-cyan-400 font-bold">{getFullTeamSessionsUntil(kejurnas.date)}x</span>
-                      <span className="text-slate-400 ml-1">ke Kejurnas</span>
-                    </span>
-                  )}
-                </div>
-              );
-            })()}
-
-            {events.length === 0 && (
-              <p className="text-slate-500 text-sm text-center py-4">
-                Belum ada event
-              </p>
+          <div className="mt-1 flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
+            {training && entry.shirtColor && (
+              <span className="pill">
+                <span className="h-2.5 w-2.5 rounded-full ring-1 ring-white/25" style={{ backgroundColor: entry.shirtColor.hex }} />
+                Kaos {entry.shirtColor.name.toLowerCase()}
+              </span>
             )}
-            {events.map((ev) => {
-              const countdown = getCountdown(ev.date);
-              const sessionsLeft = getTrainingSessionsUntil(ev.date);
-              const evDate = new Date(`${ev.date}T00:00:00`);
-              const isPast = ev.date < jakartaDateString();
-              return (
-                <div
-                  key={ev.id || ev.date}
-                  className="flex flex-col sm:flex-row sm:items-center justify-between bg-white/5 rounded-lg px-4 py-3 gap-3"
-                >
-                  <div className="flex items-center gap-3">
-                    <span className="text-3xl">{ev.emoji || "🏅"}</span>
-                    <div>
-                      <p className="font-semibold text-white text-lg">{ev.name}</p>
-                      <p className="text-xs text-slate-400 mt-0.5">
-                        {evDate.toLocaleDateString("id-ID", {
-                          weekday: "long",
-                          year: "numeric",
-                          month: "long",
-                          day: "numeric",
-                        })}
-                      </p>
+            {training && entry.city && (
+              <span className="pill">
+                <span className={`h-2 w-2 rounded-full ${CITY_DOT[entry.city]}`} />
+                {CITY_META[entry.city].label}
+              </span>
+            )}
+            {training && divisionsLabel(entry.divisions) && <span className="pill">{divisionsLabel(entry.divisions)}</span>}
+            {entry.holidayName && <span className="pill border-ribbon/40 text-[#F0606E]">{entry.holidayName}</span>}
+          </div>
+          {training && (
+            absCount > 0 ? (
+              <p className="mt-1.5 text-xs leading-relaxed text-muted-foreground">
+                <span className="font-semibold text-warning">{absCount} izin</span>
+                {": "}{absRec?.absences.map((a) => a.name).join(", ")}
+              </p>
+            ) : entry.date <= todayStr || isCurrentMonthView ? (
+              <p className="mt-1.5 text-xs font-medium text-success">Full team</p>
+            ) : null
+          )}
+          {canIzin && (
+            <button
+              type="button"
+              onClick={(e) => { e.stopPropagation(); openAbsenceDialog(entry.date, "self"); }}
+              className="mt-2 rounded-md border border-border px-3 py-1.5 text-xs font-medium text-foreground transition-colors hover:bg-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            >
+              {selfIzin ? "Saya izin · ubah" : "Saya izin"}
+            </button>
+          )}
+        </div>
+        {training && entry.timeStart && (
+          <div className="shrink-0 text-right">
+            <p className="num text-2xl leading-none text-foreground">{entry.timeStart}</p>
+            {entry.timeEnd && <p className="mt-1 text-xs text-muted-foreground">sampai {entry.timeEnd}</p>}
+          </div>
+        )}
+        {isAdmin && <Edit2 className="mt-1 h-3.5 w-3.5 shrink-0 self-start text-subtle" aria-hidden />}
+      </div>
+    );
+  };
+
+  const kejurda = events.find((e) => e.name.toLowerCase().includes("kejurda"));
+  const kejurnas = events.find((e) => e.name.toLowerCase().includes("kejurnas"));
+
+  return (
+    <div className="page max-w-6xl">
+      <PageHeader
+        title="Jadwal"
+        description="Rabu dan Sabtu latihan rutin, Minggu full team, ditambah latihan tambahan."
+        actions={
+          <>
+            <Button
+              onClick={fetchScheduleData}
+              disabled={isSyncing}
+              variant="outline"
+              size="icon"
+              aria-label="Muat ulang jadwal"
+              title="Muat ulang jadwal"
+            >
+              <RefreshCw className={`h-4 w-4 ${isSyncing ? "animate-spin" : ""}`} />
+            </Button>
+            {isAdmin && (
+              <Button onClick={() => setAddDialogOpen(true)}>
+                <Plus className="mr-1 h-4 w-4" /> Sesi baru
+              </Button>
+            )}
+          </>
+        }
+      />
+
+      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
+        <div className="space-y-6">
+          {/* Today: the answer athletes open the app for. */}
+          <section aria-label="Hari ini" className="shield overflow-hidden">
+            {todayTrainings.length > 0 ? (
+              todayTrainings.map((entry, i) => (
+                <div key={`${entry.city}-${entry.timeStart}`} className={`relative flex flex-wrap items-end gap-x-6 gap-y-4 p-5 pl-7 ${i > 0 ? "border-t border-border" : ""}`}>
+                  <span aria-hidden className="absolute inset-y-0 left-0 w-2" style={{ backgroundColor: entry.shirtColor?.hex ?? "hsl(var(--primary))" }} />
+                  <div className="min-w-0 flex-1">
+                    <p className="text-sm text-muted-foreground">Hari ini, {fmtDay(todayStr)}</p>
+                    <p className="display mt-1 text-6xl text-foreground md:text-7xl">
+                      {entry.timeStart}
+                      {entry.timeEnd && <span className="text-muted-foreground">–{entry.timeEnd}</span>}
+                    </p>
+                    <div className="mt-3 flex flex-wrap gap-1.5">
+                      {entry.shirtColor && (
+                        <span className="pill text-foreground">
+                          <span className="h-3 w-3 rounded-full ring-1 ring-white/25" style={{ backgroundColor: entry.shirtColor.hex }} />
+                          Kaos {entry.shirtColor.name.toLowerCase()}
+                        </span>
+                      )}
+                      {entry.city && (
+                        <span className="pill text-foreground">
+                          <span className={`h-2 w-2 rounded-full ${CITY_DOT[entry.city]}`} />
+                          {CITY_META[entry.city].label}
+                        </span>
+                      )}
+                      {divisionsLabel(entry.divisions) && <span className="pill text-foreground">{divisionsLabel(entry.divisions)}</span>}
+                      {entry.status === "tambahan" && <span className="pill text-foreground">Tambahan</span>}
                     </div>
                   </div>
-                  <div className="flex flex-wrap items-center gap-2">
-                    {!isPast && sessionsLeft > 0 && (
-                      <Badge className="bg-indigo-500/20 text-indigo-300 border border-indigo-500/30">
-                        {sessionsLeft}x Latihan Lagi
-                      </Badge>
-                    )}
-                    <Badge
-                      className={
-                        isPast
-                          ? "bg-slate-600 text-slate-300"
-                          : "bg-cyan-500/20 text-cyan-400 border border-cyan-500/30"
-                      }
-                    >
-                      {countdown}
-                    </Badge>
-                    {isAdmin && ev.id && (
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        onClick={() => removeEvent(ev.id!)}
-                        className="h-6 w-6 p-0 text-red-400 hover:text-red-300 hover:bg-red-500/10 ml-2"
-                      >
-                        <X className="h-3 w-3" />
-                      </Button>
-                    )}
-                  </div>
+                  {i === 0 && (
+                    <div className="flex flex-wrap gap-2">
+                      {isAdmin ? (
+                        <Button onClick={() => openAbsenceDialog(todayStr, "admin")}>
+                          <UserX className="mr-1.5 h-4 w-4" />
+                          Catat izin{getAbsenceCount(todayStr) > 0 ? ` (${getAbsenceCount(todayStr)})` : ""}
+                        </Button>
+                      ) : selfAthlete && canSelfIzinOn(entry.city) ? (
+                        <Button onClick={() => openAbsenceDialog(todayStr, "self")}>
+                          {absenceRecord(todayStr)?.absences.some((a) => a.name === selfAthlete.name) ? "Ubah izin saya" : "Ajukan izin"}
+                        </Button>
+                      ) : null}
+                    </div>
+                  )}
                 </div>
-              );
-            })}
-            {isAdmin && (
-              <div className="flex gap-2 mt-3 pt-3 border-t border-white/10">
-                <Input
-                  type="text"
-                  placeholder="Nama event..."
-                  value={newEventName}
-                  onChange={(e) => setNewEventName(e.target.value)}
-                  className="bg-white/5 border-white/10 text-white placeholder:text-slate-500 flex-1"
-                />
-                <Input
-                  type="date"
-                  value={newEventDate}
-                  onChange={(e) => setNewEventDate(e.target.value)}
-                  className="bg-white/5 border-white/10 text-white w-40 [color-scheme:dark]"
-                />
-                <Button
-                  onClick={addEvent}
-                  size="sm"
-                  className="bg-cyan-600 hover:bg-cyan-500 text-white"
-                >
-                  <Plus className="h-4 w-4" />
-                </Button>
+              ))
+            ) : (
+              <div className="p-5">
+                <p className="text-sm text-muted-foreground">Hari ini, {fmtDay(todayStr)}</p>
+                <p className="display mt-1 text-5xl text-foreground">Tidak ada latihan</p>
+                {nextSession ? (
+                  <p className="mt-3 text-sm text-muted-foreground">
+                    Latihan berikutnya {fmtDay(nextSession.date, { weekday: "long", day: "numeric", month: "short" })}
+                    {nextSession.timeStart ? `, ${nextSession.timeStart}` : ""}
+                    {nextSession.shirtColor ? `, kaos ${nextSession.shirtColor.name.toLowerCase()}` : ""}.
+                  </p>
+                ) : !isCurrentMonthView ? (
+                  <button type="button" onClick={goToday} className="mt-3 text-sm font-medium text-primary hover:text-primary-hover">
+                    Kembali ke bulan ini
+                  </button>
+                ) : null}
               </div>
             )}
-          </CardContent>
-        </Card>
+          </section>
 
-        <Card className={glassCardClass}>
-          <CardHeader>
-            <CardTitle className="text-white flex items-center gap-2">📅 Kalender <span className="text-xs font-normal text-slate-400 bg-white/5 px-2 py-0.5 rounded-full border border-white/10">v0.1.{calendarVersion}</span></CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            <div className="flex items-center justify-between">
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={prevMonth}
-                className="text-slate-300 hover:text-white hover:bg-white/10"
-              >
-                <ChevronLeft className="h-5 w-5" />
-              </Button>
-              <h3 className="text-lg font-bold text-white">
-                {formatMonthYear(currentYear, currentMonth)}
-              </h3>
-              <div className="flex gap-2">
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  onClick={goToday}
-                  className="text-cyan-400 hover:text-cyan-300 hover:bg-cyan-500/10 text-xs"
-                >
-                  Hari Ini
+          {/* Calendar: shirt colour per training day. */}
+          <section aria-label="Kalender" className="surface p-4 md:p-5">
+            <div className="mb-4 flex items-center justify-between gap-2">
+              <h2 className="display text-3xl text-foreground">{formatMonthYear(currentYear, currentMonth)}</h2>
+              <div className="flex items-center gap-1">
+                {!isCurrentMonthView && (
+                  <Button variant="ghost" size="sm" onClick={() => { goToday(); setSelectedDate(null); }} className="text-primary hover:text-primary-hover">
+                    Hari ini
+                  </Button>
+                )}
+                <Button variant="ghost" size="icon" onClick={prevMonth} aria-label="Bulan sebelumnya">
+                  <ChevronLeft className="h-5 w-5" />
                 </Button>
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  onClick={nextMonth}
-                  className="text-slate-300 hover:text-white hover:bg-white/10"
-                >
+                <Button variant="ghost" size="icon" onClick={nextMonth} aria-label="Bulan berikutnya">
                   <ChevronRight className="h-5 w-5" />
                 </Button>
               </div>
             </div>
 
-            {/* Subscribe Button - Apple Calendar (iCal/webcal) */}
-            <div className="flex flex-wrap gap-2">
-              <a
-                href={
-                  typeof window !== "undefined"
-                    ? window.location.origin.replace(/^https?/, "webcal") +
-                      "/api/calendar"
-                    : "webcal:///api/calendar"
-                }
-                className="inline-flex items-center gap-1.5 rounded-lg bg-gradient-to-r from-cyan-600 to-blue-600 px-4 py-2 text-xs font-medium text-white hover:from-cyan-500 hover:to-blue-500 transition shadow-lg shadow-cyan-500/20"
-              >
-                <Calendar className="h-3.5 w-3.5" />
-                Subscribe ke Apple Calendar
-              </a>
-            </div>
-
-            <div className="grid grid-cols-7 gap-1 text-center text-xs font-semibold">
+            <div className="grid grid-cols-7 text-center text-xs font-medium text-subtle">
               {SHORT_DAY_NAMES.map((d, i) => (
-                <div
-                  key={d}
-                  className={[2, 5, 6].includes(i) ? "text-cyan-400" : "text-slate-600"}
-                >
-                  {d}
-                </div>
+                <div key={d} className={`pb-2 ${[2, 5, 6].includes(i) ? "text-muted-foreground" : ""}`}>{d}</div>
               ))}
             </div>
 
-            <div className="grid grid-cols-7 gap-1">
+            <div className="grid grid-cols-7 gap-y-1">
               {calendarGrid.map((cell, idx) => {
-                if (cell === null) {
-                  return <div key={`empty-${idx}`} className="aspect-square" />;
-                }
-
-                const dateStr = `${currentYear}-${String(
-                  currentMonth + 1
-                ).padStart(2, "0")}-${String(cell).padStart(2, "0")}`;
+                if (cell === null) return <div key={`empty-${idx}`} className="h-14" />;
+                const dateStr = `${currentYear}-${String(currentMonth + 1).padStart(2, "0")}-${String(cell).padStart(2, "0")}`;
                 const dayEntries = schedule.filter((s) => s.date === dateStr);
-                const entry = dayEntries[0];
-                // Warna/ikon mengikuti sesi latihan sungguhan. Baris libur yang
-                // urut pertama tidak boleh mewarnai hari yang sebenarnya latihan.
-                const paintEntry = selectCalendarPaintEntry(dayEntries);
-                const tileColor = calendarTileClass(paintEntry);
-                // Dua kota di hari yang sama: sel kalender terlalu kecil untuk
-                // dua kartu, jadi tampilkan titik per kota. Detail lengkap ada
-                // di daftar jadwal di bawah kalender.
-                const cityDots = dayEntries
-                  .filter((s) => s.city && s.status !== "libur" && s.status !== "event")
-                  .map((s) => s.city as City);
+                const trainings = dayEntries.filter((s) => isTraining(s.status));
+                const eventEntry = dayEntries.find((s) => s.status === "event");
+                const offOnly = trainings.length === 0 && !eventEntry && dayEntries.some((s) => s.status === "libur");
+                const holiday = dayEntries.find((s) => s.holidayName)?.holidayName;
                 const isToday = dateStr === todayStr;
+                const isSelected = dateStr === selectedDay;
                 const isPast = dateStr < todayStr;
-
-                const getStatusIcon = (status?: ScheduleStatus, entryObj?: ScheduleEntry) => {
-                  switch (status) {
-                    case "latihan":
-                      return "💪";
-                    case "libur":
-                      return "😴";
-                    case "tambahan":
-                      return "⚡";
-                    case "event":
-                      return entryObj?.eventEmoji || "🏆";
-                    default:
-                      return "";
-                  }
-                };
-
+                const label = [
+                  fmtDay(dateStr),
+                  ...trainings.map((t) => `${t.status === "tambahan" ? "latihan tambahan" : "latihan"}${t.city ? ` ${t.city}` : ""}${t.timeStart ? ` ${t.timeStart}` : ""}${t.shirtColor ? `, kaos ${t.shirtColor.name}` : ""}`),
+                  eventEntry?.eventName,
+                  offOnly ? "libur" : undefined,
+                  holiday ?? undefined,
+                ].filter(Boolean).join(", ");
                 return (
-                  <div
+                  <button
                     key={dateStr}
-                    onClick={() => {
-                      if (!isAdmin || !entry) return;
-                      // Sel kalender terlalu sempit untuk dua kartu. Kalau hari
-                      // itu punya dua jadwal, gulirkan ke daftar di bawah supaya
-                      // admin memilih kota yang benar — bukan diam-diam membuka
-                      // jadwal pertama seolah cuma ada satu.
-                      if (dayEntries.length > 1) {
-                        document
-                          .getElementById(`jadwal-${dateStr}`)
-                          ?.scrollIntoView({ behavior: "smooth", block: "center" });
-                        return;
-                      }
-                      openEditDialog(entry);
-                    }}
-                    className={`
-                      aspect-square rounded-xl flex flex-col items-center justify-center relative text-xs transition-all
-                      ${
-                        tileColor
-                          ? `${tileColor} shadow-lg ${
-                              isAdmin ? "cursor-pointer hover:scale-105" : ""
-                            }`
-                          : `${isPast ? "text-slate-700" : "text-slate-500"}${
-                              entry && isAdmin ? " cursor-pointer" : ""
-                            }`
-                      }
-                      ${
-                        isToday
-                          ? "ring-2 ring-cyan-400 ring-offset-1 ring-offset-transparent"
-                          : ""
-                      }
-                    `}
+                    type="button"
+                    aria-label={label}
+                    aria-pressed={isSelected}
+                    title={label}
+                    onClick={() => setSelectedDate(dateStr)}
+                    className="group flex h-14 flex-col items-center justify-start gap-1 rounded-md pt-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                   >
-                    {tileColor && paintEntry && (
-                      <span className="text-sm leading-none md:block hidden">
-                        {getStatusIcon(paintEntry.status, paintEntry)}
-                      </span>
-                    )}
-                    {!tileColor && paintEntry?.status === "libur" && (
-                      <span className="text-[10px] leading-none text-slate-500/60">😴</span>
-                    )}
                     <span
-                      className={`font-bold ${tileColor ? "text-white" : ""}`}
+                      className={`num flex h-8 w-8 items-center justify-center rounded-full text-[15px] transition-colors ${
+                        isToday
+                          ? "bg-primary text-primary-foreground"
+                          : isSelected
+                            ? "bg-secondary text-foreground ring-1 ring-primary"
+                            : holiday
+                              ? "text-[#F0606E] group-hover:bg-secondary"
+                              : isPast
+                                ? "text-subtle group-hover:bg-secondary"
+                                : "text-foreground group-hover:bg-secondary"
+                      }`}
                     >
                       {cell}
                     </span>
-                    {/* Jam hanya ditampilkan kalau sehari cuma ada satu latihan;
-                        kalau dua kota, jamnya beda dan menampilkan salah satu
-                        saja justru menyesatkan — ganti dengan kode kota.
-                        Hari libur tidak menampilkan jam: tile-nya polos. */}
-                    {tileColor && paintEntry?.timeStart && cityDots.length < 2 && (
-                      <span className={`text-[8px] text-white/80`}>
-                        {paintEntry.timeStart}
-                      </span>
-                    )}
-                    {cityDots.length > 0 && (
-                      <div className="flex flex-wrap justify-center gap-0.5 mt-0.5 px-0.5">
-                        {cityDots.map((c) => (
-                          <span
-                            key={c}
-                            title={`Latihan ${CITY_META[c].label}`}
-                            className={`text-[7px] sm:text-[8px] font-bold leading-none rounded px-1 py-0.5 ${CITY_CHIP[c]}`}
-                          >
-                            {CITY_CODE[c]}
-                          </span>
-                        ))}
-                      </div>
-                    )}
-                    {paintEntry?.holidayName && (
-                      <div className="absolute top-1 right-1 w-1.5 h-1.5 rounded-full bg-zinc-400 shadow-md shadow-zinc-400/50" title={paintEntry.holidayName} />
-                    )}
-                  </div>
+                    <span className="flex h-2.5 items-center gap-1" aria-hidden>
+                      {trainings.map((t) => (
+                        <span
+                          key={`${t.city}-${t.timeStart}`}
+                          className={`h-2 w-2 rounded-full ${t.status === "tambahan" ? "ring-[1.5px] ring-primary ring-offset-1 ring-offset-card" : t.shirtColor?.name === "Hitam" ? "ring-1 ring-white/40" : ""} ${isPast ? "opacity-50" : ""}`}
+                          style={{ backgroundColor: t.shirtColor?.hex ?? "hsl(var(--primary))" }}
+                        />
+                      ))}
+                      {eventEntry && <span className="text-[10px] leading-none">{eventEntry.eventEmoji || "🏆"}</span>}
+                      {offOnly && <span className="h-0.5 w-2.5 rounded bg-ribbon/80" />}
+                    </span>
+                  </button>
                 );
               })}
             </div>
 
-            <div className="flex flex-wrap gap-4 text-xs text-slate-400 pt-2 border-t border-white/10">
-              <div className="flex items-center gap-1.5">
-                <div className="w-3 h-3 rounded-full ring-2 ring-cyan-400" />
-                <span>Hari Ini</span>
-              </div>
-              <div className="flex items-center gap-1.5">
-                <span className="text-slate-500/80">😴</span>
-                <span>Libur</span>
-              </div>
-              <div className="flex items-center gap-1.5">
-                <div className="w-3 h-3 rounded-full bg-gradient-to-br from-amber-500 to-amber-600" />
-                <span>Latihan Extra</span>
-              </div>
-              <div className="flex items-center gap-1.5">
-                <div className="w-3 h-3 rounded-full bg-gradient-to-br from-indigo-500 to-purple-600" />
-                <span>Event / Lomba</span>
-              </div>
-              <div className="flex items-center gap-1.5 w-full mt-1 flex-wrap">
-                <span className="text-slate-500 mr-1">Lokasi:</span>
-                {CITIES.map((c) => (
-                  <span key={c} className="flex items-center gap-1">
-                    <span className={`text-[9px] font-bold rounded px-1 py-0.5 ${CITY_CHIP[c]}`}>
-                      {CITY_CODE[c]}
-                    </span>
-                    <span className="text-slate-500">{CITY_META[c].label}</span>
-                  </span>
-                ))}
-              </div>
-              <div className="flex items-center gap-1.5 w-full mt-1">
-                <span className="text-slate-500 mr-1">Warna Latihan Rutin:</span>
-                <div className="w-3 h-3 rounded-full bg-red-600" title="Merah" />
-                <div className="w-3 h-3 rounded-full bg-slate-800" title="Hitam" />
-                <div className="w-3 h-3 rounded-full bg-blue-600" title="Biru" />
-                <div className="w-3 h-3 rounded-full bg-orange-600" title="Orange" />
-                <div className="w-3 h-3 rounded-full bg-purple-600" title="Ungu" />
-                <div className="w-3 h-3 rounded-full bg-pink-600" title="Pink" />
-              </div>
-              <div className="flex items-center gap-1.5">
-                <div className="w-3 h-3 rounded-full bg-zinc-600 shadow-md shadow-zinc-600/50" />
-                <span>Tanggal Merah / Libur Nasional</span>
-              </div>
-              {isAdmin && (
-                <span className="ml-auto text-slate-600 w-full text-right">
-                  Klik tanggal untuk edit
+            <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-border pt-3 text-xs text-muted-foreground">
+              <span className="flex items-center gap-1.5">
+                <span className="flex gap-0.5">
+                  {SHIRT_COLORS.slice(0, 4).map((c) => <span key={c.name} className="h-2 w-2 rounded-full" style={{ backgroundColor: c.hex }} />)}
                 </span>
+                Latihan, warna kaos
+              </span>
+              <span className="flex items-center gap-1.5">
+                <span className="h-2 w-2 rounded-full bg-muted-foreground ring-[1.5px] ring-primary ring-offset-1 ring-offset-card" />
+                Tambahan
+              </span>
+              <span className="flex items-center gap-1.5"><span className="h-0.5 w-2.5 rounded bg-ribbon/80" />Libur</span>
+              <span className="flex items-center gap-1.5"><span className="num text-[#F0606E]">17</span>Tanggal merah</span>
+              <a
+                href={typeof window !== "undefined" ? window.location.origin.replace(/^https?/, "webcal") + "/api/calendar" : "webcal:///api/calendar"}
+                className="ml-auto inline-flex items-center gap-1.5 font-medium text-foreground hover:text-primary"
+              >
+                <Calendar className="h-3.5 w-3.5" aria-hidden />
+                Tambah ke kalender HP
+              </a>
+            </div>
+          </section>
+
+          {/* The tapped day. */}
+          <section aria-label="Sesi terpilih" className="surface overflow-hidden">
+            <div className="flex items-center justify-between gap-2 border-b border-border px-4 py-3">
+              <h2 className="font-semibold text-foreground">{selectedDay === todayStr ? "Hari ini" : fmtDay(selectedDay)}</h2>
+              {isAdmin && selectedEntries.some((e) => isTraining(e.status)) && (
+                <button
+                  type="button"
+                  onClick={() => openAbsenceDialog(selectedDay, "admin")}
+                  className="text-sm font-medium text-primary hover:text-primary-hover"
+                >
+                  Catat izin
+                </button>
               )}
             </div>
-          </CardContent>
-        </Card>
-
-        <Card className={glassCardClass}>
-          <CardHeader className="flex flex-row items-center justify-between">
-            <div>
-              <CardTitle className="text-white">📋 Daftar Jadwal</CardTitle>
-              <CardDescription className="text-slate-400">
-                {totalSessions} sesi latihan •{" "}
-                {formatMonthYear(currentYear, currentMonth)}
-              </CardDescription>
-              {/* prevMonth in daftar jadwal */}
-              <div className="flex items-center gap-2 mt-2">
-                <Button variant="ghost" size="icon" onClick={prevMonth} className="h-7 w-7 text-slate-400 hover:text-white hover:bg-white/10">
-                  <ChevronLeft className="h-4 w-4" />
-                </Button>
-                <span className="text-sm text-slate-300 min-w-[120px] text-center">{formatMonthYear(currentYear, currentMonth)}</span>
-                <Button variant="ghost" size="icon" onClick={nextMonth} className="h-7 w-7 text-slate-400 hover:text-white hover:bg-white/10">
-                  <ChevronRight className="h-4 w-4" />
-                </Button>
-                <Button variant="ghost" size="sm" onClick={goToday} className="h-7 text-xs text-slate-400 hover:text-white hover:bg-white/10">
-                  Hari Ini
-                </Button>
+            {selectedEntries.length > 0 ? (
+              <div className="divide-y divide-border">
+                {selectedEntries.map((entry) => (
+                  <div key={entry.id ?? `${entry.date}-${entry.city ?? "x"}-${entry.status}`}>{renderSessionRow(entry, false)}</div>
+                ))}
               </div>
-            </div>
-            {isAdmin && (
-              <Button
-                onClick={() => setAddDialogOpen(true)}
-                size="sm"
-                className="bg-amber-600 hover:bg-amber-500 text-white"
-              >
-                <Plus className="h-4 w-4 mr-1" /> Tambah
-              </Button>
+            ) : (
+              <div className="flex items-center justify-between gap-3 px-4 py-5">
+                <p className="text-sm text-muted-foreground">Tidak ada jadwal di tanggal ini.</p>
+                {isAdmin && (
+                  <Button variant="outline" size="sm" onClick={() => { setAddForm((f) => ({ ...f, date: selectedDay })); setAddDialogOpen(true); }}>
+                    <Plus className="mr-1 h-4 w-4" /> Tambah sesi
+                  </Button>
+                )}
+              </div>
             )}
-          </CardHeader>
-          <CardContent>
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-              {schedule.map((entry, entryIdx) => {
-                const isEntryToday = entry.date === todayStr;
-                const d = new Date(entry.date + "T00:00:00");
+          </section>
 
-                const getStatusBadge = (status: ScheduleStatus) => {
-                  switch (status) {
-                    case "latihan":
-                      return {
-                        bg: "bg-blue-500/20",
-                        text: "text-blue-400",
-                        border: "border-blue-500/30",
-                        label: "Latihan",
-                      };
-                    case "libur":
-                      return {
-                        bg: "bg-red-500/20",
-                        text: "text-red-400",
-                        border: "border-red-500/30",
-                        label: "Libur",
-                      };
-                    case "tambahan":
-                      return {
-                        bg: "bg-amber-500/20",
-                        text: "text-amber-400",
-                        border: "border-amber-500/30",
-                        label: "Tambahan",
-                      };
-                    case "event":
-                      return {
-                        bg: "bg-indigo-500/20",
-                        text: "text-indigo-400",
-                        border: "border-indigo-500/30",
-                        label: "Event",
-                      };
-                  }
-                };
-
-                const statusBadge = getStatusBadge(entry.status);
-
-                return (
+          {/* Whole month, for planning ahead. */}
+          <section aria-labelledby="month-list" className="surface overflow-hidden">
+            <div className="flex items-baseline justify-between gap-2 border-b border-border px-4 py-3">
+              <h2 id="month-list" className="font-semibold text-foreground">Semua jadwal {formatMonthYear(currentYear, currentMonth)}</h2>
+              <p className="text-sm text-muted-foreground">{totalSessions} latihan</p>
+            </div>
+            {schedule.length > 0 ? (
+              <div className="divide-y divide-border">
+                {schedule.map((entry, entryIdx) => (
                   <div
-                    key={entry.id ?? `${entry.date}-${entry.city ?? "default"}`}
-                    {...(schedule.findIndex((s) => s.date === entry.date) === entryIdx
-                      ? { id: `jadwal-${entry.date}` }
-                      : {})}
-                    onClick={() => isAdmin && openEditDialog(entry)}
-                    className={`flex items-center gap-3 rounded-xl p-3 transition-all ${
-                      isEntryToday
-                        ? "bg-cyan-500/10 ring-1 ring-cyan-500/30"
-                        : "bg-white/5 hover:bg-white/10"
-                    } ${isAdmin ? "cursor-pointer" : ""}`}
+                    key={entry.id ?? `${entry.date}-${entry.city ?? "default"}-${entry.status}`}
+                    {...(schedule.findIndex((s) => s.date === entry.date) === entryIdx ? { id: `jadwal-${entry.date}` } : {})}
+                    className={entry.date === todayStr ? "bg-primary/[0.06]" : entry.date < todayStr ? "opacity-60" : ""}
                   >
-                    <div
-                      className={`w-14 h-14 rounded-xl ${statusBadge.bg} flex flex-col items-center justify-center shrink-0`}
-                    >
-                      <span className="text-[10px] uppercase text-white/80 leading-none">
-                        {d.toLocaleDateString("id-ID", { month: "short" })}
-                      </span>
-                      <span className="text-lg font-bold text-white leading-none">
-                        {d.getDate()}
-                      </span>
-                    </div>
-                    <div className="flex-1 min-w-0">
-                      <p className="font-semibold text-white text-sm">
-                        {entry.status === "event" && entry.eventName ? entry.eventName : entry.dayName}
-                        {/* Dua kota di tanggal sama menghasilkan dua kartu yang
-                            judulnya identik kalau hanya nama hari — sebut kotanya
-                            supaya jelas kartu ini milik siapa. */}
-                        {entry.city && entry.status !== "libur" && entry.status !== "event" && (
-                          <span className={`ml-2 text-[10px] font-bold rounded px-1.5 py-0.5 ${CITY_CHIP[entry.city]}`}>
-                            {CITY_CODE[entry.city]}
-                            {divisionsLabel(entry.divisions) ? ` · ${divisionsLabel(entry.divisions)}` : ""}
-                          </span>
-                        )}
-                        {entry.holidayName && (
-                          <span className="ml-2 text-[10px] text-zinc-400 font-normal">({entry.holidayName})</span>
-                        )}
-                      </p>
-                      <div className="flex items-center gap-1.5 flex-wrap">
-                        {isEntryToday && (
-                          <Badge className="bg-cyan-500/20 text-cyan-400 border border-cyan-500/30 text-[10px] px-1.5">
-                            HARI INI
-                          </Badge>
-                        )}
-                        <Badge
-                          className={`${statusBadge.bg} ${statusBadge.text} border ${statusBadge.border} text-[10px] px-1.5`}
-                        >
-                          {statusBadge.label}
-                        </Badge>
-                        {(entry.status === "latihan" || entry.status === "tambahan") && (() => {
-                          const absCount = getAbsenceCount(entry.date);
-                          if (absCount > 0) {
-                            // Division-aware absence badges
-                            const absRec = absences.find(a => a.date === entry.date);
-                            const absentNames = new Set(absRec?.absences?.map((a: any) => a.name) || []);
-                            const agAthletes = dynamicAthletes.filter(a => a.divisions.includes("All Girl"));
-                            const coedAthletes = dynamicAthletes.filter(a => a.divisions.includes("Coed"));
-                            const agAbsent = agAthletes.filter(a => absentNames.has(a.name)).length;
-                            const coedAbsent = coedAthletes.filter(a => absentNames.has(a.name)).length;
-                            const agFull = agAthletes.length > 0 && agAbsent === 0;
-                            const coedFull = coedAthletes.length > 0 && coedAbsent === 0;
-                            return (
-                              <>
-                                <Badge className="bg-red-500/20 text-red-400 border-red-500/20 text-[10px] px-1.5">⚠️ -{absCount}</Badge>
-                                {agFull && <Badge className="bg-pink-500/20 text-pink-300 border-pink-500/20 text-[10px] px-1.5">🔥 AG Full</Badge>}
-                                {coedFull && <Badge className="bg-blue-500/20 text-blue-300 border-blue-500/20 text-[10px] px-1.5">🔥 Coed Full</Badge>}
-                                {!agFull && agAthletes.length > 0 && agAbsent > 0 && <Badge className="bg-pink-500/10 text-pink-400/70 border-pink-500/10 text-[10px] px-1.5">AG -{agAbsent}</Badge>}
-                                {!coedFull && coedAthletes.length > 0 && coedAbsent > 0 && <Badge className="bg-blue-500/10 text-blue-400/70 border-blue-500/10 text-[10px] px-1.5">Coed -{coedAbsent}</Badge>}
-                              </>
-                            );
-                          }
-                          return <Badge className="bg-gradient-to-r from-orange-500/20 to-amber-500/20 text-amber-400 border-amber-500/20 text-[10px] px-1.5">🔥 FULL TEAM</Badge>;
-                        })()}
+                    {renderSessionRow(entry, true)}
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <p className="px-4 py-8 text-center text-sm text-muted-foreground">Belum ada jadwal bulan ini.</p>
+            )}
+          </section>
+        </div>
+
+        <aside className="space-y-6">
+          {/* Competitions and how many sessions are left before them. */}
+          <section aria-labelledby="events-title" className="surface p-4">
+            <h2 id="events-title" className="display mb-3 text-2xl text-foreground">Menuju lomba</h2>
+            {events.length === 0 && <p className="text-sm text-muted-foreground">Belum ada lomba yang dijadwalkan.</p>}
+            <ul className="space-y-3">
+              {[...events].sort((a, b) => a.date.localeCompare(b.date)).map((ev) => {
+                const isPast = ev.date < todayStr;
+                const left = isPast ? 0 : daysBetween(todayStr, ev.date);
+                const sessionsLeft = getTrainingSessionsUntil(ev.date);
+                const fullTeam = (ev === kejurda || ev === kejurnas) && !isPast ? getFullTeamSessionsUntil(ev.date) : null;
+                return (
+                  <li key={ev.id || ev.date} className={`rounded-md border border-border p-3 ${isPast ? "opacity-50" : ""}`}>
+                    <div className="flex items-start gap-3">
+                      <span className="text-2xl leading-none" aria-hidden>{ev.emoji || "🏅"}</span>
+                      <div className="min-w-0 flex-1">
+                        <p className="font-semibold text-foreground">{ev.name}</p>
+                        <p className="text-xs text-muted-foreground">{fmtDay(ev.date, { weekday: "short", day: "numeric", month: "long", year: "numeric" })}</p>
                       </div>
-                      
-                      {/* Show names if absent */}
-                      {(entry.status === "latihan" || entry.status === "tambahan") && getAbsenceCount(entry.date) > 0 && (
-                        <div className="mt-1 text-[10px] text-red-300/80 leading-tight">
-                          {absences.find(a => a.date === entry.date)?.absences.map(a => a.name).join(", ")}
+                      {!isPast && (
+                        <div className="text-right">
+                          <p className="num text-3xl leading-none text-primary">{left}</p>
+                          <p className="text-xs text-muted-foreground">hari lagi</p>
                         </div>
                       )}
-                      {/* Izin mandiri: atlit isi izinnya sendiri, batas H-8 jam. */}
-                      {(entry.status === "latihan" || entry.status === "tambahan") && !isAdmin && selfAthlete && entry.date >= todayStr && canSelfIzinOn(entry.city) && (
+                      {isAdmin && ev.id && (
                         <button
-                          onClick={(e) => { e.stopPropagation(); openAbsenceDialog(entry.date, "self"); }}
-                          className="mt-1.5 inline-flex items-center gap-1 text-[10px] px-2 py-1 rounded-full border border-orange-500/40 text-orange-300 hover:bg-orange-500/10 font-medium"
+                          type="button"
+                          onClick={() => removeEvent(ev.id!)}
+                          aria-label={`Hapus ${ev.name}`}
+                          className="rounded p-1 text-subtle hover:bg-secondary hover:text-foreground"
                         >
-                          {absences.find(a => a.date === entry.date)?.absences.some(a => a.name === selfAthlete.name)
-                            ? "✓ Saya Izin — ubah"
-                            : "Saya Izin"}
+                          <X className="h-3.5 w-3.5" />
                         </button>
                       )}
                     </div>
-                    <div className="text-right shrink-0">
-                      {entry.timeStart && entry.timeEnd ? (
-                        <div className="text-right">
-                          <p className="text-lg font-bold text-white">
-                            {entry.timeStart}
-                          </p>
-                          <p className="text-xs text-slate-400">
-                            s/d {entry.timeEnd}
-                          </p>
-                          {entry.shirtColor && entry.status !== "libur" && (
-                            <Badge variant="outline" className="mt-1 text-[10px] bg-white/5 border border-white/10 text-white gap-1">
-                              {/* Hex kaos jadi titik, bukan warna teks — jersey
-                                  hitam/ungu tenggelam di latar gelap. */}
-                              <span
-                                className="inline-block w-2 h-2 rounded-full ring-1 ring-white/30"
-                                style={{ backgroundColor: entry.shirtColor.hex }}
-                              />
-                              {entry.shirtColor.name}
-                            </Badge>
-                          )}
-                          {entry.city && entry.status !== "libur" && (
-                            <Badge variant="outline" className={`mt-1 block text-[10px] border ${CITY_META[entry.city].badge}`}>
-                              {CITY_META[entry.city].emoji} {CITY_META[entry.city].label}
-                            </Badge>
-                          )}
-                        </div>
-                      ) : (
-                        <p className="text-2xl">
-                          {entry.status === "libur" ? "😴" : entry.status === "event" ? (entry.eventEmoji || "🏆") : "💪"}
-                        </p>
-                      )}
-                    </div>
-                  </div>
+                    {!isPast && sessionsLeft > 0 && (
+                      <p className="mt-2 text-xs text-muted-foreground">
+                        {sessionsLeft} latihan lagi{fullTeam !== null ? `, ${fullTeam} di antaranya full team` : ""}
+                      </p>
+                    )}
+                  </li>
                 );
               })}
-            </div>
-            {schedule.length === 0 && (
-              <p className="py-8 text-center text-sm text-slate-500">
-                Tidak ada jadwal latihan bulan ini.
-              </p>
+            </ul>
+            {isAdmin && (
+              <div className="mt-3 flex gap-2 border-t border-border pt-3">
+                <Input type="text" placeholder="Nama lomba" value={newEventName} onChange={(e) => setNewEventName(e.target.value)} className="flex-1" />
+                <Input type="date" value={newEventDate} onChange={(e) => setNewEventDate(e.target.value)} className="w-36 [color-scheme:dark]" />
+                <Button onClick={addEvent} size="icon" aria-label="Tambah lomba"><Plus className="h-4 w-4" /></Button>
+              </div>
             )}
-          </CardContent>
-        </Card>
+          </section>
 
-        
-        <Card className={glassCardClass}>
-          <CardHeader className="pb-3">
-            <CardTitle className="text-lg text-white">📊 Rekap Izin Bulan Ini</CardTitle>
-          </CardHeader>
-          <CardContent>
+          {/* Who asked for leave this month. */}
+          <section aria-labelledby="izin-title" className="surface p-4">
+            <h2 id="izin-title" className="display mb-3 text-2xl text-foreground">Izin bulan ini</h2>
             {(() => {
               const monthPrefix = `${currentYear}-${String(currentMonth + 1).padStart(2, "0")}`;
-              const monthAbsences = absences.filter(a => a.date.startsWith(monthPrefix) && a.absences?.length > 0).sort((a,b) => a.date.localeCompare(b.date));
-              if (monthAbsences.length === 0) return <p className="text-slate-400 text-sm">Tidak ada yang izin di bulan ini. FULL TEAM! 🔥</p>;
+              const monthAbsences = absences
+                .filter((a) => a.date.startsWith(monthPrefix) && a.absences?.length > 0)
+                .sort((a, b) => a.date.localeCompare(b.date));
+              if (monthAbsences.length === 0) return <p className="text-sm text-muted-foreground">Belum ada yang izin bulan ini.</p>;
               return (
-                <div className="space-y-3">
-                  {monthAbsences.map(rec => (
-                    <div key={rec.date} className="border border-white/10 rounded-lg p-3 bg-black/20">
-                      <p className="text-sm font-medium text-white mb-1">{new Date(rec.date + "T00:00:00").toLocaleDateString("id-ID", { weekday: "long", day: "numeric", month: "long" })}</p>
-                      <div className="flex flex-wrap gap-1">
-                        {rec.absences.map((a: any, i: number) => (
-                          <Badge key={i} className="bg-red-500/20 text-red-300 border-red-500/20 text-xs">{a.name}{a.reason ? ` (${a.reason})` : ""}</Badge>
-                        ))}
-                      </div>
-                    </div>
+                <ul className="space-y-3">
+                  {monthAbsences.map((rec) => (
+                    <li key={rec.date}>
+                      <p className="text-sm font-medium text-foreground">{fmtDay(rec.date, { weekday: "short", day: "numeric", month: "short" })}</p>
+                      <p className="mt-0.5 text-sm leading-relaxed text-muted-foreground">
+                        {rec.absences.map((a) => (a.reason ? `${a.name} (${a.reason})` : a.name)).join(", ")}
+                      </p>
+                    </li>
                   ))}
-                </div>
+                </ul>
               );
             })()}
-          </CardContent>
-        </Card>
+          </section>
 
-        <div className="text-center text-xs text-slate-600 pb-4">
-          👑 Crown Allstar Cheerleading
-        </div>
+          <p className="text-xs text-subtle">Kalender v0.1.{calendarVersion}</p>
+        </aside>
       </div>
 
       <Dialog open={editDialogOpen} onOpenChange={setEditDialogOpen}>
-        <DialogContent className="bg-slate-900 border-white/10 text-white max-w-md">
+        <DialogContent className="bg-card border-border text-white max-w-md">
           <DialogHeader>
             <DialogTitle>Edit Jadwal</DialogTitle>
-            <DialogDescription className="text-slate-400">
+            <DialogDescription className="text-muted-foreground">
               {editingDate &&
                 new Date(editingDate + "T00:00:00").toLocaleDateString("id-ID", {
                   weekday: "long",
@@ -1742,7 +1491,7 @@ export default function JadwalPage() {
           </DialogHeader>
           <div className="space-y-4 pt-4">
             <div>
-              <label className="text-sm text-slate-400 block mb-1.5">
+              <label className="text-sm text-muted-foreground block mb-1.5">
                 Status
               </label>
               <Select
@@ -1751,10 +1500,10 @@ export default function JadwalPage() {
                   setEditForm({ ...editForm, status: v as ScheduleStatus })
                 }
               >
-                <SelectTrigger className="bg-white/5 border-white/10 text-white">
+                <SelectTrigger className="bg-card border-border text-white">
                   <SelectValue />
                 </SelectTrigger>
-                <SelectContent className="bg-slate-800 border-white/10 text-white">
+                <SelectContent className="bg-secondary border-border text-white">
                   <SelectItem value="latihan" className="focus:bg-slate-700 focus:text-white cursor-pointer focus:bg-white/10">Latihan Rutin</SelectItem>
                   <SelectItem value="libur" className="focus:bg-slate-700 focus:text-white cursor-pointer focus:bg-white/10">Libur</SelectItem>
                   <SelectItem value="tambahan" className="focus:bg-slate-700 focus:text-white cursor-pointer focus:bg-white/10">Latihan Tambahan</SelectItem>
@@ -1767,7 +1516,7 @@ export default function JadwalPage() {
               <>
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="text-sm text-slate-400 block mb-1.5">
+                  <label className="text-sm text-muted-foreground block mb-1.5">
                     Jam Mulai
                   </label>
                   <Input
@@ -1776,11 +1525,11 @@ export default function JadwalPage() {
                     onChange={(e) =>
                       setEditForm({ ...editForm, timeStart: e.target.value })
                     }
-                    className="bg-white/5 border-white/10 text-white [color-scheme:dark]"
+                    className="bg-card border-border text-white [color-scheme:dark]"
                   />
                 </div>
                 <div>
-                  <label className="text-sm text-slate-400 block mb-1.5">
+                  <label className="text-sm text-muted-foreground block mb-1.5">
                     Jam Selesai
                   </label>
                   <Input
@@ -1789,28 +1538,28 @@ export default function JadwalPage() {
                     onChange={(e) =>
                       setEditForm({ ...editForm, timeEnd: e.target.value })
                     }
-                    className="bg-white/5 border-white/10 text-white [color-scheme:dark]"
+                    className="bg-card border-border text-white [color-scheme:dark]"
                   />
                 </div>
               </div>
               
               <div className="mt-4">
-                <label className="text-sm text-slate-400 block mb-1.5">
+                <label className="text-sm text-muted-foreground block mb-1.5">
                   Warna Baju (Opsional)
                 </label>
                 <Select
                   value={editForm.shirtColorName || "auto"}
                   onValueChange={(v) => setEditForm({ ...editForm, shirtColorName: v === "auto" ? "" : v })}
                 >
-                  <SelectTrigger className="bg-white/5 border-white/10 text-white w-full">
+                  <SelectTrigger className="bg-card border-border text-white w-full">
                     <SelectValue placeholder="Otomatis" />
                   </SelectTrigger>
-                  <SelectContent className="bg-slate-800 border-white/10 text-white">
+                  <SelectContent className="bg-secondary border-border text-white">
                     <SelectItem value="auto" className="focus:bg-slate-700 focus:text-white cursor-pointer">Otomatis / Ikuti Algoritma</SelectItem>
                     {SHIRT_COLORS.map(c => (
                       <SelectItem key={c.name} value={c.name} className="focus:bg-slate-700 focus:text-white cursor-pointer">
                         <div className="flex items-center gap-2">
-                          <div className="w-3 h-3 rounded-full border border-white/20" style={{backgroundColor: c.hex}}></div>
+                          <div className="w-3 h-3 rounded-full border border-border" style={{backgroundColor: c.hex}}></div>
                           {c.name}
                         </div>
                       </SelectItem>
@@ -1820,7 +1569,7 @@ export default function JadwalPage() {
               </div>
 
               <div className="mt-4">
-                <label className="text-sm text-slate-400 block mb-1.5">
+                <label className="text-sm text-muted-foreground block mb-1.5">
                   Lokasi Latihan
                 </label>
                 <div className="flex gap-2">
@@ -1832,7 +1581,7 @@ export default function JadwalPage() {
                       className={`flex-1 py-2.5 rounded-lg text-sm font-medium border transition-all ${
                         editForm.city === c
                           ? CITY_META[c].badge
-                          : "bg-white/5 text-slate-400 border-white/10 hover:bg-white/10"
+                          : "bg-card text-muted-foreground border-border hover:bg-secondary"
                       }`}
                     >
                       {CITY_META[c].emoji} {c}
@@ -1845,7 +1594,7 @@ export default function JadwalPage() {
             )}
 
             <div>
-              <label className="text-sm text-slate-400 block mb-1.5">
+              <label className="text-sm text-muted-foreground block mb-1.5">
                 Catatan (opsional)
               </label>
               <Input
@@ -1855,7 +1604,7 @@ export default function JadwalPage() {
                 onChange={(e) =>
                   setEditForm({ ...editForm, note: e.target.value })
                 }
-                className="bg-white/5 border-white/10 text-white placeholder:text-slate-500"
+                className="bg-card border-border text-white placeholder:text-subtle"
               />
             </div>
 
@@ -1863,14 +1612,14 @@ export default function JadwalPage() {
               <Button
                 onClick={() => setEditDialogOpen(false)}
                 variant="outline"
-                className="flex-1 border-white/10 text-slate-300 hover:bg-white/5"
+                className="flex-1 border-border text-foreground/80 hover:bg-secondary"
               >
                 Batal
               </Button>
               <Button
                 onClick={deleteSchedule}
                 variant="outline"
-                className="border-red-500/30 text-red-400 hover:bg-red-500/10"
+                className="border-ribbon/40 text-[#F0606E] hover:bg-ribbon/10"
               >
                 {!editingId
                   ? "Tiadakan"
@@ -1880,7 +1629,7 @@ export default function JadwalPage() {
               </Button>
               <Button
                 onClick={saveSchedule}
-                className="flex-1 bg-cyan-600 hover:bg-cyan-500 text-white"
+                className="flex-1 bg-primary hover:bg-primary-hover text-primary-foreground"
               >
                 Simpan
               </Button>
@@ -1918,7 +1667,7 @@ export default function JadwalPage() {
                   setAddDialogOpen(true);
                 }}
                 variant="outline"
-                className="w-full border-cyan-500/30 text-cyan-300 hover:bg-cyan-500/10 mt-1"
+                className="w-full border-primary/40 text-primary-hover hover:bg-primary/10 mt-1"
               >
                 + Tambah Latihan {editForm.city === "Jakarta" ? "Bandung" : "Jakarta"} di Tanggal Ini
               </Button>
@@ -1928,16 +1677,16 @@ export default function JadwalPage() {
       </Dialog>
 
       <Dialog open={addDialogOpen} onOpenChange={setAddDialogOpen}>
-        <DialogContent className="bg-slate-900 border-white/10 text-white max-w-md">
+        <DialogContent className="bg-card border-border text-white max-w-md">
           <DialogHeader>
             <DialogTitle>Tambah Jadwal</DialogTitle>
-            <DialogDescription className="text-slate-400">
+            <DialogDescription className="text-muted-foreground">
               Tambahkan jadwal latihan baru
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-4 pt-4">
             <div>
-              <label className="text-sm text-slate-400 block mb-1.5">
+              <label className="text-sm text-muted-foreground block mb-1.5">
                 Tanggal
               </label>
               <Input
@@ -1953,12 +1702,12 @@ export default function JadwalPage() {
                     timeEnd: dayOfWeek === 0 ? "13:00" : "22:00"
                   });
                 }}
-                className="bg-white/5 border-white/10 text-white [color-scheme:dark]"
+                className="bg-card border-border text-white [color-scheme:dark]"
               />
             </div>
 
             <div>
-              <label className="text-sm text-slate-400 block mb-1.5">
+              <label className="text-sm text-muted-foreground block mb-1.5">
                 Status
               </label>
               <Select
@@ -1967,10 +1716,10 @@ export default function JadwalPage() {
                   setAddForm({ ...addForm, status: v as ScheduleStatus })
                 }
               >
-                <SelectTrigger className="bg-white/5 border-white/10 text-white">
+                <SelectTrigger className="bg-card border-border text-white">
                   <SelectValue />
                 </SelectTrigger>
-                <SelectContent className="bg-slate-800 border-white/10 text-white">
+                <SelectContent className="bg-secondary border-border text-white">
                   <SelectItem value="latihan" className="focus:bg-slate-700 focus:text-white cursor-pointer focus:bg-white/10">Latihan Rutin</SelectItem>
                   <SelectItem value="libur" className="focus:bg-slate-700 focus:text-white cursor-pointer focus:bg-white/10">Libur</SelectItem>
                   <SelectItem value="tambahan" className="focus:bg-slate-700 focus:text-white cursor-pointer focus:bg-white/10">Latihan Tambahan</SelectItem>
@@ -1982,7 +1731,7 @@ export default function JadwalPage() {
             {addForm.status !== "libur" && addForm.status !== "event" && (
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="text-sm text-slate-400 block mb-1.5">
+                  <label className="text-sm text-muted-foreground block mb-1.5">
                     Jam Mulai
                   </label>
                   <Input
@@ -1991,11 +1740,11 @@ export default function JadwalPage() {
                     onChange={(e) =>
                       setAddForm({ ...addForm, timeStart: e.target.value })
                     }
-                    className="bg-white/5 border-white/10 text-white [color-scheme:dark]"
+                    className="bg-card border-border text-white [color-scheme:dark]"
                   />
                 </div>
                 <div>
-                  <label className="text-sm text-slate-400 block mb-1.5">
+                  <label className="text-sm text-muted-foreground block mb-1.5">
                     Jam Selesai
                   </label>
                   <Input
@@ -2004,7 +1753,7 @@ export default function JadwalPage() {
                     onChange={(e) =>
                       setAddForm({ ...addForm, timeEnd: e.target.value })
                     }
-                    className="bg-white/5 border-white/10 text-white [color-scheme:dark]"
+                    className="bg-card border-border text-white [color-scheme:dark]"
                   />
                 </div>
               </div>
@@ -2012,7 +1761,7 @@ export default function JadwalPage() {
 
             {addForm.status !== "libur" && addForm.status !== "event" && (
               <div>
-                <label className="text-sm text-slate-400 block mb-1.5">
+                <label className="text-sm text-muted-foreground block mb-1.5">
                   Lokasi Latihan
                 </label>
                 <div className="flex gap-2">
@@ -2024,7 +1773,7 @@ export default function JadwalPage() {
                       className={`flex-1 py-2.5 rounded-lg text-sm font-medium border transition-all ${
                         addForm.city === c
                           ? CITY_META[c].badge
-                          : "bg-white/5 text-slate-400 border-white/10 hover:bg-white/10"
+                          : "bg-card text-muted-foreground border-border hover:bg-secondary"
                       }`}
                     >
                       {CITY_META[c].emoji} {c}
@@ -2036,7 +1785,7 @@ export default function JadwalPage() {
             )}
 
             <div>
-              <label className="text-sm text-slate-400 block mb-1.5">
+              <label className="text-sm text-muted-foreground block mb-1.5">
                 Catatan (opsional)
               </label>
               <Input
@@ -2046,7 +1795,7 @@ export default function JadwalPage() {
                 onChange={(e) =>
                   setAddForm({ ...addForm, note: e.target.value })
                 }
-                className="bg-white/5 border-white/10 text-white placeholder:text-slate-500"
+                className="bg-card border-border text-white placeholder:text-subtle"
               />
             </div>
 
@@ -2054,13 +1803,13 @@ export default function JadwalPage() {
               <Button
                 onClick={() => setAddDialogOpen(false)}
                 variant="outline"
-                className="flex-1 border-white/10 text-slate-300 hover:bg-white/5"
+                className="flex-1 border-border text-foreground/80 hover:bg-secondary"
               >
                 Batal
               </Button>
               <Button
                 onClick={addCustomSchedule}
-                className="flex-1 bg-cyan-600 hover:bg-cyan-500 text-white"
+                className="flex-1 bg-primary hover:bg-primary-hover text-primary-foreground"
               >
                 Tambahkan
               </Button>
@@ -2070,14 +1819,14 @@ export default function JadwalPage() {
       </Dialog>
 
         <Dialog open={absenceDialogOpen} onOpenChange={setAbsenceDialogOpen}>
-          <DialogContent className="bg-slate-900 border-white/10 text-white max-w-lg max-h-[90vh] flex flex-col p-0 gap-0">
-            <div className="p-4 pb-3 border-b border-white/10">
+          <DialogContent className="bg-card border-border text-white max-w-lg max-h-[90vh] flex flex-col p-0 gap-0">
+            <div className="p-4 pb-3 border-b border-border">
               <DialogHeader>
                 <DialogTitle className="text-white flex items-center gap-2">
                   <UserX className="h-5 w-5 text-orange-400" />
                   {absenceMode === "self" ? "Izin Saya" : "Atur Izin Atlit"}
                 </DialogTitle>
-                <DialogDescription className="text-slate-400 text-sm">
+                <DialogDescription className="text-muted-foreground text-sm">
                   {selectedAbsenceDate && new Date(selectedAbsenceDate + "T00:00:00").toLocaleDateString("id-ID", {
                     weekday: "long", day: "numeric", month: "long", year: "numeric"
                   })}
@@ -2085,13 +1834,13 @@ export default function JadwalPage() {
                     <span className="ml-2 text-orange-400 font-medium">• {absenceForm.length} izin</span>
                   )}
                   {absenceMode === "self" && selfCutoff && (
-                    <span className={`ml-2 font-medium ${selfIzinLocked ? "text-red-400" : "text-orange-400"}`}>
+                    <span className={`ml-2 font-medium ${selfIzinLocked ? "text-[#F0606E]" : "text-orange-400"}`}>
                       • Batas izin {selfCutoff.toLocaleString("id-ID", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })} (H-8 jam)
                     </span>
                   )}
                 </DialogDescription>
                 {absenceMode === "self" && selfIzinLocked && (
-                  <p className="mt-2 text-xs text-red-300 bg-red-500/10 border border-red-500/20 rounded-lg px-2.5 py-1.5">
+                  <p className="mt-2 text-xs text-[#F0606E] bg-ribbon/10 border border-ribbon/30 rounded-lg px-2.5 py-1.5">
                     Batas izin (H-8 jam sebelum latihan) sudah lewat — hubungi admin kalau tetap perlu izin.
                   </p>
                 )}
@@ -2108,8 +1857,8 @@ export default function JadwalPage() {
                           ? "bg-pink-500/20 text-pink-300 ring-1 ring-pink-500/40"
                           : div === "Coed"
                           ? "bg-blue-500/20 text-blue-300 ring-1 ring-blue-500/40"
-                          : "bg-white/10 text-white ring-1 ring-white/20"
-                        : "bg-white/5 text-slate-400 hover:bg-white/10"
+                          : "bg-secondary text-white ring-1 ring-white/20"
+                        : "bg-card text-muted-foreground hover:bg-secondary"
                     }`}
                   >
                     {div === "all" ? "Semua" : div}
@@ -2123,12 +1872,12 @@ export default function JadwalPage() {
               </div>
 
               <div className={`relative mt-3 ${absenceMode === "self" ? "hidden" : ""}`}>
-                <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-500" />
+                <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-subtle" />
                 <Input
                   placeholder="Cari nama atlit..."
                   value={athleteSearch}
                   onChange={(e) => setAthleteSearch(e.target.value)}
-                  className="bg-white/5 border-white/10 text-white pl-9 h-9"
+                  className="bg-card border-border text-white pl-9 h-9"
                 />
               </div>
             </div>
@@ -2148,8 +1897,8 @@ export default function JadwalPage() {
                       key={athlete.name}
                       className={`rounded-xl border p-3 transition-all ${
                         isChecked
-                          ? "border-orange-500/40 bg-orange-500/10 shadow-lg shadow-orange-500/5"
-                          : "border-white/5 bg-white/[0.03] hover:bg-white/[0.06]"
+                          ? "border-orange-500/40 bg-orange-500/10 shadow-orange-500/5"
+                          : "border-border bg-card hover:bg-white/[0.06]"
                       }`}
                     >
                       <div
@@ -2162,7 +1911,7 @@ export default function JadwalPage() {
                           onCheckedChange={() => { if (!selfIzinLocked) toggleAbsenceAthlete(athlete.name); }}
                           className="data-[state=checked]:bg-orange-500 data-[state=checked]:border-orange-500"
                         />
-                        <span className="text-sm text-slate-200 flex-1">{athlete.name}</span>
+                        <span className="text-sm text-foreground flex-1">{athlete.name}</span>
                         <div className="flex gap-1">
                           {athlete.divisions.includes("All Girl") && (
                             <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-pink-500/20 text-pink-300 border border-pink-500/20">AG</span>
@@ -2179,7 +1928,7 @@ export default function JadwalPage() {
                             disabled={selfIzinLocked}
                             value={absenceForm.find(a => a.name === athlete.name)?.reason || ""}
                             onChange={(e) => updateAbsenceReason(athlete.name, e.target.value)}
-                            className="h-8 text-xs bg-black/30 border-white/10 text-white"
+                            className="h-8 text-xs bg-black/30 border-border text-white"
                           />
                         </div>
                       )}
@@ -2188,11 +1937,11 @@ export default function JadwalPage() {
                 })}
             </div>
 
-            <div className="p-4 pt-3 border-t border-white/10 bg-slate-900/80 backdrop-blur-sm">
+            <div className="p-4 pt-3 border-t border-border bg-slate-900/80">
               <Button
                 onClick={saveAbsences}
                 disabled={selfIzinLocked}
-                className="w-full bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-white border-0 h-11 text-sm font-medium disabled:opacity-50"
+                className="w-full hover:from-cyan-400 hover:to-blue-500 text-white border-0 h-11 text-sm font-medium disabled:opacity-50"
               >
                 {absenceMode === "self" ? "Simpan Izin Saya" : `Simpan${absenceForm.length > 0 ? ` (${absenceForm.length} izin)` : ""}`}
               </Button>
@@ -2201,10 +1950,10 @@ export default function JadwalPage() {
         </Dialog>
 
         {toast && (
-          <div className={`fixed bottom-6 left-1/2 -translate-x-1/2 z-[100] px-5 py-3 rounded-xl text-sm font-medium shadow-2xl transition-all duration-300 ${
+          <div className={`fixed bottom-6 left-1/2 -translate-x-1/2 z-[100] px-5 py-3 rounded-xl text-sm font-medium  transition-all duration-300 ${
             toast.type === 'success'
-              ? 'bg-emerald-500/90 text-white backdrop-blur-sm shadow-emerald-500/20'
-              : 'bg-rose-500/90 text-white backdrop-blur-sm shadow-rose-500/20'
+              ? 'bg-emerald-500/90 text-white shadow-emerald-500/20'
+              : 'bg-rose-500/90 text-white shadow-rose-500/20'
           }`}>
             {toast.type === 'success' ? '✅' : '❌'} {toast.message}
           </div>

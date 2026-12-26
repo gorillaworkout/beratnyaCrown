@@ -23,7 +23,7 @@ const PAYMENTS: Payment[] = [
     nmid: "ID1026495356572",
     purpose: "Iuran latihan Bandung",
     amount: "Rp 13.000 / latihan",
-    accent: "text-emerald-300 bg-emerald-500/15 border-emerald-500/30",
+    accent: "text-success bg-emerald-500/15 border-success/30",
   },
   {
     title: "Kas Jakarta",
@@ -33,7 +33,7 @@ const PAYMENTS: Payment[] = [
     nmid: "ID1026608490854",
     purpose: "Iuran latihan Jakarta",
     amount: "Rp 13.000 / latihan",
-    accent: "text-cyan-300 bg-cyan-500/15 border-cyan-500/30",
+    accent: "text-primary-hover bg-cyan-500/15 border-primary/40",
   },
   {
     title: "Uang Pelatih & Tabungan",
@@ -43,7 +43,7 @@ const PAYMENTS: Payment[] = [
     nmid: "ID1026525860767",
     purpose: "Uang pelatih dan tabungan di luar kas",
     amount: "Sesuai kebutuhan",
-    accent: "text-amber-300 bg-amber-500/15 border-amber-500/30",
+    accent: "text-warning bg-amber-500/15 border-warning/30",
   },
 ];
 
@@ -66,16 +66,16 @@ export function PaymentMethods() {
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h2 className="text-xl font-semibold text-white">Metode Pembayaran</h2>
-          <p className="mt-1 text-sm text-slate-400">Pilih QRIS sesuai kota dan tujuan. Ketuk QR untuk memperbesar saat scan.</p>
+          <p className="mt-1 text-sm text-muted-foreground">Pilih QRIS sesuai kota dan tujuan. Ketuk QR untuk memperbesar saat scan.</p>
         </div>
-        <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-3 py-1 text-xs font-medium text-emerald-300">
+        <span className="inline-flex items-center gap-1.5 rounded-full border border-success/30 bg-success/10 px-3 py-1 text-xs font-medium text-success">
           <ShieldCheck className="h-3.5 w-3.5" /> QRIS resmi Crown
         </span>
       </div>
 
       <div className="grid gap-4 md:grid-cols-3">
         {PAYMENTS.map((payment) => (
-          <article key={payment.title} className="flex flex-col overflow-hidden rounded-2xl border border-white/10 bg-white/[0.04]">
+          <article key={payment.title} className="flex flex-col overflow-hidden rounded-2xl border border-border bg-white/[0.04]">
             <div className="flex items-center justify-between gap-2 px-4 pt-4">
               <h3 className="font-semibold text-white">{payment.title}</h3>
               <span className={`rounded-md border px-2 py-0.5 text-[10px] font-bold tracking-wider ${payment.accent}`}>{payment.label}</span>
@@ -91,15 +91,15 @@ export function PaymentMethods() {
             </button>
 
             <div className="grid grid-cols-2 gap-2 px-4 pb-4 pt-3">
-              <button type="button" onClick={() => setOpen(payment)} className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-white/15 bg-white/[0.06] px-3 py-2 text-xs font-medium text-white transition hover:bg-white/[0.12]">
+              <button type="button" onClick={() => setOpen(payment)} className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-border bg-white/[0.06] px-3 py-2 text-xs font-medium text-white transition hover:bg-white/[0.12]">
                 <Maximize2 className="h-3.5 w-3.5" /> Perbesar
               </button>
-              <a href={payment.image} download={`QRIS-Crown-${payment.label}.${payment.image.split(".").pop() || "jpg"}`} className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-white/15 bg-white/[0.06] px-3 py-2 text-xs font-medium text-white transition hover:bg-white/[0.12]">
+              <a href={payment.image} download={`QRIS-Crown-${payment.label}.${payment.image.split(".").pop() || "jpg"}`} className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-border bg-white/[0.06] px-3 py-2 text-xs font-medium text-white transition hover:bg-white/[0.12]">
                 <Download className="h-3.5 w-3.5" /> Simpan QR
               </a>
             </div>
 
-            <dl className="mt-auto space-y-2 border-t border-white/10 px-4 py-3 text-xs">
+            <dl className="mt-auto space-y-2 border-t border-border px-4 py-3 text-xs">
               <Row label="Kegunaan" value={payment.purpose} />
               <Row label="Nominal" value={payment.amount} strong />
               <Row label="Merchant" value={payment.merchant} />
@@ -126,13 +126,13 @@ export function PaymentMethods() {
             type="button"
             onClick={() => setOpen(null)}
             aria-label="Tutup"
-            className="absolute right-4 top-4 rounded-full bg-white/10 p-2.5 text-white hover:bg-white/20"
+            className="absolute right-4 top-4 rounded-full bg-secondary p-2.5 text-white hover:bg-secondary"
           >
             <X className="h-5 w-5" />
           </button>
           <div className="text-center">
             <p className="text-lg font-semibold text-white">QRIS {open.title}</p>
-            <p className="text-sm text-slate-400">{open.merchant} · {open.amount}</p>
+            <p className="text-sm text-muted-foreground">{open.merchant} · {open.amount}</p>
           </div>
           <img
             src={open.image}
@@ -140,7 +140,7 @@ export function PaymentMethods() {
             onClick={(event) => event.stopPropagation()}
             className="max-h-[78dvh] w-auto max-w-full rounded-xl bg-white object-contain p-2"
           />
-          <p className="text-xs text-slate-500">Ketuk di luar gambar untuk menutup</p>
+          <p className="text-xs text-subtle">Ketuk di luar gambar untuk menutup</p>
         </div>
       )}
     </section>
@@ -150,8 +150,8 @@ export function PaymentMethods() {
 function Row({ label, value, strong, mono }: { label: string; value: string; strong?: boolean; mono?: boolean }) {
   return (
     <div className="flex justify-between gap-3">
-      <dt className="shrink-0 text-slate-400">{label}</dt>
-      <dd className={`text-right ${strong ? "font-semibold text-white" : "text-slate-200"} ${mono ? "font-mono text-[11px]" : ""}`}>{value}</dd>
+      <dt className="shrink-0 text-muted-foreground">{label}</dt>
+      <dd className={`text-right ${strong ? "font-semibold text-white" : "text-foreground"} ${mono ? "font-mono text-[11px]" : ""}`}>{value}</dd>
     </div>
   );
 }

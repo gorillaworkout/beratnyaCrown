@@ -24,8 +24,14 @@ const config: Config = {
   			foreground: 'hsl(var(--foreground))',
   			primary: {
   				DEFAULT: 'hsl(var(--primary))',
+  				hover: 'hsl(var(--primary-hover))',
   				foreground: 'hsl(var(--primary-foreground))'
   			},
+  			success: 'hsl(var(--success))',
+  			warning: 'hsl(var(--warning))',
+  			info: 'hsl(var(--info))',
+  			subtle: 'hsl(var(--subtle-foreground))',
+  			ribbon: 'hsl(var(--ribbon))',
   			secondary: {
   				DEFAULT: 'hsl(var(--secondary))',
   				foreground: 'hsl(var(--secondary-foreground))'
@@ -50,6 +56,10 @@ const config: Config = {
   				DEFAULT: 'hsl(var(--card))',
   				foreground: 'hsl(var(--card-foreground))'
   			}
+  		},
+  		fontFamily: {
+  			sans: ['var(--font-body)'],
+  			display: ['var(--font-display)']
   		},
   		borderRadius: {
   			lg: 'var(--radius)',

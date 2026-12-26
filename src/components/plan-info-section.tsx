@@ -45,8 +45,8 @@ export function PlanInfoSection() {
   const firstExpected = plan.terms[0]?.expected;
 
   return (
-    <Card className="border-amber-500/25 bg-amber-950/10 backdrop-blur-md shadow-xl text-slate-100">
-      <CardHeader className="pb-3 border-b border-white/5">
+    <Card className="border-amber-500/25 bg-amber-950/10 text-foreground">
+      <CardHeader className="pb-3 border-b border-border">
         <div className="flex items-start justify-between gap-3">
           <div>
             <CardTitle className="text-lg text-amber-100">{plan.name}</CardTitle>
@@ -54,27 +54,27 @@ export function PlanInfoSection() {
               Biaya per atlet · total {rupiah.format(plan.totalTarget)}
             </CardDescription>
           </div>
-          <span className="shrink-0 rounded-full border border-amber-500/30 bg-amber-500/15 px-2.5 py-1 text-[11px] font-semibold text-amber-300">CICILAN</span>
+          <span className="shrink-0 rounded-full border border-warning/30 bg-amber-500/15 px-2.5 py-1 text-[11px] font-semibold text-warning">CICILAN</span>
         </div>
       </CardHeader>
       <CardContent className="space-y-5 pt-4">
         <div>
-          <p className="mb-2 text-xs font-semibold uppercase tracking-wider text-slate-400">Rincian biaya</p>
+          <p className="mb-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground">Rincian biaya</p>
           <Table>
             <TableHeader>
-              <TableRow className="border-white/10">
-                <TableHead className="text-slate-400">Item</TableHead>
-                <TableHead className="text-right text-slate-400">Biaya</TableHead>
+              <TableRow className="border-border">
+                <TableHead className="text-muted-foreground">Item</TableHead>
+                <TableHead className="text-right text-muted-foreground">Biaya</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {plan.items.map((item, index) => (
-                <TableRow key={item.label} className={`border-white/5 ${index % 2 === 1 ? "bg-white/[0.03]" : ""}`}>
-                  <TableCell className="py-2 text-slate-200">{item.label}</TableCell>
-                  <TableCell className="py-2 text-right text-slate-200">{rupiah.format(item.amount)}</TableCell>
+                <TableRow key={item.label} className={`border-border ${index % 2 === 1 ? "bg-card" : ""}`}>
+                  <TableCell className="py-2 text-foreground">{item.label}</TableCell>
+                  <TableCell className="py-2 text-right text-foreground">{rupiah.format(item.amount)}</TableCell>
                 </TableRow>
               ))}
-              <TableRow className="border-amber-500/20 bg-amber-500/10">
+              <TableRow className="border-warning/25 bg-warning/10">
                 <TableCell className="py-2 font-bold text-amber-100">Total per atlet</TableCell>
                 <TableCell className="py-2 text-right font-bold text-amber-100">{rupiah.format(plan.totalTarget)}</TableCell>
               </TableRow>
@@ -82,12 +82,12 @@ export function PlanInfoSection() {
           </Table>
         </div>
         <div>
-          <p className="mb-2 text-xs font-semibold uppercase tracking-wider text-slate-400">Termin cicilan</p>
+          <p className="mb-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground">Termin cicilan</p>
           <div className="flex flex-wrap gap-2">
             {plan.terms.map((term) => (
               <span
                 key={term.month}
-                className={`rounded-full border px-3 py-1.5 text-xs ${term.expected !== firstExpected ? "border-amber-500/40 bg-amber-500/15 text-amber-200" : "border-white/10 bg-white/5 text-slate-200"}`}
+                className={`rounded-full border px-3 py-1.5 text-xs ${term.expected !== firstExpected ? "border-amber-500/40 bg-amber-500/15 text-amber-200" : "border-border bg-card text-foreground"}`}
               >
                 <span className="font-semibold">{shortMonthLabel(term.month)}</span>
                 {" · "}
@@ -96,9 +96,9 @@ export function PlanInfoSection() {
             ))}
           </div>
         </div>
-        <p className="text-sm text-slate-400">
+        <p className="text-sm text-muted-foreground">
           Nominal bayar boleh beda tiap bulan — progres tiap atlet tercatat di{" "}
-          <Link href="/dashboard/savings" className="font-medium text-amber-300 hover:text-amber-200">
+          <Link href="/dashboard/savings" className="font-medium text-warning hover:text-amber-200">
             Tabungan
           </Link>
           .

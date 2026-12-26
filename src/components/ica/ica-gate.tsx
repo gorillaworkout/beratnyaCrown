@@ -16,7 +16,7 @@ class ApiError extends Error {
   }
 }
 
-const field = "h-11 border-white/10 bg-black/40 text-white";
+const field = "h-11 border-border bg-black/40 text-white";
 
 /** Popup wajib: menggantikan seluruh isi dashboard sampai nomor ID ICA akun ini cocok. */
 export function IcaGate() {
@@ -76,92 +76,92 @@ export function IcaGate() {
   };
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-[radial-gradient(circle_at_top,_#1a1a1a,_#050505_55%,_#000_100%)] p-4 text-slate-100">
-      <div role="dialog" aria-modal="true" aria-labelledby="ica-title" className="w-full max-w-md rounded-2xl border border-white/10 bg-neutral-950 p-5 shadow-2xl sm:p-6">
+    <div className="flex min-h-screen items-center justify-center p-4 text-foreground">
+      <div role="dialog" aria-modal="true" aria-labelledby="ica-title" className="w-full max-w-md rounded-2xl border border-border bg-neutral-950 p-5 sm:p-6">
         <div className="mb-5 flex items-center gap-3">
           <Image src="/logo-crown-new.png" alt="" width={40} height={40} />
           <div className="min-w-0">
             <h1 id="ica-title" className="text-lg font-bold text-white">Verifikasi ID card ICA</h1>
-            <p className="truncate text-xs text-slate-500">{user?.email}</p>
+            <p className="truncate text-xs text-subtle">{user?.email}</p>
           </div>
         </div>
 
-        {step === "loading" && <p className="py-6 text-center text-sm text-slate-400">Memuat...</p>}
+        {step === "loading" && <p className="py-6 text-center text-sm text-muted-foreground">Memuat...</p>}
 
         {step === "code" && (
           <form className="space-y-4" onSubmit={(e) => { e.preventDefault(); void run(async () => { setMaskedName((await api({ action: "lookup", memberCode })).maskedName); setStep("confirm"); }); }}>
-            {revoked && <p className="rounded-lg border border-amber-500/30 bg-amber-500/10 p-3 text-sm text-amber-200">Akses akun ini dicabut admin. Masukkan ID ICA milikmu sendiri, atau hubungi admin Crown.</p>}
-            <p className="text-sm text-slate-400">Untuk membuka web Crown, masukkan nomor ID yang tertulis di ID card ICA kamu. Cukup sekali.</p>
+            {revoked && <p className="rounded-lg border border-warning/30 bg-warning/10 p-3 text-sm text-amber-200">Akses akun ini dicabut admin. Masukkan ID ICA milikmu sendiri, atau hubungi admin Crown.</p>}
+            <p className="text-sm text-muted-foreground">Untuk membuka web Crown, masukkan nomor ID yang tertulis di ID card ICA kamu. Cukup sekali.</p>
             <label className="block space-y-1.5">
-              <span className="text-xs font-medium text-slate-400">Nomor ID ICA</span>
+              <span className="text-xs font-medium text-muted-foreground">Nomor ID ICA</span>
               <Input autoFocus required value={memberCode} onChange={(e) => setMemberCode(e.target.value)} inputMode="numeric" autoComplete="off" placeholder="Contoh: 0032600000000" className={`${field} font-mono tracking-wider`} />
             </label>
-            <p className="text-xs text-slate-500">Nama dan tanggal lahirmu di ICA akan disimpan dan bisa dilihat admin Crown.</p>
-            <Button type="submit" disabled={busy || !memberCode.trim()} className="h-11 w-full bg-cyan-600 text-white hover:bg-cyan-500">{busy ? "Mencari..." : "Cek nomor ID"}</Button>
-            <button type="button" onClick={() => { setError(""); setStep("manual"); }} className="w-full text-center text-sm text-slate-400 underline underline-offset-4 hover:text-white">Saya tidak punya ID ICA</button>
+            <p className="text-xs text-subtle">Nama dan tanggal lahirmu di ICA akan disimpan dan bisa dilihat admin Crown.</p>
+            <Button type="submit" disabled={busy || !memberCode.trim()} className="h-11 w-full bg-primary text-primary-foreground hover:bg-primary-hover">{busy ? "Mencari..." : "Cek nomor ID"}</Button>
+            <button type="button" onClick={() => { setError(""); setStep("manual"); }} className="w-full text-center text-sm text-muted-foreground underline underline-offset-4 hover:text-foreground">Saya tidak punya ID ICA</button>
           </form>
         )}
 
         {step === "confirm" && (
           <div className="space-y-4">
-            <div className="rounded-xl border border-white/10 bg-white/5 p-4 text-center">
-              <IdCard className="mx-auto mb-2 h-6 w-6 text-cyan-300" />
-              <p className="text-sm text-slate-400">Apakah ini kamu?</p>
+            <div className="rounded-xl border border-border bg-card p-4 text-center">
+              <IdCard className="mx-auto mb-2 h-6 w-6 text-primary-hover" />
+              <p className="text-sm text-muted-foreground">Apakah ini kamu?</p>
               <p className="mt-1 break-words text-lg font-bold text-white">{maskedName}</p>
-              <p className="font-mono text-xs text-slate-500">{memberCode}</p>
+              <p className="font-mono text-xs text-subtle">{memberCode}</p>
             </div>
-            <p className="text-xs text-slate-500">ID ini akan terhubung ke {user?.email} dan terlihat oleh admin. Jangan pakai ID orang lain.</p>
-            <Button disabled={busy} onClick={() => void run(async () => completeIca((await api({ action: "claim", memberCode })).role))} className="h-11 w-full bg-emerald-600 text-white hover:bg-emerald-500">{busy ? "Menyimpan..." : "Ya, ini saya"}</Button>
-            <Button variant="outline" disabled={busy} onClick={back} className="h-11 w-full border-white/10 bg-transparent">Bukan, ganti nomor</Button>
+            <p className="text-xs text-subtle">ID ini akan terhubung ke {user?.email} dan terlihat oleh admin. Jangan pakai ID orang lain.</p>
+            <Button disabled={busy} onClick={() => void run(async () => completeIca((await api({ action: "claim", memberCode })).role))} className="h-11 w-full bg-primary text-primary-foreground hover:bg-primary-hover">{busy ? "Menyimpan..." : "Ya, ini saya"}</Button>
+            <Button variant="outline" disabled={busy} onClick={back} className="h-11 w-full border-border bg-transparent">Bukan, ganti nomor</Button>
           </div>
         )}
 
         {step === "taken" && (
           <div className="space-y-4">
-            <p className="rounded-lg border border-amber-500/30 bg-amber-500/10 p-3 text-sm text-amber-200">Nomor ID {memberCode} sudah dipakai akun Google lain. Kalau itu akun lamamu, keluar lalu masuk dengan akun itu.</p>
+            <p className="rounded-lg border border-warning/30 bg-warning/10 p-3 text-sm text-amber-200">Nomor ID {memberCode} sudah dipakai akun Google lain. Kalau itu akun lamamu, keluar lalu masuk dengan akun itu.</p>
             <Button disabled={busy} onClick={() => void run(async () => { await api({ action: "report", memberCode }); setStep("reported"); })} className="h-11 w-full bg-amber-600 text-white hover:bg-amber-500">{busy ? "Mengirim..." : "Ini ID saya, laporkan ke admin"}</Button>
-            <Button variant="outline" disabled={busy} onClick={back} className="h-11 w-full border-white/10 bg-transparent">Ganti nomor</Button>
+            <Button variant="outline" disabled={busy} onClick={back} className="h-11 w-full border-border bg-transparent">Ganti nomor</Button>
           </div>
         )}
 
         {step === "reported" && (
           <div className="space-y-4">
-            <p className="rounded-lg border border-emerald-500/30 bg-emerald-500/10 p-3 text-sm text-emerald-200">Laporan terkirim. Setelah admin memeriksa, buka lagi halaman ini dan masukkan nomor ID-mu.</p>
-            <Button variant="outline" onClick={back} className="h-11 w-full border-white/10 bg-transparent">Kembali</Button>
+            <p className="rounded-lg border border-success/30 bg-success/10 p-3 text-sm text-emerald-200">Laporan terkirim. Setelah admin memeriksa, buka lagi halaman ini dan masukkan nomor ID-mu.</p>
+            <Button variant="outline" onClick={back} className="h-11 w-full border-border bg-transparent">Kembali</Button>
           </div>
         )}
 
         {step === "manual" && (
           <form className="space-y-4" onSubmit={(e) => { e.preventDefault(); void run(async () => { await api({ action: "manual", name }); setStep("pending"); }); }}>
-            <p className="text-sm text-slate-400">Isi nama lengkapmu. Admin Crown akan memeriksa dulu sebelum akunmu bisa dibuka.</p>
+            <p className="text-sm text-muted-foreground">Isi nama lengkapmu. Admin Crown akan memeriksa dulu sebelum akunmu bisa dibuka.</p>
             <label className="block space-y-1.5">
-              <span className="text-xs font-medium text-slate-400">Nama lengkap</span>
+              <span className="text-xs font-medium text-muted-foreground">Nama lengkap</span>
               <Input autoFocus required minLength={3} maxLength={100} value={name} onChange={(e) => setName(e.target.value)} className={field} />
             </label>
-            <Button type="submit" disabled={busy} className="h-11 w-full bg-cyan-600 text-white hover:bg-cyan-500">{busy ? "Mengirim..." : "Kirim ke admin"}</Button>
-            <Button type="button" variant="outline" disabled={busy} onClick={back} className="h-11 w-full border-white/10 bg-transparent">Kembali</Button>
+            <Button type="submit" disabled={busy} className="h-11 w-full bg-primary text-primary-foreground hover:bg-primary-hover">{busy ? "Mengirim..." : "Kirim ke admin"}</Button>
+            <Button type="button" variant="outline" disabled={busy} onClick={back} className="h-11 w-full border-border bg-transparent">Kembali</Button>
           </form>
         )}
 
         {step === "pending" && (
           <div className="space-y-4">
-            <div className="rounded-xl border border-white/10 bg-white/5 p-4 text-center">
-              <Clock className="mx-auto mb-2 h-6 w-6 text-amber-300" />
+            <div className="rounded-xl border border-border bg-card p-4 text-center">
+              <Clock className="mx-auto mb-2 h-6 w-6 text-warning" />
               <p className="font-semibold text-white">Menunggu persetujuan admin</p>
-              <p className="mt-1 text-sm text-slate-400">Hubungi admin Crown kalau belum dibuka juga.</p>
+              <p className="mt-1 text-sm text-muted-foreground">Hubungi admin Crown kalau belum dibuka juga.</p>
             </div>
-            <Button disabled={busy} onClick={() => void run(checkStatus)} className="h-11 w-full bg-cyan-600 text-white hover:bg-cyan-500">{busy ? "Mengecek..." : "Cek lagi"}</Button>
-            <Button variant="outline" onClick={back} className="h-11 w-full border-white/10 bg-transparent">Saya punya ID ICA</Button>
+            <Button disabled={busy} onClick={() => void run(checkStatus)} className="h-11 w-full bg-primary text-primary-foreground hover:bg-primary-hover">{busy ? "Mengecek..." : "Cek lagi"}</Button>
+            <Button variant="outline" onClick={back} className="h-11 w-full border-border bg-transparent">Saya punya ID ICA</Button>
           </div>
         )}
 
-        {error && <p role="alert" className="mt-4 rounded-lg border border-rose-500/30 bg-rose-500/10 p-3 text-sm text-rose-300">{error}</p>}
+        {error && <p role="alert" className="mt-4 rounded-lg border border-ribbon/40 bg-ribbon/10 p-3 text-sm text-[#F0606E]">{error}</p>}
 
         {skipIca && (
-          <Button variant="outline" disabled={busy} onClick={skipIca} className="mt-4 h-11 w-full border-white/10 bg-transparent">Nanti saja (khusus owner)</Button>
+          <Button variant="outline" disabled={busy} onClick={skipIca} className="mt-4 h-11 w-full border-border bg-transparent">Nanti saja (khusus owner)</Button>
         )}
 
-        <button onClick={() => void signOut()} className="mx-auto mt-5 flex items-center gap-1.5 text-xs text-slate-500 hover:text-white">
+        <button onClick={() => void signOut()} className="mx-auto mt-5 flex items-center gap-1.5 text-xs text-subtle hover:text-foreground">
           <LogOut className="h-3.5 w-3.5" /> Keluar / ganti akun Google
         </button>
       </div>

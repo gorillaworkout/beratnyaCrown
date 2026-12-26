@@ -43,7 +43,7 @@ import {
 import { db } from "@/lib/firebase";
 
 const glassCardClass =
-  "border-white/10 bg-white/5 backdrop-blur-md shadow-xl";
+  "border-border bg-card";
 
 // --- Types ---
 type TrainingLocation = {
@@ -322,30 +322,30 @@ export default function AbsensiPage() {
 
   if (authLoading || locationsLoading) {
     return (
-      <main className="flex min-h-screen items-center justify-center bg-[radial-gradient(circle_at_top,_#1a1a1a,_#050505_55%,_#000_100%)]">
+      <main className="flex min-h-screen items-center justify-center">
         <div className="flex flex-col items-center gap-4">
-          <div className="h-10 w-10 animate-spin rounded-full border-2 border-white/20 border-t-emerald-400" />
-          <p className="text-sm text-slate-400">{authLoading ? "Memeriksa login..." : "Memuat lokasi..."}</p>
+          <div className="h-10 w-10 animate-spin rounded-full border-2 border-border border-t-emerald-400" />
+          <p className="text-sm text-muted-foreground">{authLoading ? "Memeriksa login..." : "Memuat lokasi..."}</p>
         </div>
       </main>
     );
   }
 
   return (
-    <main className="min-h-screen bg-[radial-gradient(circle_at_top,_#1a1a1a,_#050505_55%,_#000_100%)] p-4 text-slate-100 sm:p-6">
+    <main className="min-h-screen p-4 text-foreground sm:p-6">
       <div className="mx-auto flex w-full max-w-6xl flex-col gap-6">
 
         <header className={`flex flex-wrap items-center justify-between gap-4 rounded-2xl border p-6 ${glassCardClass}`}>
           <div className="flex items-center gap-4">
-            <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-gradient-to-br from-emerald-500 to-green-600 shadow-lg shadow-emerald-500/20">
+            <div className="flex h-12 w-12 items-center justify-center rounded-xl to-green-600 shadow-emerald-500/20">
               <MapPin className="h-6 w-6 text-white" />
             </div>
             <div>
-              <h1 className="text-xl font-bold text-white sm:text-2xl">Absensi Latihan</h1>
-              <p className="text-sm text-slate-400">{activeLoc?.name ?? "Memuat..."} • Radius {activeLoc?.radius ?? 0}m</p>
+              <h1 className="display text-4xl text-foreground md:text-5xl">Absensi Latihan</h1>
+              <p className="text-sm text-muted-foreground">{activeLoc?.name ?? "Memuat..."} • Radius {activeLoc?.radius ?? 0}m</p>
             </div>
           </div>
-          <Badge className="bg-white/10 text-white text-sm px-3 py-1">
+          <Badge className="bg-secondary text-white text-sm px-3 py-1">
             📅 {now.toLocaleDateString("id-ID", { weekday: "long", day: "numeric", month: "long", year: "numeric" })}
           </Badge>
         </header>
@@ -353,22 +353,22 @@ export default function AbsensiPage() {
         <Card className={glassCardClass}>
           <CardHeader>
             <CardTitle className="text-white">📍 Absen Sekarang</CardTitle>
-            <CardDescription className="text-slate-400">Pastikan kamu berada di lokasi latihan dan GPS aktif.</CardDescription>
+            <CardDescription className="text-muted-foreground">Pastikan kamu berada di lokasi latihan dan GPS aktif.</CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
             {alreadyCheckedIn ? (
-              <div className="flex items-center gap-3 rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-4">
-                <CheckCircle2 className="h-8 w-8 text-emerald-400 flex-shrink-0" />
+              <div className="flex items-center gap-3 rounded-xl border border-success/30 bg-success/10 p-4">
+                <CheckCircle2 className="h-8 w-8 text-success flex-shrink-0" />
                 <div>
-                  <p className="font-semibold text-emerald-300">Kamu sudah absen hari ini! ✅</p>
-                  <p className="text-sm text-slate-400">Terima kasih, semangat latihan!</p>
+                  <p className="font-semibold text-success">Kamu sudah absen hari ini! ✅</p>
+                  <p className="text-sm text-muted-foreground">Terima kasih, semangat latihan!</p>
                 </div>
               </div>
             ) : (
               <Button
                 onClick={handleCheckIn}
                 disabled={checking || !user || !activeLoc}
-                className="w-full bg-gradient-to-r from-emerald-600 to-green-600 py-6 text-lg font-bold text-white shadow-lg shadow-emerald-500/20 hover:from-emerald-700 hover:to-green-700 active:scale-[0.98] transition-all disabled:opacity-50"
+                className="w-full to-green-600 py-6 text-lg font-bold text-white shadow-emerald-500/20 hover:from-emerald-700 hover:to-green-700 active:scale-[0.98] transition-all disabled:opacity-50"
               >
                 {checking ? (
                   <><Loader2 className="mr-2 h-5 w-5 animate-spin" /> Mengecek Lokasi...</>
@@ -379,12 +379,12 @@ export default function AbsensiPage() {
             )}
 
             {result && (
-              <div className={`flex items-start gap-3 rounded-xl border p-4 ${result.success ? "border-emerald-500/30 bg-emerald-500/10" : "border-rose-500/30 bg-rose-500/10"}`}>
-                {result.success ? <CheckCircle2 className="h-6 w-6 text-emerald-400 flex-shrink-0 mt-0.5" /> : <XCircle className="h-6 w-6 text-rose-400 flex-shrink-0 mt-0.5" />}
+              <div className={`flex items-start gap-3 rounded-xl border p-4 ${result.success ? "border-success/30 bg-success/10" : "border-ribbon/40 bg-ribbon/10"}`}>
+                {result.success ? <CheckCircle2 className="h-6 w-6 text-success flex-shrink-0 mt-0.5" /> : <XCircle className="h-6 w-6 text-[#F0606E] flex-shrink-0 mt-0.5" />}
                 <div>
-                  <p className={`font-medium ${result.success ? "text-emerald-300" : "text-rose-300"}`}>{result.message}</p>
+                  <p className={`font-medium ${result.success ? "text-success" : "text-[#F0606E]"}`}>{result.message}</p>
                   {result.distance !== undefined && !result.success && (
-                    <p className="mt-1 text-xs text-slate-400">Kamu perlu berada dalam {activeLoc?.radius}m dari {activeLoc?.name}.</p>
+                    <p className="mt-1 text-xs text-muted-foreground">Kamu perlu berada dalam {activeLoc?.radius}m dari {activeLoc?.name}.</p>
                   )}
                 </div>
               </div>
@@ -392,11 +392,11 @@ export default function AbsensiPage() {
 
             {locations.length > 1 && (
               <div className="space-y-2">
-                <p className="text-xs font-medium text-slate-400">Pilih Lokasi Latihan:</p>
+                <p className="text-xs font-medium text-muted-foreground">Pilih Lokasi Latihan:</p>
                 <div className="flex flex-wrap gap-2">
                   {locations.map((loc, i) => (
                     <button key={loc.id} onClick={() => setActiveIdx(i)}
-                      className={`flex items-center gap-2 rounded-xl border px-3 py-2 text-xs transition-all ${i === activeIdx ? "border-cyan-400/50 bg-cyan-400/10 text-cyan-300" : "border-white/10 bg-white/[0.03] text-slate-400 hover:bg-white/[0.08]"}`}
+                      className={`flex items-center gap-2 rounded-xl border px-3 py-2 text-xs transition-all ${i === activeIdx ? "border-cyan-400/50 bg-primary/10 text-primary-hover" : "border-border bg-card text-muted-foreground hover:bg-white/[0.08]"}`}
                     >
                       <MapPin className="h-3 w-3" /> {loc.name}
                     </button>
@@ -406,50 +406,50 @@ export default function AbsensiPage() {
             )}
 
             {activeLoc && (
-              <div className="flex items-center gap-2 rounded-lg border border-white/5 bg-white/[0.02] px-4 py-3">
-                <MapPin className="h-4 w-4 text-cyan-400" />
-                <span className="text-xs text-slate-400">{activeLoc.name} • {activeLoc.lat.toFixed(4)}, {activeLoc.lng.toFixed(4)} • {activeLoc.radius}m</span>
+              <div className="flex items-center gap-2 rounded-lg border border-border bg-card px-4 py-3">
+                <MapPin className="h-4 w-4 text-primary" />
+                <span className="text-xs text-muted-foreground">{activeLoc.name} • {activeLoc.lat.toFixed(4)}, {activeLoc.lng.toFixed(4)} • {activeLoc.radius}m</span>
                 {activeLoc.mapsUrl && (
-                  <a href={activeLoc.mapsUrl} target="_blank" rel="noopener noreferrer" className="ml-auto text-xs text-cyan-400 hover:underline">Buka Maps →</a>
+                  <a href={activeLoc.mapsUrl} target="_blank" rel="noopener noreferrer" className="ml-auto text-xs text-primary hover:underline">Buka Maps →</a>
                 )}
               </div>
             )}
 
             {isAdmin && (
               <div className="space-y-3">
-                <button onClick={() => setShowLocManager(!showLocManager)} className="text-xs text-slate-500 hover:text-slate-300 transition-colors">
+                <button onClick={() => setShowLocManager(!showLocManager)} className="text-xs text-subtle hover:text-foreground transition-colors">
                   {showLocManager ? "▲ Tutup" : "⚙️ Kelola Lokasi"}
                 </button>
                 {showLocManager && (
-                  <div className="space-y-3 rounded-xl border border-white/10 bg-white/[0.03] p-4">
-                    <p className="text-xs font-medium text-slate-300">Lokasi Tersimpan ({locations.length}):</p>
+                  <div className="space-y-3 rounded-xl border border-border bg-card p-4">
+                    <p className="text-xs font-medium text-foreground/80">Lokasi Tersimpan ({locations.length}):</p>
                     {locations.map((loc, i) => (
-                      <div key={loc.id} className="flex items-center justify-between gap-2 rounded-lg border border-white/5 bg-white/[0.02] px-3 py-2">
-                        <span className={`text-xs ${i === activeIdx ? "text-cyan-300" : "text-slate-400"}`}>
+                      <div key={loc.id} className="flex items-center justify-between gap-2 rounded-lg border border-border bg-card px-3 py-2">
+                        <span className={`text-xs ${i === activeIdx ? "text-primary-hover" : "text-muted-foreground"}`}>
                           {i === activeIdx && "✓ "}{loc.name} ({loc.lat.toFixed(4)}, {loc.lng.toFixed(4)}) • {loc.radius}m
                         </span>
                         {locations.length > 1 && (
-                          <button onClick={() => removeLocation(i)} className="text-slate-600 hover:text-rose-400 transition-colors p-1">
+                          <button onClick={() => removeLocation(i)} className="text-subtle hover:text-rose-400 transition-colors p-1">
                             <X className="h-3 w-3" />
                           </button>
                         )}
                       </div>
                     ))}
-                    <div className="border-t border-white/5 pt-3 space-y-2">
-                      <p className="text-xs font-medium text-slate-300">Tambah Lokasi Baru:</p>
-                      <Input placeholder="Nama lokasi..." value={newLoc.name} onChange={(e) => setNewLoc({ ...newLoc, name: e.target.value })} className="border-white/20 bg-white/5 text-white text-xs [color-scheme:dark]" />
+                    <div className="border-t border-border pt-3 space-y-2">
+                      <p className="text-xs font-medium text-foreground/80">Tambah Lokasi Baru:</p>
+                      <Input placeholder="Nama lokasi..." value={newLoc.name} onChange={(e) => setNewLoc({ ...newLoc, name: e.target.value })} className="border-border bg-card text-white text-xs [color-scheme:dark]" />
                       <div className="flex gap-2">
-                        <Input placeholder="Latitude" value={newLoc.lat} onChange={(e) => setNewLoc({ ...newLoc, lat: e.target.value })} className="border-white/20 bg-white/5 text-white text-xs" />
-                        <Input placeholder="Longitude" value={newLoc.lng} onChange={(e) => setNewLoc({ ...newLoc, lng: e.target.value })} className="border-white/20 bg-white/5 text-white text-xs" />
-                        <Button variant="ghost" size="sm" onClick={detectMyLocation} disabled={detecting} className="text-xs text-cyan-400 hover:bg-white/10 flex-shrink-0">
+                        <Input placeholder="Latitude" value={newLoc.lat} onChange={(e) => setNewLoc({ ...newLoc, lat: e.target.value })} className="border-border bg-card text-white text-xs" />
+                        <Input placeholder="Longitude" value={newLoc.lng} onChange={(e) => setNewLoc({ ...newLoc, lng: e.target.value })} className="border-border bg-card text-white text-xs" />
+                        <Button variant="ghost" size="sm" onClick={detectMyLocation} disabled={detecting} className="text-xs text-primary hover:bg-secondary flex-shrink-0">
                           {detecting ? <Loader2 className="h-3 w-3 animate-spin" /> : "📍 Deteksi"}
                         </Button>
                       </div>
                       <div className="flex gap-2">
-                        <Input placeholder="Radius (meter)" value={newLoc.radius} onChange={(e) => setNewLoc({ ...newLoc, radius: e.target.value })} className="border-white/20 bg-white/5 text-white text-xs max-w-[120px]" />
-                        <Input placeholder="Google Maps URL (opsional)" value={newLoc.maps} onChange={(e) => setNewLoc({ ...newLoc, maps: e.target.value })} className="border-white/20 bg-white/5 text-white text-xs" />
+                        <Input placeholder="Radius (meter)" value={newLoc.radius} onChange={(e) => setNewLoc({ ...newLoc, radius: e.target.value })} className="border-border bg-card text-white text-xs max-w-[120px]" />
+                        <Input placeholder="Google Maps URL (opsional)" value={newLoc.maps} onChange={(e) => setNewLoc({ ...newLoc, maps: e.target.value })} className="border-border bg-card text-white text-xs" />
                       </div>
-                      <Button onClick={addLocation} disabled={!newLoc.name || !newLoc.lat || !newLoc.lng || savingLoc} className="bg-cyan-600 hover:bg-cyan-700 text-white text-xs w-full">
+                      <Button onClick={addLocation} disabled={!newLoc.name || !newLoc.lat || !newLoc.lng || savingLoc} className="bg-primary hover:bg-cyan-700 text-primary-foreground text-xs w-full">
                         {savingLoc ? <><Loader2 className="mr-1 h-3 w-3 animate-spin" /> Menyimpan...</> : "Tambah Lokasi"}
                       </Button>
                     </div>
@@ -465,26 +465,26 @@ export default function AbsensiPage() {
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
                 <CardTitle className="text-white">✅ Absensi Hari Ini</CardTitle>
-                <CardDescription className="text-slate-400">{todayRecords.length} athlete sudah absen</CardDescription>
+                <CardDescription className="text-muted-foreground">{todayRecords.length} athlete sudah absen</CardDescription>
               </div>
-              <Badge className="bg-emerald-500/20 text-emerald-300">{todayRecords.length} hadir</Badge>
+              <Badge className="bg-success/15 text-success">{todayRecords.length} hadir</Badge>
             </div>
           </CardHeader>
           <CardContent>
             {loading ? (
-              <p className="text-sm text-slate-400">Memuat...</p>
+              <p className="text-sm text-muted-foreground">Memuat...</p>
             ) : todayRecords.length === 0 ? (
-              <p className="py-4 text-center text-sm text-slate-500">Belum ada yang absen hari ini.</p>
+              <p className="py-4 text-center text-sm text-subtle">Belum ada yang absen hari ini.</p>
             ) : (
               <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
                 {todayRecords.map((record) => (
-                  <div key={record.id} className="flex items-center gap-3 rounded-xl border border-white/5 bg-white/[0.03] p-3">
-                    <div className="flex h-10 w-10 items-center justify-center rounded-full bg-gradient-to-br from-emerald-500 to-green-600 text-sm font-bold text-white">
+                  <div key={record.id} className="flex items-center gap-3 rounded-xl border border-border bg-card p-3">
+                    <div className="flex h-10 w-10 items-center justify-center rounded-full to-green-600 text-sm font-bold text-white">
                       {record.athleteName.split(" ").map((n) => n[0]).join("").slice(0, 2).toUpperCase()}
                     </div>
                     <div className="flex-1 min-w-0">
                       <p className="truncate font-medium text-white text-sm">{record.athleteName}</p>
-                      <div className="flex items-center gap-2 text-[11px] text-slate-400">
+                      <div className="flex items-center gap-2 text-[11px] text-muted-foreground">
                         <Clock className="h-3 w-3" />
                         {record.timestamp ? record.timestamp.toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" }) : "-"}
                         <span>•</span>
@@ -501,32 +501,32 @@ export default function AbsensiPage() {
         <Card className={glassCardClass}>
           <CardHeader>
             <CardTitle className="text-white">📊 Rekap Absensi Bulan Ini</CardTitle>
-            <CardDescription className="text-slate-400">
+            <CardDescription className="text-muted-foreground">
               {now.toLocaleDateString("id-ID", { month: "long", year: "numeric" })}
             </CardDescription>
           </CardHeader>
           <CardContent>
             {loading ? (
-              <p className="text-sm text-slate-400">Memuat...</p>
+              <p className="text-sm text-muted-foreground">Memuat...</p>
             ) : monthSummary.length === 0 ? (
-              <p className="py-4 text-center text-sm text-slate-500">Belum ada data absensi bulan ini.</p>
+              <p className="py-4 text-center text-sm text-subtle">Belum ada data absensi bulan ini.</p>
             ) : (
               <div className="overflow-x-auto">
-                <Table className="min-w-[400px] text-slate-100">
+                <Table className="min-w-[400px] text-foreground">
                   <TableHeader>
                     <TableRow>
-                      <TableHead className="text-slate-300 w-10">No</TableHead>
-                      <TableHead className="text-slate-300">Nama</TableHead>
-                      <TableHead className="text-slate-300 text-center">Kehadiran</TableHead>
+                      <TableHead className="text-foreground/80 w-10">No</TableHead>
+                      <TableHead className="text-foreground/80">Nama</TableHead>
+                      <TableHead className="text-foreground/80 text-center">Kehadiran</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
                     {monthSummary.map((s, i) => (
-                      <TableRow key={s.name} className={`${i % 2 === 0 ? "bg-white/[0.02]" : "bg-white/[0.06]"} hover:bg-white/10`}>
-                        <TableCell className="text-sm text-slate-400">{i + 1}</TableCell>
+                      <TableRow key={s.name} className={`${i % 2 === 0 ? "bg-card" : "bg-white/[0.06]"} hover:bg-secondary`}>
+                        <TableCell className="text-sm text-muted-foreground">{i + 1}</TableCell>
                         <TableCell className="font-medium text-white">{s.name}</TableCell>
                         <TableCell className="text-center">
-                          <Badge className={`text-xs ${s.count >= 10 ? "bg-emerald-500/30 text-emerald-200" : s.count >= 5 ? "bg-cyan-500/30 text-cyan-200" : "bg-amber-500/30 text-amber-200"}`}>
+                          <Badge className={`text-xs ${s.count >= 10 ? "bg-emerald-500/30 text-emerald-200" : s.count >= 5 ? "bg-cyan-500/30 text-primary-hover" : "bg-amber-500/30 text-amber-200"}`}>
                             {s.count}x hadir
                           </Badge>
                         </TableCell>
@@ -543,38 +543,38 @@ export default function AbsensiPage() {
           <Card className={glassCardClass}>
             <CardHeader>
               <CardTitle className="text-white">📝 Riwayat Kehadiran Kamu</CardTitle>
-              <CardDescription className="text-slate-400">
+              <CardDescription className="text-muted-foreground">
                 Data absensi bulan ini ({now.toLocaleDateString("id-ID", { month: "long", year: "numeric" })})
               </CardDescription>
             </CardHeader>
             <CardContent>
               {loading ? (
-                <p className="text-sm text-slate-400">Memuat...</p>
+                <p className="text-sm text-muted-foreground">Memuat...</p>
               ) : (() => {
                 const personalRecords = monthRecords.filter(r => r.athleteUid === user.uid).sort((a, b) => (b.timestamp?.getTime() ?? 0) - (a.timestamp?.getTime() ?? 0));
                 if (personalRecords.length === 0) {
-                  return <p className="py-4 text-center text-sm text-slate-500">Kamu belum ada data absensi bulan ini.</p>;
+                  return <p className="py-4 text-center text-sm text-subtle">Kamu belum ada data absensi bulan ini.</p>;
                 }
                 return (
                   <div className="overflow-x-auto">
-                    <Table className="min-w-[400px] text-slate-100">
+                    <Table className="min-w-[400px] text-foreground">
                       <TableHeader>
                         <TableRow>
-                          <TableHead className="text-slate-300">Tanggal</TableHead>
-                          <TableHead className="text-slate-300">Jam</TableHead>
-                          <TableHead className="text-slate-300">Lokasi</TableHead>
+                          <TableHead className="text-foreground/80">Tanggal</TableHead>
+                          <TableHead className="text-foreground/80">Jam</TableHead>
+                          <TableHead className="text-foreground/80">Lokasi</TableHead>
                         </TableRow>
                       </TableHeader>
                       <TableBody>
                         {personalRecords.map((r, i) => (
-                          <TableRow key={r.id} className={`${i % 2 === 0 ? "bg-white/[0.02]" : "bg-white/[0.06]"} hover:bg-white/10`}>
+                          <TableRow key={r.id} className={`${i % 2 === 0 ? "bg-card" : "bg-white/[0.06]"} hover:bg-secondary`}>
                             <TableCell className="font-medium text-white">
                               {new Date(r.date + "T00:00:00").toLocaleDateString("id-ID", { weekday: "short", day: "numeric", month: "short" })}
                             </TableCell>
-                            <TableCell className="text-sm text-slate-300">
+                            <TableCell className="text-sm text-foreground/80">
                               {r.timestamp ? r.timestamp.toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" }) : "-"}
                             </TableCell>
-                            <TableCell className="text-sm text-cyan-400">
+                            <TableCell className="text-sm text-primary">
                               {r.locationName || "Crown Allstar Cheerleading"}
                             </TableCell>
                           </TableRow>

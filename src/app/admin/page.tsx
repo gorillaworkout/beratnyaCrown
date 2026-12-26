@@ -60,11 +60,11 @@ export default function AdminLoginPage() {
   };
 
   return (
-    <main className="min-h-screen bg-[radial-gradient(circle_at_top,_#1a1a1a,_#050505_55%,_#000_100%)] flex items-center justify-center p-6">
-      <Card className="w-full max-w-md border-white/20 bg-white/10 text-slate-100 backdrop-blur-xl">
+    <main className="min-h-screen flex items-center justify-center p-6">
+      <Card className="w-full max-w-md border-border bg-secondary text-foreground">
         <CardHeader>
           <CardTitle>Login Admin</CardTitle>
-          <CardDescription className="text-slate-300">
+          <CardDescription className="text-foreground/80">
             Hanya admin yang dapat mengubah data athlete.
           </CardDescription>
         </CardHeader>
@@ -77,7 +77,7 @@ export default function AdminLoginPage() {
                 value={username}
                 onChange={(event) => setUsername(event.target.value)}
                 autoComplete="username"
-                className="border-white/20 bg-white/10 text-slate-100"
+                className="border-border bg-secondary text-foreground"
               />
             </div>
             <div className="space-y-2">
@@ -88,10 +88,10 @@ export default function AdminLoginPage() {
                 value={password}
                 onChange={(event) => setPassword(event.target.value)}
                 autoComplete="current-password"
-                className="border-white/20 bg-white/10 text-slate-100"
+                className="border-border bg-secondary text-foreground"
               />
             </div>
-            {error ? <p className="text-sm text-red-400">{error}</p> : null}
+            {error ? <p className="text-sm text-[#F0606E]">{error}</p> : null}
             <Button type="submit" className="w-full" disabled={isSubmitting}>
               {isSubmitting ? "Memproses..." : "Masuk"}
             </Button>

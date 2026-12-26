@@ -3,6 +3,15 @@
 @tailwind utilities;
 
 :root {
+  --font-body: "Barlow", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Barlow Condensed", "Barlow", ui-sans-serif, system-ui, sans-serif;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+}
+
+:root {
   --background: 42 45% 97%;
   --foreground: 222 23% 16%;
   --card: 0 0% 100%;
@@ -28,25 +37,33 @@
 /* Dark tokens: every page sits on the app's black background, so <html> carries this class (portals included).
    The light :root tokens remain only as the shadcn defaults; the invoice paper sets its own colours. */
 .theme-dark {
-  --background: 0 0% 4%;
-  --foreground: 210 40% 96%;
-  --card: 0 0% 7%;
-  --card-foreground: 210 40% 96%;
-  --popover: 0 0% 7%;
-  --popover-foreground: 210 40% 96%;
-  --primary: 25 95% 53%;
-  --primary-foreground: 0 0% 4%;
-  --secondary: 0 0% 14%;
-  --secondary-foreground: 210 40% 96%;
-  --muted: 0 0% 12%;
-  --muted-foreground: 215 20% 70%;
-  --accent: 0 0% 14%;
-  --accent-foreground: 210 40% 96%;
-  --destructive: 0 84% 60%;
-  --destructive-foreground: 0 0% 100%;
-  --border: 0 0% 17%;
-  --input: 0 0% 20%;
-  --ring: 25 95% 53%;
+  /* "Competition night": the black of the Crown shield, mat-coloured surfaces, crown gold, ribbon red. */
+  --background: 0 0% 0%;           /* #000000 */
+  --foreground: 41 35% 93%;        /* chalk #F3EFE6 */
+  --card: 264 10% 10%;             /* mat #18161B */
+  --card-foreground: 41 35% 93%;
+  --popover: 260 9% 14%;           /* raised #222026 */
+  --popover-foreground: 41 35% 93%;
+  --primary: 45 65% 57%;           /* crown gold #D9B54A */
+  --primary-hover: 45 73% 65%;
+  --primary-foreground: 0 0% 0%;
+  --secondary: 260 9% 14%;         /* raised #222026 */
+  --secondary-foreground: 41 35% 93%;
+  --muted: 260 9% 14%;
+  --muted-foreground: 38 7% 57%;   /* dust #9A948A */
+  --subtle-foreground: 39 7% 40%;  /* #6E6960 */
+  --accent: 260 9% 14%;
+  --accent-foreground: 41 35% 93%;
+  --destructive: 353 69% 48%;      /* ribbon red #D0263A */
+  --destructive-foreground: 41 35% 93%;
+  --ribbon: 353 69% 48%;
+  --success: 148 50% 46%;          /* #3BB273 */
+  --warning: 36 79% 57%;           /* #E8A33D */
+  --info: 205 70% 62%;
+  --border: 262 9% 18%;            /* line #2E2B33 */
+  --input: 262 9% 22%;
+  --ring: 45 65% 57%;
+  --radius: 0.5rem;
 }
 
 * {
@@ -54,8 +71,23 @@
 }
 
 body {
-  @apply bg-background text-foreground;
+  @apply bg-background text-foreground antialiased;
+  font-family: var(--font-body);
 }
+
+/* Shared building blocks of the Crown design system. */
+@layer components {
+  /* Quiet container: most content sits in these. */
+  .surface { @apply rounded-lg border border-border bg-card; }
+  /* Shield cut: the clipped corner of the Crown logo, kept for the one most important block on a page. */
+  .shield { @apply relative border border-border bg-card; clip-path: polygon(0 0, calc(100% - 22px) 0, 100% 22px, 100% 100%, 0 100%); border-radius: 0.5rem 0 0.5rem 0.5rem; }
+  .tap { @apply transition-colors duration-150 hover:bg-secondary active:bg-secondary; }
+  .pill { @apply inline-flex items-center gap-1.5 rounded-full border border-border px-2.5 py-0.5 text-xs font-medium text-muted-foreground; }
+  .page { @apply mx-auto w-full max-w-5xl px-4 pb-8 pt-5 md:px-8 md:pb-12 md:pt-10; }
+  .display { font-family: var(--font-display); font-weight: 700; letter-spacing: 0.005em; line-height: 0.95; }
+  .num { font-family: var(--font-display); font-variant-numeric: tabular-nums; font-weight: 600; }
+}
+
 
 /* Cetak / PDF invoice: kertas putih, warna latar tabel ikut tercetak. */
 @media print {

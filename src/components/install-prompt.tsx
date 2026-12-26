@@ -120,24 +120,24 @@ export function InstallPrompt() {
   if (isInstalled || dismissed) return null;
 
   return (
-    <div className="relative overflow-hidden rounded-2xl border border-amber-500/30 bg-gradient-to-r from-amber-500/10 via-amber-600/5 to-transparent p-4 backdrop-blur-md shadow-lg shadow-amber-500/5">
+    <div className="relative overflow-hidden rounded-2xl border border-warning/30 from-amber-500/10 via-amber-600/5 to-transparent p-4 shadow-amber-500/5">
       <button
         onClick={handleDismiss}
-        className="absolute top-2 right-2 p-1.5 rounded-full text-slate-400 hover:text-white hover:bg-white/10 transition-colors z-10"
+        className="absolute top-2 right-2 p-1.5 rounded-full text-muted-foreground hover:text-foreground hover:bg-secondary transition-colors z-10"
         aria-label="Tutup"
       >
         <X className="h-4 w-4" />
       </button>
 
       <div className="flex items-center gap-3 mb-3">
-        <div className="flex-shrink-0 rounded-xl bg-gradient-to-br from-amber-500 to-amber-700 p-2.5 shadow-lg shadow-amber-500/20">
+        <div className="flex-shrink-0 rounded-xl from-amber-500 to-amber-700 p-2.5 shadow-amber-500/20">
           <Download className="h-5 w-5 text-white" />
         </div>
         <div>
           <h3 className="font-bold text-white text-sm sm:text-base">
             Install CrownHub di HP kamu
           </h3>
-          <p className="text-xs text-slate-400">
+          <p className="text-xs text-muted-foreground">
             Buka langsung dari home screen — tanpa buka browser!
           </p>
         </div>
@@ -147,7 +147,7 @@ export function InstallPrompt() {
       {canInstall && (
         <button
           onClick={handleInstall}
-          className="w-full rounded-xl bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-400 hover:to-amber-500 text-black font-bold text-sm px-4 py-3 transition-all shadow-lg shadow-amber-500/20 hover:shadow-amber-500/30 active:scale-[0.98] mb-3"
+          className="w-full rounded-xl from-amber-500 to-amber-600 hover:from-amber-400 hover:to-amber-500 text-black font-bold text-sm px-4 py-3 transition-all shadow-amber-500/20 hover:shadow-amber-500/30 active:scale-[0.98] mb-3"
         >
           ⚡ Install Sekarang
         </button>
@@ -157,50 +157,50 @@ export function InstallPrompt() {
       {!canInstall && (platform === "ios-chrome" || platform === "ios-safari") && (
         <div className="space-y-2.5">
           {platform === "ios-chrome" && (
-            <div className="rounded-lg bg-amber-500/10 border border-amber-500/20 p-3 mb-1">
-              <p className="text-xs text-amber-300">
+            <div className="rounded-lg bg-warning/10 border border-warning/25 p-3 mb-1">
+              <p className="text-xs text-warning">
                 💡 Buka halaman ini di <strong>Safari</strong> dulu, lalu ikuti langkah di bawah.
               </p>
             </div>
           )}
-          <p className="text-xs font-semibold text-amber-400 uppercase tracking-wider">
+          <p className="text-xs font-semibold text-warning uppercase tracking-wider">
             Cara Install di iPhone:
           </p>
-          <div className="flex items-start gap-3 rounded-lg bg-white/5 border border-white/10 p-3">
-            <div className="flex-shrink-0 w-7 h-7 rounded-full bg-amber-500/20 flex items-center justify-center text-amber-400 font-bold text-xs mt-0.5">
+          <div className="flex items-start gap-3 rounded-lg bg-card border border-border p-3">
+            <div className="flex-shrink-0 w-7 h-7 rounded-full bg-warning/15 flex items-center justify-center text-warning font-bold text-xs mt-0.5">
               1
             </div>
-            <div className="text-sm text-slate-300">
+            <div className="text-sm text-foreground/80">
               <p>Buka <strong className="text-white">Safari</strong>, ketik di address bar:</p>
-              <p className="mt-1 font-mono text-xs text-amber-300 bg-black/30 rounded px-2 py-1 select-all">app.crownallstar.com</p>
+              <p className="mt-1 font-mono text-xs text-warning bg-black/30 rounded px-2 py-1 select-all">app.crownallstar.com</p>
             </div>
           </div>
-          <div className="flex items-start gap-3 rounded-lg bg-white/5 border border-white/10 p-3">
-            <div className="flex-shrink-0 w-7 h-7 rounded-full bg-amber-500/20 flex items-center justify-center text-amber-400 font-bold text-xs mt-0.5">
+          <div className="flex items-start gap-3 rounded-lg bg-card border border-border p-3">
+            <div className="flex-shrink-0 w-7 h-7 rounded-full bg-warning/15 flex items-center justify-center text-warning font-bold text-xs mt-0.5">
               2
             </div>
-            <div className="text-sm text-slate-300">
+            <div className="text-sm text-foreground/80">
               <p>Tap tombol <Share className="inline h-4 w-4 text-blue-400 -mt-0.5 mx-0.5" /> <strong className="text-white">Share</strong> di <strong className="text-white">bawah layar</strong> (kotak dengan panah ke atas)</p>
             </div>
           </div>
-          <div className="flex items-start gap-3 rounded-lg bg-white/5 border border-white/10 p-3">
-            <div className="flex-shrink-0 w-7 h-7 rounded-full bg-amber-500/20 flex items-center justify-center text-amber-400 font-bold text-xs mt-0.5">
+          <div className="flex items-start gap-3 rounded-lg bg-card border border-border p-3">
+            <div className="flex-shrink-0 w-7 h-7 rounded-full bg-warning/15 flex items-center justify-center text-warning font-bold text-xs mt-0.5">
               3
             </div>
-            <div className="text-sm text-slate-300">
+            <div className="text-sm text-foreground/80">
               <p>Scroll ke bawah di menu Share, cari dan tap:</p>
-              <p className="mt-1 inline-flex items-center gap-1.5 bg-white/10 rounded-lg px-3 py-1.5 text-white font-medium text-xs">
+              <p className="mt-1 inline-flex items-center gap-1.5 bg-secondary rounded-lg px-3 py-1.5 text-white font-medium text-xs">
                 <span className="text-base">➕</span> Add to Home Screen
               </p>
             </div>
           </div>
-          <div className="flex items-start gap-3 rounded-lg bg-white/5 border border-white/10 p-3">
-            <div className="flex-shrink-0 w-7 h-7 rounded-full bg-amber-500/20 flex items-center justify-center text-amber-400 font-bold text-xs mt-0.5">
+          <div className="flex items-start gap-3 rounded-lg bg-card border border-border p-3">
+            <div className="flex-shrink-0 w-7 h-7 rounded-full bg-warning/15 flex items-center justify-center text-warning font-bold text-xs mt-0.5">
               4
             </div>
-            <div className="text-sm text-slate-300">
+            <div className="text-sm text-foreground/80">
               <p>Tap <strong className="text-white">&quot;Add&quot;</strong> di kanan atas — selesai! 🎉</p>
-              <p className="text-xs text-slate-500 mt-1">Icon CrownHub akan muncul di home screen kamu</p>
+              <p className="text-xs text-subtle mt-1">Icon CrownHub akan muncul di home screen kamu</p>
             </div>
           </div>
         </div>
@@ -209,24 +209,24 @@ export function InstallPrompt() {
       {/* Android Chrome (no prompt yet) */}
       {!canInstall && platform === "android" && (
         <div className="space-y-2.5">
-          <p className="text-xs font-semibold text-amber-400 uppercase tracking-wider">
+          <p className="text-xs font-semibold text-warning uppercase tracking-wider">
             Cara Install (Chrome):
           </p>
-          <div className="flex items-center gap-3 rounded-lg bg-white/5 border border-white/10 p-3">
-            <div className="flex-shrink-0 w-7 h-7 rounded-full bg-amber-500/20 flex items-center justify-center text-amber-400 font-bold text-xs">
+          <div className="flex items-center gap-3 rounded-lg bg-card border border-border p-3">
+            <div className="flex-shrink-0 w-7 h-7 rounded-full bg-warning/15 flex items-center justify-center text-warning font-bold text-xs">
               1
             </div>
-            <span className="text-sm text-slate-300">
+            <span className="text-sm text-foreground/80">
               Tap{" "}
-              <MoreVertical className="inline h-4 w-4 text-slate-300 -mt-0.5 mx-0.5" />{" "}
+              <MoreVertical className="inline h-4 w-4 text-foreground/80 -mt-0.5 mx-0.5" />{" "}
               <strong className="text-white">(titik tiga)</strong> di kanan atas
             </span>
           </div>
-          <div className="flex items-center gap-3 rounded-lg bg-white/5 border border-white/10 p-3">
-            <div className="flex-shrink-0 w-7 h-7 rounded-full bg-amber-500/20 flex items-center justify-center text-amber-400 font-bold text-xs">
+          <div className="flex items-center gap-3 rounded-lg bg-card border border-border p-3">
+            <div className="flex-shrink-0 w-7 h-7 rounded-full bg-warning/15 flex items-center justify-center text-warning font-bold text-xs">
               2
             </div>
-            <span className="text-sm text-slate-300">
+            <span className="text-sm text-foreground/80">
               Pilih{" "}
               <strong className="text-white">
                 &quot;Add to Home screen&quot;
@@ -235,11 +235,11 @@ export function InstallPrompt() {
               <strong className="text-white">&quot;Install app&quot;</strong>
             </span>
           </div>
-          <div className="flex items-center gap-3 rounded-lg bg-white/5 border border-white/10 p-3">
-            <div className="flex-shrink-0 w-7 h-7 rounded-full bg-amber-500/20 flex items-center justify-center text-amber-400 font-bold text-xs">
+          <div className="flex items-center gap-3 rounded-lg bg-card border border-border p-3">
+            <div className="flex-shrink-0 w-7 h-7 rounded-full bg-warning/15 flex items-center justify-center text-warning font-bold text-xs">
               3
             </div>
-            <span className="text-sm text-slate-300">
+            <span className="text-sm text-foreground/80">
               Tap <strong className="text-white">&quot;Install&quot;</strong> —
               selesai! 🎉
             </span>
@@ -249,22 +249,22 @@ export function InstallPrompt() {
 
       {!canInstall && platform === "desktop" && (
         <div className="space-y-2.5">
-          <p className="text-xs font-semibold text-amber-400 uppercase tracking-wider">
+          <p className="text-xs font-semibold text-warning uppercase tracking-wider">
             Cara Install (Desktop Chrome):
           </p>
-          <div className="flex items-center gap-3 rounded-lg bg-white/5 border border-white/10 p-3">
-            <div className="flex-shrink-0 w-7 h-7 rounded-full bg-amber-500/20 flex items-center justify-center text-amber-400 font-bold text-xs">
+          <div className="flex items-center gap-3 rounded-lg bg-card border border-border p-3">
+            <div className="flex-shrink-0 w-7 h-7 rounded-full bg-warning/15 flex items-center justify-center text-warning font-bold text-xs">
               1
             </div>
-            <span className="text-sm text-slate-300">
+            <span className="text-sm text-foreground/80">
               Klik icon <strong className="text-white">install (⊕)</strong> di address bar
             </span>
           </div>
-          <div className="flex items-center gap-3 rounded-lg bg-white/5 border border-white/10 p-3">
-            <div className="flex-shrink-0 w-7 h-7 rounded-full bg-amber-500/20 flex items-center justify-center text-amber-400 font-bold text-xs">
+          <div className="flex items-center gap-3 rounded-lg bg-card border border-border p-3">
+            <div className="flex-shrink-0 w-7 h-7 rounded-full bg-warning/15 flex items-center justify-center text-warning font-bold text-xs">
               2
             </div>
-            <span className="text-sm text-slate-300">
+            <span className="text-sm text-foreground/80">
               Klik <strong className="text-white">&quot;Install&quot;</strong> — selesai! 🎉
             </span>
           </div>
