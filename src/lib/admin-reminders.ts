@@ -1,6 +1,6 @@
 // Daily Telegram digests for the admin group: athlete birthdays and the weekly kas arrears recap.
 // Pure (no Firebase) so node:test can run it; the cron route loads the data.
-import { kasOutstanding } from "./kas-payment.ts";
+import { arrearsReport } from "./arrears.ts";
 import { escapeHtml } from "./telegram.ts";
 
 const rupiah = (n: number) => `Rp${Math.round(n).toLocaleString("id-ID")}`;
@@ -77,33 +77,9 @@ export type ArrearsAthlete = { id: string; name?: string; city?: string | null; 
 
 export type ArrearsLine = { athleteId: string; name: string; city: string; amount: number; sessions: number; oldest: string };
 
-/**
- * Same list as the Kas page "Tunggakan" tab: crown-kas-daily rows with kasOutstanding > 0, only for athletes that
- * still exist and are neither kasExempt nor vakum (rows of removed, exempt or inactive athletes are left out).
- */
+/** Arrears for the Monday recap and /kas; the rule lives in arrears.ts. */
 export function summarizeArrearsReport(rows: readonly ArrearsRow[], athletes: readonly ArrearsAthlete[]): { lines: ArrearsLine[]; total: number } {
-  const byId = new Map(athletes.map((a) => [a.id, a]));
-  const lines = new Map<string, ArrearsLine>();
-  for (const row of rows) {
-    const outstanding = kasOutstanding(row);
-    if (!row.athleteId || outstanding <= 0) continue;
-    const athlete = byId.get(row.athleteId);
-    if (!athlete || athlete.kasExempt || athlete.vakum) continue;
-    const line = lines.get(row.athleteId) ?? {
-      athleteId: row.athleteId,
-      name: String(athlete?.name || row.name || "Tanpa nama").trim(),
-      city: String(athlete?.city || row.billedCity || "").trim() || "Tanpa kota",
-      amount: 0,
-      sessions: 0,
-      oldest: row.date ?? "",
-    };
-    line.amount += outstanding;
-    line.sessions += 1;
-    if (row.date && (!line.oldest || row.date < line.oldest)) line.oldest = row.date;
-    lines.set(row.athleteId, line);
-  }
-  const sorted = [...lines.values()].sort((a, b) => a.city.localeCompare(b.city) || b.amount - a.amount || a.name.localeCompare(b.name));
-  return { lines: sorted, total: sorted.reduce((sum, l) => sum + l.amount, 0) };
+  return arrearsReport(rows, athletes);
 }
 
 const shortDate = (iso: string) =>

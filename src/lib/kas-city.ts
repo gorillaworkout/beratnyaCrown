@@ -20,6 +20,8 @@ export function summarizeCityKas<T extends {
   records: T[],
   athleteCities: ReadonlyMap<string, string | undefined>,
   city: string,
+  /** Athletes whose unpaid rows are not arrears (kasExempt or vakum): what they paid counts, what they owe does not. */
+  notInArrears: ReadonlySet<string> = new Set(),
 ) {
   let billed = 0;
   let settled = 0;
@@ -39,6 +41,11 @@ export function summarizeCityKas<T extends {
       unknown += 1;
       if (city !== "all") continue;
     } else if (city !== "all" && recordCity !== city) {
+      continue;
+    }
+    if (record.athleteId && notInArrears.has(record.athleteId)) {
+      billed += kasPaidAmount(record);
+      settled += kasPaidAmount(record);
       continue;
     }
     billed += record.totalBilled || 0;

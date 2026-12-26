@@ -30,7 +30,7 @@ import { getAllKasRecords } from "@/lib/firebase/kas";
 import type { IcaRow } from "@/lib/ica";
 import { formatDateId } from "@/lib/invoice";
 import { IcaTab, type IcaAction } from "@/components/ica/ica-tab";
-import { summarizeArrears } from "@/lib/kas-payment";
+import { arrearsByAthlete as arrearsByAthleteOf } from "@/lib/arrears";
 import { summarizeAttendance, type AttendanceSummary } from "@/lib/attendance";
 
 type FirebaseUser = {
@@ -118,28 +118,30 @@ function DivisionPills({ divisions, size = "sm" }: { divisions: string[]; size?:
 function KasArrearsBadge({
   athleteId,
   kasExempt,
+  vakum,
   loaded,
   arrears,
 }: {
   athleteId: string;
   kasExempt?: boolean;
+  vakum?: boolean;
   loaded: boolean;
   arrears: Map<string, { amount: number; sessions: number }>;
 }) {
   // Belum dimuat: jangan tampilkan apa-apa supaya tidak ada badge "Lunas" palsu.
   // Atlet yang bebas kas sudah punya badge "Bebas Kas" sendiri.
-  if (!loaded || kasExempt) return null;
+  if (!loaded || kasExempt || vakum) return null;
   const a = arrears.get(athleteId);
   if (a) {
     return (
-      <span className="mt-1 inline-flex items-center text-[9px] px-1.5 py-0.5 rounded-full bg-rose-500/15 text-[#F0606E] border border-ribbon/40 font-medium">
+      <span className="mt-1 inline-flex items-center text-[9px] px-1.5 py-0.5 rounded-full border border-ribbon/40 text-[#F0606E] font-medium">
         Tunggakan Rp {a.amount.toLocaleString("id-ID")}
         {a.sessions > 1 ? ` · ${a.sessions}×` : ""}
       </span>
     );
   }
   return (
-    <span className="mt-1 inline-flex items-center text-[9px] px-1.5 py-0.5 rounded-full bg-emerald-500/15 text-success border border-emerald-500/25 font-medium">
+    <span className="mt-1 inline-flex items-center text-[9px] px-1.5 py-0.5 rounded-full border border-success/30 text-success font-medium">
       Lunas
     </span>
   );
@@ -187,7 +189,9 @@ export default function AthletesDashboardPage() {
   const [filterDivision, setFilterDivision] = useState<string>("all");
   const [filterCity, setFilterCity] = useState<string>("all");
   const [showAddForm, setShowAddForm] = useState(false);
-  const [arrearsByAthlete, setArrearsByAthlete] = useState<Map<string, { amount: number; sessions: number }>>(new Map());
+  const [kasRows, setKasRows] = useState<Awaited<ReturnType<typeof getAllKasRecords>>>([]);
+  // Same rule as the Kas page and the bot: kasExempt and vakum athletes have no arrears.
+  const arrearsByAthlete = useMemo(() => arrearsByAthleteOf(kasRows, crownAthletes), [kasRows, crownAthletes]);
   const [attendanceByAthlete, setAttendanceByAthlete] = useState<Map<string, AttendanceSummary>>(new Map());
   const [kasLoaded, setKasLoaded] = useState(false);
   const [filterArrearsOnly, setFilterArrearsOnly] = useState(false);
@@ -274,7 +278,7 @@ export default function AthletesDashboardPage() {
     getAllKasRecords()
       .then((records) => {
         if (cancelled) return;
-        setArrearsByAthlete(summarizeArrears(records));
+        setKasRows(records);
         setAttendanceByAthlete(summarizeAttendance(records));
         setKasLoaded(true);
       })
@@ -762,7 +766,7 @@ export default function AthletesDashboardPage() {
                             </span>
                           )}
 
-                          <KasArrearsBadge athleteId={ath.id} kasExempt={ath.kasExempt} loaded={kasLoaded} arrears={arrearsByAthlete} />
+                          <KasArrearsBadge athleteId={ath.id} kasExempt={ath.kasExempt} vakum={ath.vakum} loaded={kasLoaded} arrears={arrearsByAthlete} />
                           <AttendanceLine athleteId={ath.id} loaded={kasLoaded} attendance={attendanceByAthlete} />
 
                           {ath.coachFeeExempt && (

@@ -31,6 +31,7 @@ import { useAuth } from "@/lib/auth-context";
 import { doc, getDoc } from "firebase/firestore";
 import { db } from "@/lib/firebase";
 import { kasOutstanding, kasPaidAmount, nextTrainingDates, reconcileKasPayment } from "@/lib/kas-payment";
+import { arrearsRows, countsForArrears } from "@/lib/arrears";
 import { kasCityBalance, monthlyProjection, sessionDatesForCity, summarizeCityKas, summarizeCityTransactions } from "@/lib/kas-city";
 import { csvTable } from "@/lib/csv";
 import { jakartaDateString } from "@/lib/jakarta-date";
@@ -65,11 +66,13 @@ export default function KasPage() {
 
   const cities = useMemo(() => [...new Set(athletes.map((a) => a.city?.trim()).filter(Boolean) as string[])].sort((a, b) => a.localeCompare(b, "id")), [athletes]);
   const visibleAthletes = useMemo(() => cityFilter === "all" ? athletes : athletes.filter((a) => a.city === cityFilter), [athletes, cityFilter]);
-  const athleteCities = useMemo(() => new Map(athletes.map((athlete) => [athlete.id || "", athlete.city])), [athletes]);
-  const cityKas = useMemo(() => summarizeCityKas(allRecords, athleteCities, cityFilter), [allRecords, athleteCities, cityFilter]);
+  // Every athlete on the roster, including kasExempt and vakum ones: their payments stay in their city's balance.
+  const athleteCities = useMemo(() => new Map(allAthletes.map((athlete) => [athlete.id || "", athlete.city])), [allAthletes]);
+  const notInArrears = useMemo(() => new Set(allAthletes.filter((a) => a.id && !countsForArrears(a)).map((a) => a.id as string)), [allAthletes]);
+  const cityKas = useMemo(() => summarizeCityKas(allRecords, athleteCities, cityFilter, notInArrears), [allRecords, athleteCities, cityFilter, notInArrears]);
 
   const cityLedgers = useMemo(() => cities.map((city) => {
-    const daily = summarizeCityKas(allRecords, athleteCities, city);
+    const daily = summarizeCityKas(allRecords, athleteCities, city, notInArrears);
     const trx = summarizeCityTransactions(transactions, city);
     const debt = debts
       .filter((d) => !d.isSettled && d.city?.trim() === city)
@@ -83,7 +86,7 @@ export default function KasPage() {
       balance,
       netBalance: balance - debt,
     };
-  }), [cities, allRecords, athleteCities, transactions, debts]);
+  }), [cities, allRecords, athleteCities, notInArrears, transactions, debts]);
 
   const unassignedTrx = useMemo(() => {
     const rows = transactions.filter((trx) => !trx.city?.trim());
@@ -121,8 +124,8 @@ export default function KasPage() {
   const projections = useMemo(() => cities.map((city) => {
     const dates = sessionDatesForCity(projectionSessions, city);
     const athleteCount = athletes.filter((a) => a.city?.trim() === city).length;
-    const prev = summarizeCityKas(allRecords.filter((r) => r.date.startsWith(prevMonth)), athleteCities, city);
-    const settledThis = summarizeCityKas(allRecords.filter((r) => r.date.startsWith(projectionMonth)), athleteCities, city).settled;
+    const prev = summarizeCityKas(allRecords.filter((r) => r.date.startsWith(prevMonth)), athleteCities, city, notInArrears);
+    const settledThis = summarizeCityKas(allRecords.filter((r) => r.date.startsWith(projectionMonth)), athleteCities, city, notInArrears).settled;
     return {
       city,
       dates,
@@ -135,7 +138,7 @@ export default function KasPage() {
         settledThisMonth: settledThis,
       }),
     };
-  }), [cities, projectionSessions, athletes, allRecords, athleteCities, prevMonth, projectionMonth]);
+  }), [cities, projectionSessions, athletes, allRecords, athleteCities, notInArrears, prevMonth, projectionMonth]);
 
   useEffect(() => {
     let cancelled = false;
@@ -312,14 +315,7 @@ export default function KasPage() {
       }
 
       // Calculate global unpaid — only from actual Firestore records
-      const unpaid: KasRecord[] = [];
-
-      allRecs.forEach((r: KasRecord) => {
-        if (kasOutstanding(r) > 0) {
-          unpaid.push(r);
-        }
-      });
-      setUnpaidRecords(unpaid);
+      setUnpaidRecords(arrearsRows(allRecs as KasRecord[], results[0] as KasAthlete[]));
 
       if (activeTab === "daily") setRecords(results[4] || []);
       setTransactions(results[5] || []);
