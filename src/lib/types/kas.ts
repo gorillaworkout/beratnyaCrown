@@ -23,6 +23,8 @@ export interface KasAthlete {
   id?: string;
   name: string;
   division: string;
+  /** Current divisions field (All Girl, Coed, C4); `division` is the older single value. */
+  divisions?: string[];
   gender?: "L" | "P" | "";
   city?: string;
   /** Email Google atlet (untuk mencocokkan user login dengan roster) */

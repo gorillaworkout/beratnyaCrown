@@ -179,3 +179,25 @@ test("summarizeCityKas writes off what deleted athletes still owed but keeps wha
   assert.deepEqual(summarizeCityKas(records, cities, "all"), { billed: 39000, settled: 13000, outstanding: 26000, unknown: 0 });
   assert.deepEqual(summarizeCityKas(records, cities, "Bandung"), { billed: 26000, settled: 0, outstanding: 26000, unknown: 0 });
 });
+
+test("sessionIncludes: city, then divisions; no city or no division joins everything", async () => {
+  const { sessionIncludes } = await import("./kas-city.ts");
+  const coedGabungan = { city: "Gabungan", divisions: ["Coed"] };
+  assert.equal(sessionIncludes(coedGabungan, { city: "Bandung", divisions: ["Coed"] }), true);
+  assert.equal(sessionIncludes(coedGabungan, { city: "Jakarta", divisions: ["C4"] }), false);
+  assert.equal(sessionIncludes(coedGabungan, { city: "Jakarta", divisions: ["C4", "Coed"] }), true);
+  assert.equal(sessionIncludes(coedGabungan, { city: "Jakarta", division: "All Girl, Coed" }), true);
+  assert.equal(sessionIncludes(coedGabungan, { city: "Jakarta" }), true);
+  assert.equal(sessionIncludes({ city: "Jakarta", divisions: ["Coed"] }, { city: "Bandung", divisions: ["Coed"] }), false);
+  assert.equal(sessionIncludes({ city: "Jakarta" }, { city: "Jakarta", divisions: ["C4"] }), true);
+});
+
+test("nextUnpaidTrainingDates skips sessions for other divisions", () => {
+  const sessions = [
+    { date: "2026-12-26", city: "Gabungan", divisions: ["Coed"] },
+    { date: "2026-12-30", city: "Jakarta" },
+  ];
+  assert.deepEqual(nextUnpaidTrainingDates(sessions, { city: "Jakarta", divisions: ["C4"] }, new Set(), "2026-12-25", 5), ["2026-12-30"]);
+  assert.deepEqual(nextUnpaidTrainingDates(sessions, { city: "Jakarta", divisions: ["Coed"] }, new Set(), "2026-12-25", 5), ["2026-12-26", "2026-12-30"]);
+  assert.deepEqual(nextUnpaidTrainingDates(sessions, "Jakarta", new Set(), "2026-12-25", 5), ["2026-12-26", "2026-12-30"]);
+});

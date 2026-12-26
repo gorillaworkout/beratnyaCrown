@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { isHoliday } from "@/lib/holidays";
-import { hasRegularBandungSession, isRegularTrainingDay } from "@/lib/team-schedule";
+import { divisionsLabel, hasRegularBandungSession, isRegularTrainingDay } from "@/lib/team-schedule";
 
 // Dynamic import firebase admin to avoid build issues
 let adminDb: any = null;
@@ -98,6 +98,7 @@ type ScheduleEntry = {
   shirtColor?: typeof SHIRT_COLORS[number];
   city?: City;
   holidayName?: string;
+  divisions?: string[];
 };
 
 async function generateSchedule(monthsAhead: number = 6): Promise<ScheduleEntry[]> {
@@ -179,6 +180,7 @@ async function generateSchedule(monthsAhead: number = 6): Promise<ScheduleEntry[
             timeEnd: customData.timeEnd || (d.getDay() === 0 ? "13:00" : "22:00"),
             note: customData.note,
             shirtColor: colorIdx !== -1 ? SHIRT_COLORS[colorIdx] : undefined,
+            divisions: Array.isArray(customData.divisions) ? customData.divisions : undefined,
             city:
               customData.city === "Jakarta" || customData.city === "Gabungan"
                 ? customData.city
@@ -264,6 +266,8 @@ export async function GET(request: Request) {
       let title = entry.status === "tambahan" ? "Latihan Ekstra Crown" : "Latihan Crown Allstar";
       if (entry.status === "pembayaran") {
         title = "Jatuh Tempo Cicilan Kompetisi";
+      } else if (divisionsLabel(entry.divisions)) {
+        title = `${title} (${divisionsLabel(entry.divisions)})`;
       }
 
       

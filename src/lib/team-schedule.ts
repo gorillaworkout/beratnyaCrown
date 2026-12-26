@@ -9,7 +9,25 @@ export type StoredSchedule = {
   city?: string | null;
   timeStart?: string;
   timeEnd?: string;
+  /** Teams that train in this session. Missing or empty = every division. */
+  divisions?: string[] | null;
 };
+
+/** The team's divisions (crown-athletes.divisions values). */
+export const DIVISIONS = ["All Girl", "Coed", "C4"] as const;
+export type Division = (typeof DIVISIONS)[number];
+export const DIVISION_SHORT: Record<Division, string> = { "All Girl": "AG", Coed: "Coed", C4: "C4" };
+
+/** Known divisions of a session, in DIVISIONS order; undefined = every division (also when all are listed). */
+export function sessionDivisions(divisions?: readonly string[] | null): Division[] | undefined {
+  const picked = DIVISIONS.filter((d) => divisions?.includes(d));
+  return picked.length === 0 || picked.length === DIVISIONS.length ? undefined : picked;
+}
+
+/** "AG + Coed" for a subset, "" for every division. */
+export function divisionsLabel(divisions?: readonly string[] | null): string {
+  return sessionDivisions(divisions)?.map((d) => DIVISION_SHORT[d]).join(" + ") ?? "";
+}
 
 export type TrainingSession = {
   id: string;
@@ -18,6 +36,8 @@ export type TrainingSession = {
   status: "latihan" | "tambahan";
   timeStart?: string;
   timeEnd?: string;
+  /** Undefined = every division. */
+  divisions?: Division[];
   virtual: boolean;
 };
 
@@ -156,6 +176,7 @@ export function listTrainingSessions(
         status: schedule.status,
         timeStart: schedule.timeStart,
         timeEnd: schedule.timeEnd,
+        ...(sessionDivisions(schedule.divisions) ? { divisions: sessionDivisions(schedule.divisions) } : {}),
         virtual: false,
       });
     }

@@ -1,7 +1,8 @@
 import { createHash } from "node:crypto";
 import { FieldValue } from "firebase-admin/firestore";
 import { adminDb } from "@/lib/firebase-admin";
-import { hasSessionFor, listTrainingSessions, type StoredSchedule } from "@/lib/team-schedule";
+import { listTrainingSessions, type StoredSchedule } from "@/lib/team-schedule";
+import { sessionIncludes } from "@/lib/kas-city";
 import { authErrorResponse, requireAdmin } from "@/lib/server-auth";
 import { isValidRequestId } from "@/lib/savings-client";
 import { kasOutstanding } from "@/lib/kas-payment";
@@ -60,7 +61,9 @@ export async function POST(request: Request) {
         const stored = schedules.docs.map((doc) => ({ ...(doc.data() as Omit<StoredSchedule, "id">), id: doc.id }));
         const eventDates = new Set(events.docs.map((doc) => doc.data().date).filter((date): date is string => typeof date === "string"));
         const sessions = listTrainingSessions(stored, futureDates[0], futureDates[futureDates.length - 1], eventDates);
-        if (futureDates.some((date) => !hasSessionFor(sessions, date, city))) {
+        // A prepaid date must be a session this athlete trains in: their city and, when the session names divisions, theirs.
+        const who = { city, divisions: athlete.data()?.divisions, division: athlete.data()?.division };
+        if (futureDates.some((date) => !sessions.some((session) => session.date === date && sessionIncludes(session, who)))) {
           throw new Error("INVALID_TRAINING_DATE");
         }
       }

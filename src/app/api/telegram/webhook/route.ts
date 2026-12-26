@@ -75,7 +75,7 @@ async function loadPlanInput(date: string) {
   const [schedSnap, eventSnap, athSnap] = await Promise.all([
     adminDb.collection("crown-schedules").where("date", "==", date).get(),
     adminDb.collection("crown-events").where("date", "==", date).get(),
-    adminDb.collection("crown-athletes").select("city", "kasExempt", "vakum").get(),
+    adminDb.collection("crown-athletes").select("city", "kasExempt", "vakum", "divisions", "division").get(),
   ]);
   return {
     schedules: schedSnap.docs.map((d) => ({ ...(d.data() as Omit<ScheduleDoc, "id">), id: d.id })),

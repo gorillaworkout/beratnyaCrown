@@ -1099,7 +1099,7 @@ export default function KasPage() {
                     const paidDates = new Set(allRecords.filter((r) => r.athleteId === athleteId && kasPaidAmount(r) >= 13000).map((r) => r.date));
                     // From yesterday, so today's training can be paid before kas-sync bills it after midnight.
                     const debtDates = new Set(debts.map((d) => d.date));
-                    const dates = nextTrainingDates(await getTrainingDates(athlete.city), addIsoDays(today, -1), 24).filter((date) => !paidDates.has(date) && !debtDates.has(date));
+                    const dates = nextTrainingDates(await getTrainingDates(athlete), addIsoDays(today, -1), 24).filter((date) => !paidDates.has(date) && !debtDates.has(date));
                     if (futureBulkLoadVersion.current !== loadVersion) return;
                     setFutureBulkDates(dates);
                     setFutureBulkSelected(debts.map((d) => d.date));

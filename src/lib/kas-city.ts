@@ -94,17 +94,32 @@ export const KAS_PRESENT_AMOUNT = 13000;
  * - Atlet tanpa kota tetap ditagih di semua sesi (perilaku lama dipertahankan,
  *   jangan diam-diam menghilangkan tagihannya).
  */
-export function athletesForSession<T extends { city?: string | null }>(
-  sessionCity: string,
-  athletes: readonly T[],
-): T[] {
-  const session = sessionCity.trim();
-  if (session === "Gabungan") return [...athletes];
-  return athletes.filter((athlete) => {
-    const city = athlete.city?.trim();
-    if (!city) return true;
-    return city === session;
-  });
+/** Divisions of an athlete: crown-athletes.divisions, or the older single `division` field. */
+export function athleteDivisions(athlete: { divisions?: readonly string[] | null; division?: string | null }): string[] {
+  if (Array.isArray(athlete.divisions)) return athlete.divisions.map((d) => String(d).trim()).filter(Boolean);
+  return (athlete.division ?? "").split(",").map((d) => d.trim()).filter(Boolean);
+}
+
+type SessionRef = { city?: string | null; divisions?: readonly string[] | null };
+type AthleteRef = { city?: string | null; divisions?: readonly string[] | null; division?: string | null };
+
+/**
+ * Whether an athlete trains (and is billed) in a session. City: Gabungan = every city, an athlete without a city joins
+ * every session. Divisions: none listed = every division; otherwise the athlete needs at least one listed division
+ * (C4 + Coed trains in a Coed session). An athlete without a division joins every session, like one without a city.
+ */
+export function sessionIncludes(session: SessionRef, athlete: AthleteRef): boolean {
+  const sessionCity = session.city?.trim() ?? "";
+  const city = athlete.city?.trim();
+  if (sessionCity !== "Gabungan" && city && sessionCity !== city) return false;
+  if (!session.divisions?.length) return true;
+  const own = athleteDivisions(athlete);
+  return own.length === 0 || own.some((d) => session.divisions!.includes(d));
+}
+
+/** Athletes billed for a session (sessionIncludes). */
+export function athletesForSession<T extends AthleteRef>(sessionCity: string, athletes: readonly T[], divisions?: readonly string[] | null): T[] {
+  return athletes.filter((athlete) => sessionIncludes({ city: sessionCity, divisions }, athlete));
 }
 
 /**
@@ -118,19 +133,18 @@ export function athletesForSession<T extends { city?: string | null }>(
  *   satu tanggal yang punya dua sesi kota dihitung sekali.
  */
 export function nextUnpaidTrainingDates(
-  sessions: readonly { date: string; city?: string | null }[],
-  athleteCity: string | null | undefined,
+  sessions: readonly { date: string; city?: string | null; divisions?: readonly string[] | null }[],
+  athlete: string | null | undefined | AthleteRef,
   existingDates: ReadonlySet<string>,
   afterDate: string,
   limit: number,
 ): string[] {
-  const city = athleteCity?.trim();
+  const who: AthleteRef = typeof athlete === "object" && athlete !== null ? athlete : { city: athlete };
   const dates = new Set<string>();
   for (const session of sessions) {
     if (session.date <= afterDate) continue;
     if (existingDates.has(session.date)) continue;
-    const sessionCity = session.city?.trim();
-    if (sessionCity !== "Gabungan" && city && sessionCity !== city) continue;
+    if (!sessionIncludes(session, who)) continue;
     dates.add(session.date);
   }
   return [...dates].sort().slice(0, limit);

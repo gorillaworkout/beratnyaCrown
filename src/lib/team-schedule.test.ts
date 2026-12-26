@@ -156,3 +156,15 @@ test("an extra session next to the kept regular one still bills each athlete onc
   const sessions = listTrainingSessions(stored, "2026-12-09", "2026-12-09");
   assert.deepEqual(sessions.map((session) => session.id), ["reg", "extra"]);
 });
+
+test("sessionDivisions and divisionsLabel: none or all listed means every division", async () => {
+  const { sessionDivisions, divisionsLabel, listTrainingSessions } = await import("./team-schedule.ts");
+  assert.equal(sessionDivisions(undefined), undefined);
+  assert.equal(sessionDivisions([]), undefined);
+  assert.equal(sessionDivisions(["C4", "Coed", "All Girl"]), undefined);
+  assert.deepEqual(sessionDivisions(["Coed", "All Girl", "x"]), ["All Girl", "Coed"]);
+  assert.equal(divisionsLabel(["Coed", "All Girl"]), "AG + Coed");
+  assert.equal(divisionsLabel(null), "");
+  const [session] = listTrainingSessions([{ id: "a", date: "2026-12-26", status: "latihan", city: "Gabungan", divisions: ["Coed"] }], "2026-12-26", "2026-12-26");
+  assert.deepEqual(session.divisions, ["Coed"]);
+});

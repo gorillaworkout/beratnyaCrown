@@ -35,3 +35,9 @@ test("today reminder: sessions or null", () => {
   assert.match(wed!, /• Bandung 17:30–22:00 WIB/);
   assert.equal(todayTrainingText("2027-01-09", schedules, []), null);
 });
+
+test("a session for some divisions shows them", async () => {
+  const { todayTrainingText } = await import("./telegram-week.ts");
+  const text = todayTrainingText("2026-12-26", [{ id: "g", date: "2026-12-26", status: "latihan", city: "Gabungan", timeStart: "16:00", timeEnd: "19:00", divisions: ["Coed"] }], []);
+  assert.match(text ?? "", /Gabungan \(Coed\) 16:00–19:00/);
+});

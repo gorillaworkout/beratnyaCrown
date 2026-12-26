@@ -1,7 +1,8 @@
 import { db } from "../firebase";
 import { collection, doc, getDocs, setDoc, query, orderBy, where, serverTimestamp, deleteDoc } from "firebase/firestore";
 import type { KasRecord, KasAthlete, KasTransaction, KasDebt } from "../types/kas";
-import { addIsoDays, hasSessionFor, listTrainingSessions, monthBounds, type StoredSchedule, type TrainingSession } from "../team-schedule";
+import { addIsoDays, listTrainingSessions, monthBounds, type StoredSchedule, type TrainingSession } from "../team-schedule";
+import { sessionIncludes } from "../kas-city";
 import { jakartaDateString } from "../jakarta-date";
 
 export async function getKasAthletes(): Promise<KasAthlete[]> {
@@ -153,7 +154,7 @@ async function getScheduleInputs(): Promise<{ stored: StoredSchedule[]; eventDat
   const eventDates = new Set(eventSnap.docs.map((d) => d.data().date).filter((date): date is string => typeof date === "string"));
   const stored = scheduleSnap.docs.map((d) => {
     const data = d.data();
-    return { id: d.id, date: data.date as string, status: data.status as string | undefined, city: data.city as string | undefined };
+    return { id: d.id, date: data.date as string, status: data.status as string | undefined, city: data.city as string | undefined, divisions: Array.isArray(data.divisions) ? (data.divisions as string[]) : undefined };
   });
   return { stored, eventDates };
 }
@@ -165,10 +166,11 @@ export async function getTrainingSessionsForMonth(yearMonth: string): Promise<Tr
   return listTrainingSessions(stored, start, end, eventDates);
 }
 
-export async function getTrainingDates(athleteCity?: string): Promise<string[]> {
+/** Training dates around today; with an athlete, only the sessions they train in (city and division). */
+export async function getTrainingDates(athlete?: { city?: string; divisions?: string[]; division?: string }): Promise<string[]> {
   const today = jakartaDateString();
   const { stored, eventDates } = await getScheduleInputs();
   const sessions = listTrainingSessions(stored, addIsoDays(today, -70), addIsoDays(today, 100), eventDates);
-  const dates = new Set(sessions.filter((session) => hasSessionFor([session], session.date, athleteCity)).map((session) => session.date));
+  const dates = new Set(sessions.filter((session) => !athlete || sessionIncludes(session, athlete)).map((session) => session.date));
   return Array.from(dates).sort((a, b) => b.localeCompare(a));
 }

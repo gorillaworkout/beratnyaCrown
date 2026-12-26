@@ -1,7 +1,7 @@
 // Read-only schedule views for the Telegram bot: /minggu (next 7 days) and the morning "latihan hari ini" reminder.
 // Pure (no Firebase) so node:test can run it. Sessions come from listTrainingSessions, the rule of kas-sync and Jadwal.
 import { isHoliday } from "./holidays.ts";
-import { addIsoDays, isoWeekday, listTrainingSessions, type ScheduleCity, type StoredSchedule } from "./team-schedule.ts";
+import { addIsoDays, divisionsLabel, isoWeekday, listTrainingSessions, type ScheduleCity, type StoredSchedule } from "./team-schedule.ts";
 import { defaultTimes, DAY_NAMES_ID } from "./telegram-schedule.ts";
 import { escapeHtml } from "./telegram.ts";
 
@@ -28,7 +28,8 @@ function describeDay(date: string, schedules: readonly StoredSchedule[], events:
     .map((s) => {
       const t = s.timeStart ? { timeStart: s.timeStart, timeEnd: s.timeEnd ?? "" } : defaultTimes(date, s.city as ScheduleCity);
       const place = s.city === "Gabungan" ? "Gabungan" : s.city;
-      return `${escapeHtml(place)} ${t.timeStart}${t.timeEnd ? `–${t.timeEnd}` : ""}${s.status === "tambahan" ? " (tambahan)" : ""}`;
+      const teams = divisionsLabel(s.divisions);
+      return `${escapeHtml(place)}${teams ? ` (${teams})` : ""} ${t.timeStart}${t.timeEnd ? `–${t.timeEnd}` : ""}${s.status === "tambahan" ? " (tambahan)" : ""}`;
     });
   const notes: string[] = [];
   for (const e of events.filter((x) => x.date === date)) notes.push(`${e.emoji || "🏆"} ${escapeHtml(e.name || "Event")}`);

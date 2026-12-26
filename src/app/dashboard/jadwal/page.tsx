@@ -42,7 +42,7 @@ import { useAuth } from "@/lib/auth-context";
 import { db } from "@/lib/firebase";
 import { isHoliday } from "@/lib/holidays";
 import { daysBetween, jakartaDateString, jakartaParts } from "@/lib/jakarta-date";
-import { hasRegularBandungSession, holidayWarningFor, isRegularTrainingDay, needsBandungOffMarker, planExtraSession } from "@/lib/team-schedule";
+import { DIVISIONS, divisionsLabel, hasRegularBandungSession, holidayWarningFor, isRegularTrainingDay, needsBandungOffMarker, planExtraSession, sessionDivisions } from "@/lib/team-schedule";
 import { defaultSessionStart, izinCutoffAt } from "@/lib/attendance";
 import { getKasRecordsByDate, saveKasRecord } from "@/lib/firebase/kas";
 import { kasStatusPatch } from "@/lib/kas-status";
@@ -152,6 +152,8 @@ type ScheduleEntry = {
   note?: string;
   shirtColor?: typeof SHIRT_COLORS[number];
   city?: City;
+  /** Teams training in this session; missing = every division. */
+  divisions?: string[];
   holidayName?: string | null;
   eventName?: string;
   eventEmoji?: string;
@@ -220,6 +222,39 @@ function pickDaySchedule(all: ScheduleEntry[], dateStr: string): ScheduleEntry |
   return sameDay.find((s) => s.status === "latihan" || s.status === "tambahan") ?? sameDay[0];
 }
 
+const isTraining = (status: ScheduleStatus) => status === "latihan" || status === "tambahan";
+
+// Which teams train. Nothing ticked = every division, which is what kas-sync bills when a session has no divisions.
+function DivisionPicker({ value, onChange }: { value: string[]; onChange: (divisions: string[]) => void }) {
+  const toggle = (division: string) =>
+    onChange(value.includes(division) ? value.filter((d) => d !== division) : [...value, division]);
+  const label = divisionsLabel(value);
+  return (
+    <div className="mt-4">
+      <label className="text-sm text-slate-400 block mb-1.5">Divisi yang latihan</label>
+      <div className="flex gap-2">
+        {DIVISIONS.map((division) => (
+          <button
+            key={division}
+            type="button"
+            onClick={() => toggle(division)}
+            className={`flex-1 py-2 rounded-lg text-sm font-medium border transition-all ${
+              value.includes(division)
+                ? "bg-amber-500/20 text-amber-200 border-amber-500/40"
+                : "bg-white/5 text-slate-400 border-white/10 hover:bg-white/10"
+            }`}
+          >
+            {value.includes(division) ? "☑" : "☐"} {division}
+          </button>
+        ))}
+      </div>
+      <p className="text-xs text-slate-500 mt-1.5">
+        {label ? `Kas hanya ditagih ke atlet ${label}.` : "Tidak ada yang dicentang = semua divisi latihan dan ditagih."}
+      </p>
+    </div>
+  );
+}
+
 // ─── Component ───────────────────────────────────────────────────────────────
 
 export default function JadwalPage() {
@@ -250,6 +285,7 @@ export default function JadwalPage() {
     note: "",
     shirtColorName: "",
     city: DEFAULT_CITY as City,
+    divisions: [] as string[],
   });
 
   // Add dialog state
@@ -261,6 +297,7 @@ export default function JadwalPage() {
     timeEnd: "22:00",
     note: "",
     city: DEFAULT_CITY as City,
+    divisions: [] as string[],
   });
 
   // Event form state
@@ -612,6 +649,7 @@ export default function JadwalPage() {
       note: entry.note || "",
       shirtColorName: entry.shirtColor?.name || "",
       city: entry.city || DEFAULT_CITY,
+      divisions: sessionDivisions(entry.divisions) ?? [],
     });
     setEditDialogOpen(true);
   };
@@ -639,6 +677,7 @@ export default function JadwalPage() {
       timeEnd: editForm.timeEnd,
       note: editForm.note,
       city: editForm.city,
+      divisions: isTraining(editForm.status) ? sessionDivisions(editForm.divisions) ?? [] : [],
       ...(selectedShirt ? { shirtColor: selectedShirt } : {}),
     };
 
@@ -752,6 +791,7 @@ export default function JadwalPage() {
       timeEnd: addForm.timeEnd,
       note: addForm.note,
       city,
+      divisions: isTraining(addForm.status) ? sessionDivisions(addForm.divisions) ?? [] : [],
     };
 
     await addDoc(collection(db, "crown-schedules"), scheduleEntry);
@@ -765,6 +805,7 @@ export default function JadwalPage() {
       timeEnd: "22:00",
       note: "",
       city: DEFAULT_CITY,
+      divisions: [],
     });
     showToast("Jadwal tambahan berhasil ditambahkan!");
   };
@@ -1073,6 +1114,7 @@ export default function JadwalPage() {
                       <p className="text-xl font-bold text-white">{entry.timeStart}</p>
                       <p className="text-xs text-slate-400">
                         {entry.city ? `${CITY_META[entry.city].label} · ` : ""}
+                        {divisionsLabel(entry.divisions) ? `${divisionsLabel(entry.divisions)} · ` : ""}
                         {entry.status === "tambahan" ? "Latihan Extra" : "Ada Latihan"}
                       </p>
                     </div>
@@ -1545,6 +1587,7 @@ export default function JadwalPage() {
                         {entry.city && entry.status !== "libur" && entry.status !== "event" && (
                           <span className={`ml-2 text-[10px] font-bold rounded px-1.5 py-0.5 ${CITY_CHIP[entry.city]}`}>
                             {CITY_CODE[entry.city]}
+                            {divisionsLabel(entry.divisions) ? ` · ${divisionsLabel(entry.divisions)}` : ""}
                           </span>
                         )}
                         {entry.holidayName && (
@@ -1797,6 +1840,7 @@ export default function JadwalPage() {
                   ))}
                 </div>
               </div>
+              <DivisionPicker value={editForm.divisions} onChange={(divisions) => setEditForm({ ...editForm, divisions })} />
               </>
             )}
 
@@ -1869,6 +1913,7 @@ export default function JadwalPage() {
                     timeEnd: dow === 0 ? "13:00" : "22:00",
                     note: "",
                     city: otherCity,
+                    divisions: [],
                   });
                   setAddDialogOpen(true);
                 }}
@@ -1986,6 +2031,7 @@ export default function JadwalPage() {
                     </button>
                   ))}
                 </div>
+                <DivisionPicker value={addForm.divisions} onChange={(divisions) => setAddForm({ ...addForm, divisions })} />
               </div>
             )}
 

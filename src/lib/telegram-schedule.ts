@@ -5,7 +5,7 @@
 // crown-schedules document. Cancelling a stored session sets its status to "libur" (same effect for kas-sync and
 // the calendar), cancelling Bandung's regular day stores a libur marker, like the Jadwal page does.
 import { athletesForSession, KAS_PRESENT_AMOUNT } from "./kas-city.ts";
-import { addIsoDays, holidayWarningFor, isoWeekday, isRegularTrainingDay, listTrainingSessions, planExtraSession, type ScheduleCity, type StoredSchedule } from "./team-schedule.ts";
+import { addIsoDays, holidayWarningFor, isoWeekday, isRegularTrainingDay, listTrainingSessions, planExtraSession, sessionDivisions, type ScheduleCity, type StoredSchedule } from "./team-schedule.ts";
 import { escapeHtml } from "./telegram.ts";
 
 export type Intent = "tambahan" | "libur" | "ubah";
@@ -154,7 +154,7 @@ export type Write =
   | { op: "create"; id: string; data: Record<string, unknown> }
   | { op: "update"; id: string; data: Record<string, unknown> };
 
-export type KasAthleteRef = { id: string; city?: string | null; kasExempt?: boolean; vakum?: boolean };
+export type KasAthleteRef = { id: string; city?: string | null; kasExempt?: boolean; vakum?: boolean; divisions?: string[] | null; division?: string | null };
 
 export type PlanResult =
   /** action: the action as it will be saved (ubah: timeEnd filled in), for the confirm button. */
@@ -185,7 +185,9 @@ export function planAction(input: {
   if (date > addIsoDays(today, MAX_DAYS_AHEAD)) return { ok: false, reason: `Tanggal terlalu jauh (maksimal ${MAX_DAYS_AHEAD} hari ke depan).` };
   const onDate = input.schedules.filter((s) => s.date === date);
   const billed = input.athletes.filter((a) => !a.kasExempt && !a.vakum);
-  const count = athletesForSession(city, billed).length;
+  // libur / ubah touch the stored session of that city, which may be for some divisions only; tambahan adds one for all.
+  const touched = action.kind === "tambahan" ? undefined : onDate.find((s) => (s.status === "latihan" || s.status === "tambahan") && (s.city || "Bandung") === city);
+  const count = athletesForSession(city, billed, sessionDivisions(touched?.divisions)).length;
   const note = `Lewat Telegram oleh ${by}`.slice(0, 120);
   const dayName = DAY_NAMES_ID[isoWeekday(date)];
   const who = city === "Gabungan" ? "semua atlet" : `atlet ${city} (dan atlet tanpa kota)`;

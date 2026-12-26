@@ -50,7 +50,9 @@ const divisionOf = (athlete: SyncAthlete) => (Array.isArray(athlete.divisions) ?
 
 /**
  * What kas-sync writes, from crown-schedules, crown-events, crown-athletes and crown-kas-daily.
- * - Creates a Kas Rp13.000 row per athlete per finished session (an admin changes it to Alpa).
+ * - Creates a Kas Rp13.000 row per athlete per finished session (an admin changes it to Alpa), for the athletes of
+ *   the session's city and divisions (athletesForSession). Divisions only narrow who is billed; cleanup below stays
+ *   city-based, so narrowing a past session's divisions never deletes rows.
  * - Deletes untouched rows on dates that lost their session or predate the join date.
  * - Moves a prepaid session off a date that lost its session to the athlete's next free session.
  * Existing rows are never rewritten, and dates before KAS_CLEANUP_FROM are frozen: removing an old event or
@@ -73,7 +75,7 @@ export function planKasSync(input: {
   const existing = new Set(rows.filter((row) => row.date && row.athleteId).map((row) => `${row.date}|${row.athleteId}`));
   const creates: NewKasRow[] = [];
   for (const session of sessions) {
-    for (const athlete of athletesForSession(session.city, billed)) {
+    for (const athlete of athletesForSession(session.city, billed, session.divisions)) {
       if (session.date < athlete.joinDate) continue;
       const key = `${session.date}|${athlete.id}`;
       if (existing.has(key)) continue;
@@ -125,7 +127,7 @@ export function planKasSync(input: {
     if (hasSessionFor(sessions, row.date, row.billedCity ?? city)) continue;
     const count = Math.floor(row.paidAmount / 13000);
     const owned = datesByAthlete.get(row.athleteId) ?? new Set<string>();
-    const targets = nextUnpaidTrainingDates(futureSessions, city, owned, yesterday, count);
+    const targets = nextUnpaidTrainingDates(futureSessions, athlete, owned, yesterday, count);
     if (targets.length < count) continue; // not enough sessions ahead: keep the row
     for (const target of targets) owned.add(target);
     moves.push({

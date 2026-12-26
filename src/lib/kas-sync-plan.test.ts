@@ -231,3 +231,35 @@ test("extra Bandung session next to the regular one: still one row per athlete t
   const schedules = [doc("2026-12-09", "latihan", "Bandung"), doc("2026-12-09", "tambahan", "Bandung")];
   assert.deepEqual(created(run({ schedules, athletes: [bdg("b1")], today: "2026-12-10" })), ["b1_2026-12-09"]);
 });
+
+test("a session for some divisions bills only athletes in them, from every city when Gabungan", () => {
+  // Saturday 19 Dec: one Gabungan session for Coed only; C4 and AG are off.
+  const coedOnly: StoredSchedule = { ...doc("2026-12-19", "latihan", "Gabungan"), divisions: ["Coed"] };
+  const plan = run({
+    schedules: [coedOnly],
+    athletes: [
+      jkt("jCoed", { divisions: ["Coed"] }),
+      bdg("bCoed", { divisions: ["Coed"] }),
+      jkt("jC4", { divisions: ["C4"] }),
+      bdg("bAG", { divisions: ["All Girl"] }),
+      jkt("both", { divisions: ["C4", "Coed"] }),
+      bdg("old", { division: "Coed" }),
+      bdg("none"),
+    ],
+    today: "2026-12-20",
+  });
+  assert.deepEqual(created(plan).filter((id) => id.endsWith("2026-12-19")), ["bCoed_2026-12-19", "both_2026-12-19", "jCoed_2026-12-19", "none_2026-12-19", "old_2026-12-19"]);
+});
+
+test("a session listing every division bills like one listing none", () => {
+  const all: StoredSchedule = { ...doc("2026-12-19", "latihan", "Jakarta"), divisions: ["All Girl", "Coed", "C4"] };
+  const plan = run({ schedules: [all], athletes: [jkt("j1", { divisions: ["C4"] }), jkt("j2")], today: "2026-12-20" });
+  assert.deepEqual(created(plan).filter((id) => id.endsWith("2026-12-19")), ["j1_2026-12-19", "j2_2026-12-19"]);
+});
+
+test("narrowing a past session's divisions never deletes its rows", () => {
+  const coedOnly: StoredSchedule = { ...doc("2026-12-19", "latihan", "Gabungan"), divisions: ["Coed"] };
+  const plan = run({ schedules: [coedOnly], athletes: [jkt("jC4", { divisions: ["C4"] })], rows: [untouched("jC4", "2026-12-19")], today: "2026-12-20" });
+  assert.deepEqual(plan.deletes, []);
+  assert.deepEqual(plan.moves, []);
+});
