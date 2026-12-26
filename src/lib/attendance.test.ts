@@ -47,6 +47,8 @@ test("defaultSessionStart follows the city pattern", () => {
   assert.equal(defaultSessionStart("2026-11-08", "Bandung"), "10:00");
   assert.equal(defaultSessionStart("2026-11-07", "Bandung"), "17:30");
   assert.equal(defaultSessionStart("2026-11-07", "Jakarta"), "19:00");
+  // Sunday is 10:00 everywhere, as the Jadwal page, the calendar feed and the bot show it.
+  assert.equal(defaultSessionStart("2026-11-08", "Jakarta"), "10:00");
 });
 
 test("izinCutoffAt is 8 hours before session start", () => {

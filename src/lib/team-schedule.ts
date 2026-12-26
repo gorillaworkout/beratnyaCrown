@@ -186,3 +186,25 @@ export function listTrainingSessions(
   }
   return sessions;
 }
+
+/** Distinct training dates from `start` up to (not including) `endExclusive`, by the same rule kas-sync bills. */
+export function trainingDatesBetween(
+  schedules: StoredSchedule[],
+  start: string,
+  endExclusive: string,
+  eventDates?: ReadonlySet<string>,
+): string[] {
+  if (endExclusive <= start) return [];
+  const sessions = listTrainingSessions(schedules, start, addIsoDays(endExclusive, -1), eventDates);
+  return Array.from(new Set(sessions.map((s) => s.date))).sort();
+}
+
+/**
+ * Default start and end of a session when the schedule does not say: Sunday 10:00–13:00 in every city,
+ * otherwise Bandung 17:30–22:00 and Jakarta or Gabungan 19:00–22:00.
+ */
+export function defaultSessionTimes(date: string, city?: string | null): { timeStart: string; timeEnd: string } {
+  const sunday = new Date(`${date}T00:00:00Z`).getUTCDay() === 0;
+  if (sunday) return { timeStart: "10:00", timeEnd: "13:00" };
+  return { timeStart: cityOf(city) === "Bandung" ? "17:30" : "19:00", timeEnd: "22:00" };
+}

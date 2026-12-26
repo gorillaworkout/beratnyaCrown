@@ -168,3 +168,20 @@ test("sessionDivisions and divisionsLabel: none or all listed means every divisi
   const [session] = listTrainingSessions([{ id: "a", date: "2026-12-26", status: "latihan", city: "Gabungan", divisions: ["Coed"] }], "2026-12-26", "2026-12-26");
   assert.deepEqual(session.divisions, ["Coed"]);
 });
+
+test("trainingDatesBetween counts distinct training dates up to the day before the end", async () => {
+  const { trainingDatesBetween } = await import("./team-schedule.ts");
+  // Wed 2026-12-16 and Sat 2026-12-19 are regular Bandung days; a Jakarta session on the 19th is the same date.
+  const stored = [{ id: "j", date: "2026-12-19", status: "latihan", city: "Jakarta" }];
+  assert.deepEqual(trainingDatesBetween(stored, "2026-12-14", "2026-12-20"), ["2026-12-16", "2026-12-19"]);
+  assert.deepEqual(trainingDatesBetween(stored, "2026-12-14", "2026-12-19"), ["2026-12-16"]);
+  assert.deepEqual(trainingDatesBetween(stored, "2026-12-20", "2026-12-20"), []);
+});
+
+test("defaultSessionTimes: Sunday 10:00 everywhere, Bandung 17:30, Jakarta and Gabungan 19:00", async () => {
+  const { defaultSessionTimes } = await import("./team-schedule.ts");
+  assert.deepEqual(defaultSessionTimes("2026-12-27", "Jakarta"), { timeStart: "10:00", timeEnd: "13:00" });
+  assert.deepEqual(defaultSessionTimes("2026-12-26", "Bandung"), { timeStart: "17:30", timeEnd: "22:00" });
+  assert.deepEqual(defaultSessionTimes("2026-12-26", "Gabungan"), { timeStart: "19:00", timeEnd: "22:00" });
+  assert.equal(defaultSessionTimes("2026-12-26").timeStart, "17:30");
+});

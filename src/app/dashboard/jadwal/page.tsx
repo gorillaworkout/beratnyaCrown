@@ -44,7 +44,7 @@ import { rotationShirtIndex, SHIRT_COLORS } from "@/lib/shirt-color";
 import { db } from "@/lib/firebase";
 import { isHoliday } from "@/lib/holidays";
 import { daysBetween, jakartaDateString, jakartaParts } from "@/lib/jakarta-date";
-import { DIVISIONS, divisionsLabel, hasRegularBandungSession, holidayWarningFor, isRegularTrainingDay, needsBandungOffMarker, planExtraSession, sessionDivisions } from "@/lib/team-schedule";
+import { DIVISIONS, divisionsLabel, trainingDatesBetween, hasRegularBandungSession, holidayWarningFor, isRegularTrainingDay, needsBandungOffMarker, planExtraSession, sessionDivisions } from "@/lib/team-schedule";
 import { defaultSessionStart, izinCutoffAt } from "@/lib/attendance";
 import { getKasRecordsByDate, saveKasRecord } from "@/lib/firebase/kas";
 import { kasStatusPatch } from "@/lib/kas-status";
@@ -808,42 +808,14 @@ export default function JadwalPage() {
     return `${diffDays} hari lagi`;
   };
 
-  const getTrainingSessionsUntil = (targetDateStr: string): number => {
-    const targetDate = new Date(targetDateStr + "T00:00:00");
-    const current = new Date();
-    current.setHours(0, 0, 0, 0);
-    
-    let count = 0;
-    
-    // Iterasi dari hari ini sampai sehari sebelum target date
-    while (current < targetDate) {
-      const dateStr = `${current.getFullYear()}-${String(current.getMonth() + 1).padStart(2, "0")}-${String(current.getDate()).padStart(2, "0")}`;
-      const dayOfWeek = current.getDay();
-      
-      const isRegular = isRegularTrainingDay(dateStr);
-      const customSchedule = pickDaySchedule(scheduleData, dateStr);
-      const isEvent = events.some((e) => e.date === dateStr);
-      const holidayName = isHoliday(dateStr);
-      
-      // Logika "Hari Latihan" yang akurat
-      let isTrainingDay = false;
-      if (customSchedule) {
-        if (customSchedule.status === "latihan" || customSchedule.status === "tambahan") {
-          isTrainingDay = true;
-        }
-      } else if (isRegular && !isEvent && !holidayName) {
-        isTrainingDay = true;
-      }
-      
-      if (isTrainingDay) {
-        count++;
-      }
-      
-      current.setDate(current.getDate() + 1);
-    }
-    
-    return count;
-  };
+  // Training dates from today (WIB) until the day before a date, by the rule kas-sync bills with.
+  const storedForRules = useMemo(
+    () => scheduleData.map((s) => ({ id: s.id ?? `${s.date}-${s.city ?? ""}`, date: s.date, status: s.status, city: s.city, divisions: s.divisions, timeStart: s.timeStart, timeEnd: s.timeEnd })),
+    [scheduleData],
+  );
+  const trainingDatesUntil = (targetDateStr: string) =>
+    trainingDatesBetween(storedForRules, jakartaDateString(), targetDateStr, eventDateSet);
+  const getTrainingSessionsUntil = (targetDateStr: string): number => trainingDatesUntil(targetDateStr).length;
 
   // ─── Absence Management ──────────────────────────────────────────────
 
@@ -959,30 +931,8 @@ export default function JadwalPage() {
     return rec?.absences?.length || 0;
   };
 
-  const getFullTeamSessionsUntil = (targetDateStr: string): number => {
-    const targetDate = new Date(targetDateStr + "T00:00:00");
-    const current = new Date();
-    current.setHours(0, 0, 0, 0);
-    let count = 0;
-    while (current < targetDate) {
-      const dateStr = `${current.getFullYear()}-${String(current.getMonth() + 1).padStart(2, "0")}-${String(current.getDate()).padStart(2, "0")}`;
-      const dayOfWeek = current.getDay();
-      const isRegular = isRegularTrainingDay(dateStr);
-      const customSchedule = pickDaySchedule(scheduleData, dateStr);
-      const isEvent = events.some(e => e.date === dateStr);
-      const holidayName = isHoliday(dateStr);
-      let isTrainingDay = false;
-      if (customSchedule) {
-        isTrainingDay = customSchedule.status === "latihan" || customSchedule.status === "tambahan";
-      } else if (isRegular && !isEvent && !holidayName) {
-        isTrainingDay = true;
-      }
-      const absCt = getAbsenceCount(dateStr);
-      if (isTrainingDay && absCt === 0) count++;
-      current.setDate(current.getDate() + 1);
-    }
-    return count;
-  };
+  const getFullTeamSessionsUntil = (targetDateStr: string): number =>
+    trainingDatesUntil(targetDateStr).filter((date) => getAbsenceCount(date) === 0).length;
 
   // ─── Loading State ───────────────────────────────────────────────────────
 

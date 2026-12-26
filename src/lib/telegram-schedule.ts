@@ -5,7 +5,7 @@
 // crown-schedules document. Cancelling a stored session sets its status to "libur" (same effect for kas-sync and
 // the calendar), cancelling Bandung's regular day stores a libur marker, like the Jadwal page does.
 import { athletesForSession, KAS_PRESENT_AMOUNT } from "./kas-city.ts";
-import { addIsoDays, holidayWarningFor, isoWeekday, isRegularTrainingDay, listTrainingSessions, planExtraSession, sessionDivisions, type ScheduleCity, type StoredSchedule } from "./team-schedule.ts";
+import { addIsoDays, defaultSessionTimes, holidayWarningFor, isoWeekday, isRegularTrainingDay, listTrainingSessions, planExtraSession, sessionDivisions, type ScheduleCity, type StoredSchedule } from "./team-schedule.ts";
 import { escapeHtml } from "./telegram.ts";
 
 export type Intent = "tambahan" | "libur" | "ubah";
@@ -100,8 +100,7 @@ export function parseScheduleCommand(raw: string, today: string): ParsedCommand 
 
 /** Default times of the Jadwal page's add dialog / regular sessions. */
 export function defaultTimes(date: string, city: ScheduleCity): { timeStart: string; timeEnd: string } {
-  const sunday = isoWeekday(date) === 0;
-  return { timeStart: sunday ? "10:00" : city === "Bandung" ? "17:30" : "19:00", timeEnd: sunday ? "13:00" : "22:00" };
+  return defaultSessionTimes(date, city);
 }
 
 // --- callback data (Telegram limit: 64 bytes) -------------------------------------------------------------------

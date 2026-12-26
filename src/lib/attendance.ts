@@ -3,6 +3,7 @@
 // Baris kas adalah catatan kehadiran: statusnya (hadir/telat/alpa/izin)
 // diisi admin di Kas Harian, dan izin dari jadwal diteruskan ke kas (Bundel A).
 import { kasStatusOf } from "./kas-status.ts";
+import { defaultSessionTimes } from "./team-schedule.ts";
 import type { KasRecord } from "./types/kas.ts";
 
 /** Kehadiran dihitung sejak tanggal ini (permintaan user, 2026-11-18). */
@@ -67,10 +68,7 @@ export function summarizeAttendance(
  * Jakarta Rabu/Sabtu 19:00.
  */
 export function defaultSessionStart(date: string, city: string): string {
-  const weekday = new Date(`${date}T00:00:00Z`).getUTCDay();
-  if (city === "Jakarta") return "19:00";
-  if (weekday === 0) return "10:00";
-  return "17:30";
+  return defaultSessionTimes(date, city).timeStart;
 }
 
 /** Batas akhir pengisian izin: jam mulai latihan dikurangi 8 jam (waktu lokal). */
