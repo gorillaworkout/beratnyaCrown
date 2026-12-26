@@ -25,6 +25,8 @@ import { addIsoDays, type TrainingSession } from "@/lib/team-schedule";
 import { KAS_STATUS_OPTIONS, kasStatusOf, kasStatusPatch, type KasStatus } from "@/lib/kas-status";
 import { format } from "date-fns";
 import { id as idLocale } from "date-fns/locale";
+import { Button } from "@/components/ui/button";
+import { PageHeader } from "@/components/app-shell";
 import { useAuth } from "@/lib/auth-context";
 import { doc, getDoc } from "firebase/firestore";
 import { db } from "@/lib/firebase";
@@ -571,40 +573,56 @@ export default function KasPage() {
   };
 
   return (
-    <main className="min-h-screen p-3 text-foreground sm:p-4">
-      <div className="mx-auto flex w-full flex-col gap-4">
+    <main className="page max-w-6xl">
+      <div className="flex w-full flex-col gap-6">
+        <PageHeader
+          title="Kas"
+          description="Kas harian, tunggakan, uang job dan saldo tim."
+          actions={isKasAdmin ? (
+            <>
+              <Button variant="outline" onClick={() => setShowTrxModal(true)}>
+                <Wallet className="mr-1.5 h-4 w-4" /> Catat transaksi
+              </Button>
+              <Button onClick={() => { setStatusMessage(null); setFutureBulkRequestId(newRequestId()); setShowFutureBulkModal(true); }}>
+                <CheckCircle2 className="mr-1.5 h-4 w-4" /> Bayar kas
+              </Button>
+            </>
+          ) : undefined}
+        />
 
-        <header className="flex flex-col gap-4 rounded-2xl border border-border bg-black/40 p-4">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div>
-              <h1 className="display text-4xl text-foreground md:text-5xl">Kas Crown</h1>
-              <p className="text-xs text-muted-foreground mt-0.5">
-                Kelola kas harian, denda, uang job, dan saldo.
-              </p>
+        {/* What the signed-in athlete owes: the one number they open this page for. */}
+        {!isKasAdmin && selfAthlete && !loading && (
+          <section aria-label="Tagihan kamu" className="shield overflow-hidden">
+            <div className="relative p-5 pl-7">
+              <span aria-hidden className={`absolute inset-y-0 left-0 w-2 ${selfTotalUnpaid > 0 ? "bg-ribbon" : "bg-success"}`} />
+              <p className="text-sm text-muted-foreground">Tagihan kas kamu</p>
+              {selfTotalUnpaid > 0 ? (
+                <>
+                  <p className="display mt-1 text-6xl text-foreground">Rp {selfTotalUnpaid.toLocaleString("id-ID")}</p>
+                  <p className="mt-2 text-sm text-muted-foreground">
+                    {selfUnpaid.length} latihan belum lunas, paling lama {new Date(`${selfUnpaid[0].date}T00:00:00`).toLocaleDateString("id-ID", { day: "numeric", month: "long" })}.
+                  </p>
+                  <Button variant="outline" className="mt-4" onClick={() => setActiveTab("debt")}>Lihat rincian</Button>
+                </>
+              ) : (
+                <>
+                  <p className="display mt-1 text-6xl text-success">Lunas</p>
+                  <p className="mt-2 text-sm text-muted-foreground">Tidak ada tunggakan kas.</p>
+                </>
+              )}
             </div>
-            {isKasAdmin && (
-              <div className="flex flex-wrap gap-2">
-                <button onClick={() => { setStatusMessage(null); setFutureBulkRequestId(newRequestId()); setShowFutureBulkModal(true); }} className="flex items-center gap-2 rounded-xl border border-primary/40 bg-primary/15 px-3 py-2 text-xs font-semibold text-primary-hover hover:bg-cyan-500/30">
-                  <CheckCircle2 className="h-3.5 w-3.5" /> Bayar Kas Bulk
-                </button>
-                <button
-                  onClick={() => setShowTrxModal(true)}
-                  className="flex items-center gap-2 rounded-xl bg-indigo-500/20 border border-indigo-500/30 px-3 py-2 text-xs font-semibold text-indigo-300 transition-all hover:bg-indigo-500/30"
-                >
-                  <Wallet className="h-3.5 w-3.5" /> Catat Transaksi
-                </button>
-              </div>
-            )}
-          </div>
+          </section>
+        )}
 
-          <div className="flex gap-1 border-b border-border pb-1 overflow-x-auto -mx-1 px-1">
+        <header>
+          <div role="tablist" aria-label="Bagian kas" className="-mx-1 flex gap-1 overflow-x-auto border-b border-border px-1">
             {([
               { key: "daily", label: "Harian" },
               { key: "debt", label: "Tunggakan" },
               { key: "transactions", label: "Job & Pengeluaran" },
               { key: "recap", label: "Export CSV" },
             ] as const).map(tab => (
-              <button key={tab.key} onClick={() => setActiveTab(tab.key)} className={`px-3 py-2 text-xs font-medium whitespace-nowrap transition-colors border-b-2 ${activeTab === tab.key ? 'border-primary text-primary' : 'border-transparent text-muted-foreground hover:text-foreground'}`}>
+              <button key={tab.key} onClick={() => setActiveTab(tab.key)} role="tab" aria-selected={activeTab === tab.key} className={`-mb-px whitespace-nowrap border-b-2 px-3 py-2.5 text-sm font-medium transition-colors ${activeTab === tab.key ? 'border-primary text-foreground' : 'border-transparent text-muted-foreground hover:text-foreground'}`}>
                 {tab.label}
               </button>
             ))}
@@ -612,28 +630,28 @@ export default function KasPage() {
         </header>
 
         <section className="grid grid-cols-2 gap-2 sm:grid-cols-4 sm:gap-3">
-          <div className="rounded-xl border border-border to-transparent p-3">
-            <p className="text-[10px] font-medium text-emerald-500/80 uppercase tracking-wider">Saldo</p>
-            <p className="mt-1 text-lg font-bold text-success">
+          <div className="surface p-3">
+            <p className="text-xs text-muted-foreground">Saldo tim</p>
+            <p className="num mt-1 text-2xl text-foreground">
               Rp {summary.currentBalance.toLocaleString("id-ID")}
             </p>
             {cityFilter !== "all" && isKasAdmin ? <p className="mt-1 text-[10px] text-subtle">Saldo di atas masih gabungan semua kota — rincian per kota ada di Ringkasan per Kota di bawah.</p> : null}
           </div>
-          <div className="rounded-xl border border-border bg-black/40 p-3">
-            <p className="text-[10px] text-muted-foreground uppercase tracking-wider">Pemasukan</p>
-            <p className="mt-1 text-lg font-bold text-primary">
+          <div className="surface p-3">
+            <p className="text-xs text-muted-foreground">Pemasukan</p>
+            <p className="num mt-1 text-2xl text-foreground">
               Rp {(summary.totalJob + summary.totalOtherIn).toLocaleString("id-ID")}
             </p>
           </div>
-          <div className="rounded-xl border border-border bg-black/40 p-3">
-            <p className="text-[10px] text-muted-foreground uppercase tracking-wider">Lunas</p>
-            <p className="mt-1 text-lg font-bold text-primary">
+          <div className="surface p-3">
+            <p className="text-xs text-muted-foreground">Kas lunas</p>
+            <p className="num mt-1 text-2xl text-foreground">
               Rp {(cityFilter === "all" ? summary.totalSettled : cityKas.settled).toLocaleString("id-ID")}
             </p>
           </div>
-          <div className="rounded-xl border border-border bg-black/40 p-3">
-            <p className="text-[10px] text-muted-foreground uppercase tracking-wider">Piutang</p>
-            <p className="mt-1 text-lg font-bold text-[#F0606E]">
+          <div className="surface p-3">
+            <p className="text-xs text-muted-foreground">Belum dibayar</p>
+            <p className="num mt-1 text-2xl text-[#F0606E]">
               Rp {cityKas.outstanding.toLocaleString("id-ID")}
             </p>
           </div>
@@ -644,134 +662,10 @@ export default function KasPage() {
           </p>
         ) : null}
 
-        {isKasAdmin && (
-        <section>
-          <h2 className="mb-2 text-sm font-semibold text-white">Ringkasan per Kota</h2>
-          {cities.length === 0 ? (
-            <p className="text-xs text-muted-foreground">Belum ada kota pada data atlet.</p>
-          ) : (
-            <div className="grid gap-2 sm:grid-cols-2">
-              {cityLedgers.map(({ city, daily, trx, debt, netBalance }) => (
-                <div key={city} className="rounded-xl border border-border bg-black/40 p-3">
-                  <p className="text-sm font-bold text-white">{city}</p>
-                  <dl className="mt-2 space-y-1 text-xs text-foreground/80">
-                    <div className="flex justify-between"><dt>Kas lunas</dt><dd className="font-semibold text-primary">Rp {daily.settled.toLocaleString("id-ID")}</dd></div>
-                    <div className="flex justify-between"><dt>Pemasukan job</dt><dd className="font-semibold text-success">Rp {trx.job.toLocaleString("id-ID")}</dd></div>
-                    <div className="flex justify-between"><dt>Pemasukan lain</dt><dd className="font-semibold text-success">Rp {trx.otherIn.toLocaleString("id-ID")}</dd></div>
-                    <div className="flex justify-between"><dt>Pengeluaran</dt><dd className="font-semibold text-[#F0606E]">Rp {trx.expense.toLocaleString("id-ID")}</dd></div>
-                    <div className="flex justify-between"><dt>Piutang</dt><dd className="font-semibold text-[#F0606E]">Rp {daily.outstanding.toLocaleString("id-ID")}</dd></div>
-                    {debt > 0 ? <div className="flex justify-between"><dt>Hutang belum lunas</dt><dd className="font-semibold text-[#F0606E]">− Rp {debt.toLocaleString("id-ID")}</dd></div> : null}
-                  </dl>
-                  {netBalance < 0 ? (
-                    <p className="mt-2 text-sm font-bold text-[#F0606E]">Butuh subsidi Rp {(-netBalance).toLocaleString("id-ID")}</p>
-                  ) : (
-                    <p className="mt-2 text-sm font-bold text-success">{debt > 0 ? "Saldo bersih" : "Saldo"} Rp {netBalance.toLocaleString("id-ID")}</p>
-                  )}
-                </div>
-              ))}
-            </div>
-          )}
-          {unassignedTrx.count > 0 ? (
-            <p className="mt-2 text-xs text-muted-foreground">
-              {unassignedTrx.count} transaksi (pemasukan Rp {unassignedTrx.income.toLocaleString("id-ID")}, pengeluaran Rp {unassignedTrx.expense.toLocaleString("id-ID")}) belum dipisah kota — tidak masuk ke saldo kota mana pun.
-            </p>
-          ) : null}
-        </section>
-        )}
-
-        <section className="rounded-2xl border border-border bg-black/40 overflow-hidden">
-          <div className="flex flex-col gap-4 border-b border-border bg-card p-4 sm:flex-row sm:items-center sm:justify-between sm:p-6">
-            <div>
-              <h2 className="text-lg font-semibold text-white">Hutang Kas</h2>
-              <p className="text-xs text-muted-foreground mt-0.5">Hutang yang harus dibayar dari kas — mengurangi saldo kota sampai ditandai lunas.</p>
-            </div>
-            {isKasAdmin && (
-              <button onClick={() => setShowDebtModal(true)} className="flex items-center gap-2 rounded-xl bg-ribbon/15 border border-ribbon/40 px-3 py-2 text-xs font-semibold text-[#F0606E] hover:bg-rose-500/30">
-                <Plus className="h-3.5 w-3.5" /> Tambah Hutang
-              </button>
-            )}
-          </div>
-          {loading ? (
-            <p className="px-6 py-8 text-center text-sm text-subtle">Memuat...</p>
-          ) : debts.length === 0 ? (
-            <p className="px-6 py-8 text-center text-sm text-subtle">Belum ada hutang kas.</p>
-          ) : (
-            <ul className="divide-y divide-border">
-              {debts.map((debt) => (
-                <li key={debt.id} className="flex flex-col gap-2 px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:px-6">
-                  <div className="min-w-0">
-                    <p className="text-sm font-semibold text-white">{debt.creditor}</p>
-                    <p className="text-xs text-muted-foreground">
-                      {format(new Date(debt.date), 'dd MMM yyyy', { locale: idLocale })} · {debt.city || "Gabungan"}{debt.description ? ` · ${debt.description}` : ""}
-                    </p>
-                  </div>
-                  <div className="flex items-center gap-3">
-                    <span className={`text-sm font-bold ${debt.isSettled ? "text-subtle line-through" : "text-[#F0606E]"}`}>Rp {debt.amount.toLocaleString("id-ID")}</span>
-                    <span className={`rounded px-2 py-1 text-xs ${debt.isSettled ? "bg-success/10 text-success" : "bg-ribbon/10 text-[#F0606E]"}`}>{debt.isSettled ? "Lunas" : "Belum lunas"}</span>
-                    {isKasAdmin && (
-                      <>
-                        <button onClick={() => handleToggleDebtSettled(debt)} className="text-xs font-semibold text-primary hover:text-primary-hover">{debt.isSettled ? "Batalkan lunas" : "Tandai lunas"}</button>
-                        <button onClick={() => handleDeleteDebt(debt.id!)} aria-label="Hapus hutang" className="text-subtle hover:text-red-400 transition-colors"><Trash2 className="w-4 h-4" /></button>
-                      </>
-                    )}
-                  </div>
-                </li>
-              ))}
-            </ul>
-          )}
-          {gabunganDebt > 0 ? (
-            <p className="border-t border-border bg-card px-4 py-3 text-xs text-muted-foreground sm:px-6">
-              Hutang gabungan belum lunas Rp {gabunganDebt.toLocaleString("id-ID")} — total bersih gabungan (jumlah saldo bersih kota) Rp {combinedNetBalance.toLocaleString("id-ID")}.
-            </p>
-          ) : null}
-        </section>
-
-        <section className="rounded-2xl border border-border bg-black/40 overflow-hidden">
-          <div className="flex flex-col gap-4 border-b border-border bg-card p-4 sm:flex-row sm:items-center sm:justify-between sm:p-6">
-            <div>
-              <h2 className="text-lg font-semibold text-white">Proyeksi Bulanan</h2>
-              <p className="text-xs text-muted-foreground mt-0.5">Perkiraan pemasukan kas per kota dalam satu bulan, dari jadwal latihan dan roster atlet saat ini.</p>
-            </div>
-            <label className="flex items-center gap-2 text-sm text-muted-foreground">
-              Bulan
-              <input type="month" value={projectionMonth} onChange={(e) => { if (e.target.value) setProjectionMonth(e.target.value); }} className="rounded-lg border border-border bg-black px-3 py-2 text-sm text-white focus:border-primary focus:outline-none" />
-            </label>
-          </div>
-          <div className="p-4 sm:p-6">
-            <p className="mb-4 text-xs text-muted-foreground">Proyeksi memakai roster atlet saat ini (dianggap tetap sepanjang bulan) dan tarif hadir Rp13.000 — telat/alpa menaikkan tagihan tapi belum tentu jadi pemasukan. Tingkat realisasi bulan lalu adalah angka tercatat.</p>
-            {projectionLoading ? (
-              <p className="py-8 text-center text-sm text-subtle">Memuat jadwal...</p>
-            ) : cities.length === 0 ? (
-              <p className="py-8 text-center text-sm text-subtle">Belum ada kota pada data atlet.</p>
-            ) : (
-              <div className="grid gap-2 sm:grid-cols-2">
-                {projections.map((p) => (
-                  <div key={p.city} className="rounded-xl border border-border bg-black/40 p-3">
-                    <p className="text-sm font-bold text-white">{p.city}</p>
-                    <dl className="mt-2 space-y-1 text-xs text-foreground/80">
-                      <div className="flex justify-between"><dt>Sesi latihan</dt><dd className="font-semibold text-white">{p.sessions} tanggal</dd></div>
-                      <div className="flex justify-between"><dt>Atlet aktif</dt><dd className="font-semibold text-white">{p.athleteCount}</dd></div>
-                      <div className="flex justify-between"><dt>Proyeksi tagihan (semua hadir)</dt><dd className="font-semibold text-primary">Rp {p.baseline.toLocaleString("id-ID")}</dd></div>
-                      <div className="flex justify-between"><dt>Realisasi bulan lalu (tercatat)</dt><dd className="font-semibold text-white">{p.realization === null ? "Belum ada data" : `${Math.round(p.realization * 100)}%`}</dd></div>
-                      <div className="flex justify-between"><dt>Proyeksi pemasukan realistis</dt><dd className="font-semibold text-success">{p.realistic === null ? "—" : `Rp ${p.realistic.toLocaleString("id-ID")}`}</dd></div>
-                      <div className="flex justify-between"><dt>Sudah masuk bulan ini</dt><dd className="font-semibold text-success">Rp {p.settled.toLocaleString("id-ID")}</dd></div>
-                      <div className="flex justify-between"><dt>Sisa proyeksi</dt><dd className="font-semibold text-white">{p.remaining === null ? "—" : `Rp ${p.remaining.toLocaleString("id-ID")}`}</dd></div>
-                    </dl>
-                    <p className="mt-2 text-[11px] leading-relaxed text-subtle">Tanggal: {p.dates.length > 0 ? p.dates.map((d) => format(new Date(`${d}T00:00:00`), "d MMM", { locale: idLocale })).join(", ") : "—"}</p>
-                  </div>
-                ))}
-              </div>
-            )}
-            {noCityAthleteCount > 0 ? (
-              <p className="mt-3 text-xs text-muted-foreground">{noCityAthleteCount} atlet aktif tanpa kota — tidak masuk proyeksi kota mana pun.</p>
-            ) : null}
-          </div>
-        </section>
-
         {activeTab === "daily" && (
-          <section className="rounded-xl border border-border bg-black/40 overflow-hidden">
+          <section className="surface overflow-hidden">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-border bg-card p-4">
-              <h2 className="text-base font-semibold text-white flex items-center gap-2">
+              <h2 className="text-base font-semibold text-foreground flex items-center gap-2">
                 <Calculator className="h-4 w-4 text-primary" />
                 Kas Harian
               </h2>
@@ -781,7 +675,7 @@ export default function KasPage() {
                   <select
                     value={selectedDate}
                     onChange={(e) => setSelectedDate(e.target.value)}
-                    className="rounded-lg border border-border bg-black px-3 py-2 text-sm text-white focus:border-primary focus:outline-none focus:ring-1 focus:ring-ring min-w-0"
+                    className="rounded-lg border border-border bg-black px-3 py-2 text-sm text-foreground focus:border-primary focus:outline-none focus:ring-1 focus:ring-ring min-w-0"
                   >
                     {trainingDates.map(date => (
                       <option key={date} value={date}>
@@ -808,12 +702,12 @@ export default function KasPage() {
                           }
                         }
                       }}
-                      className="rounded-lg border border-border bg-black px-3 py-2 text-sm text-white focus:border-primary focus:outline-none focus:ring-1 focus:ring-ring"
+                      className="rounded-lg border border-border bg-black px-3 py-2 text-sm text-foreground focus:border-primary focus:outline-none focus:ring-1 focus:ring-ring"
                     />
                     {trainingDates.length === 0 && <span className="text-xs text-[#F0606E]">Jadwal dari kalender kosong, silakan input manual.</span>}
                   </div>
                 )}
-                <select value={cityFilter} onChange={(e) => setCityFilter(e.target.value)} aria-label="Filter kota" className="rounded-lg border border-border bg-black px-3 py-2 text-sm text-white focus:border-primary focus:outline-none">
+                <select value={cityFilter} onChange={(e) => setCityFilter(e.target.value)} aria-label="Filter kota" className="rounded-lg border border-border bg-black px-3 py-2 text-sm text-foreground focus:border-primary focus:outline-none">
                   <option value="all">Semua kota</option>
                   {cities.map((city) => <option key={city} value={city}>{city}</option>)}
                 </select>
@@ -847,22 +741,22 @@ export default function KasPage() {
                       const stripe = idx % 2 === 0 ? "bg-transparent" : "bg-white/[0.025]";
                       return (
                         <tr key={athlete.id} className={`${stripe} hover:bg-white/[0.05] transition-colors`}>
-                          <td className="pl-4 sm:pl-6 pr-2 py-3 font-medium text-white truncate max-w-[120px] sm:max-w-none">{athlete.name}</td>
+                          <td className="pl-4 sm:pl-6 pr-2 py-3 font-medium text-foreground truncate max-w-[120px] sm:max-w-none">{athlete.name}</td>
                           <td className="px-2 py-3 text-center">
-                            <input type="checkbox" disabled={!isKasAdmin} checked={!!record.paidKas} onChange={(e) => handleRecordChange(athlete, "paidKas", e.target.checked)} className="w-4 h-4 rounded border-border bg-black/50 text-primary focus:ring-ring focus:ring-offset-black cursor-pointer disabled:opacity-30 disabled:cursor-not-allowed" />
+                            <input type="checkbox" disabled={!isKasAdmin} checked={!!record.paidKas} onChange={(e) => handleRecordChange(athlete, "paidKas", e.target.checked)} className="w-4 h-4 rounded border-border bg-background text-primary focus:ring-ring focus:ring-offset-background cursor-pointer disabled:opacity-30 disabled:cursor-not-allowed" />
                           </td>
                           <td className="px-2 py-3 text-center">
-                            <input type="checkbox" checked={!!record.isLate} disabled={!isKasAdmin || !!record.noNews} onChange={(e) => handleRecordChange(athlete, "isLate", e.target.checked)} className="w-4 h-4 rounded border-border bg-black/50 text-orange-500 focus:ring-orange-500 focus:ring-offset-black cursor-pointer disabled:opacity-30 disabled:cursor-not-allowed" />
+                            <input type="checkbox" checked={!!record.isLate} disabled={!isKasAdmin || !!record.noNews} onChange={(e) => handleRecordChange(athlete, "isLate", e.target.checked)} className="w-4 h-4 rounded border-border bg-background text-orange-500 focus:ring-orange-500 focus:ring-offset-background cursor-pointer disabled:opacity-30 disabled:cursor-not-allowed" />
                           </td>
                           <td className="px-2 py-3 text-center">
-                            <input type="checkbox" disabled={!isKasAdmin} checked={!!record.noNews} onChange={(e) => handleRecordChange(athlete, "noNews", e.target.checked)} className="w-4 h-4 rounded border-border bg-black/50 text-red-500 focus:ring-red-500 focus:ring-offset-black cursor-pointer disabled:opacity-30 disabled:cursor-not-allowed" />
+                            <input type="checkbox" disabled={!isKasAdmin} checked={!!record.noNews} onChange={(e) => handleRecordChange(athlete, "noNews", e.target.checked)} className="w-4 h-4 rounded border-border bg-background text-red-500 focus:ring-red-500 focus:ring-offset-background cursor-pointer disabled:opacity-30 disabled:cursor-not-allowed" />
                           </td>
                           <td className="px-3 py-3 text-right font-semibold text-primary">
                             {(record.totalBilled || 0) > 0 ? `Rp ${((record.totalBilled || 0) / 1000).toFixed(0)}rb` : <span className="text-subtle">-</span>}
                           </td>
                           <td className="px-3 py-3 text-center">
                             {(record.totalBilled || 0) > 0 || (record.paidAmount || 0) > 0 ? (
-                              <button onClick={() => isKasAdmin && handleSettledToggle(athlete, kasOutstanding(record) > 0)} className={`inline-flex items-center justify-center gap-1 rounded-full px-2.5 py-1 text-xs font-medium transition-colors ${kasOutstanding(record) === 0 ? "bg-success/10 text-success hover:bg-emerald-500/20" : "bg-ribbon/10 text-[#F0606E] hover:bg-red-500/20"}`}>
+                              <button onClick={() => isKasAdmin && handleSettledToggle(athlete, kasOutstanding(record) > 0)} className={`inline-flex items-center justify-center gap-1 rounded-full px-2.5 py-1 text-xs font-medium transition-colors ${kasOutstanding(record) === 0 ? "bg-success/10 text-success hover:bg-success/15" : "bg-ribbon/10 text-[#F0606E] hover:bg-ribbon/15"}`}>
                                 {kasOutstanding(record) === 0 ? <><CheckCircle2 className="h-3 w-3 hidden sm:block" />Lunas</> : <><XCircle className="h-3 w-3 hidden sm:block" />Belum Lunas</>}
                               </button>
                             ) : <span className="text-slate-700">-</span>}
@@ -890,13 +784,13 @@ export default function KasPage() {
         )}
 
         {activeTab === "transactions" && (
-          <section className="rounded-2xl border border-border bg-black/40 overflow-hidden">
+          <section className="surface overflow-hidden">
             <div className="flex flex-col gap-4 border-b border-border bg-card p-4 sm:flex-row sm:items-center sm:justify-between sm:p-6">
               <div className="flex items-center gap-3">
-                <Wallet className="h-5 w-5 text-indigo-400" />
-                <h2 className="text-lg font-semibold text-white">Uang Job & Pengeluaran Manual</h2>
+                <Wallet className="h-5 w-5 text-info" />
+                <h2 className="text-lg font-semibold text-foreground">Uang Job & Pengeluaran Manual</h2>
               </div>
-              <select value={cityFilter} onChange={(e) => setCityFilter(e.target.value)} aria-label="Filter kota" className="rounded-lg border border-border bg-black px-3 py-2 text-sm text-white focus:border-primary focus:outline-none">
+              <select value={cityFilter} onChange={(e) => setCityFilter(e.target.value)} aria-label="Filter kota" className="rounded-lg border border-border bg-black px-3 py-2 text-sm text-foreground focus:border-primary focus:outline-none">
                 <option value="all">Semua kota</option>
                 {cities.map((city) => <option key={city} value={city}>{city}</option>)}
               </select>
@@ -929,12 +823,12 @@ export default function KasPage() {
                       <tr key={trx.id} className="hover:bg-white/[0.02]">
                         <td className="px-6 py-4">{format(new Date(trx.date), 'dd MMM yyyy', { locale: idLocale })}</td>
                         <td className="px-6 py-4">
-                          {trx.type === 'IN_JOB' && <span className="inline-flex items-center gap-1 text-indigo-400 bg-indigo-500/10 px-2 py-1 rounded text-xs"><ArrowUpCircle className="w-3 h-3" /> Uang Job</span>}
+                          {trx.type === 'IN_JOB' && <span className="inline-flex items-center gap-1 text-info bg-indigo-500/10 px-2 py-1 rounded text-xs"><ArrowUpCircle className="w-3 h-3" /> Uang Job</span>}
                           {trx.type === 'IN_OTHER' && <span className="inline-flex items-center gap-1 text-success bg-success/10 px-2 py-1 rounded text-xs"><ArrowUpCircle className="w-3 h-3" /> Pemasukan</span>}
                           {trx.type === 'OUT_EXPENSE' && <span className="inline-flex items-center gap-1 text-[#F0606E] bg-ribbon/10 px-2 py-1 rounded text-xs"><ArrowDownCircle className="w-3 h-3" /> Pengeluaran</span>}
                         </td>
                         <td className="px-6 py-4">{trx.city || "Gabungan"}</td>
-                        <td className="px-6 py-4 text-white">
+                        <td className="px-6 py-4 text-foreground">
                           {trx.description}
                         </td>
                         <td className={`px-6 py-4 text-right font-medium ${trx.type === 'OUT_EXPENSE' ? 'text-[#F0606E]' : 'text-success'}`}>
@@ -955,10 +849,10 @@ export default function KasPage() {
 
 
         {activeTab === "recap" && (
-          <section className="rounded-2xl border border-border bg-black/40 overflow-hidden p-6">
+          <section className="surface overflow-hidden p-6">
             <div className="flex flex-col items-center justify-center py-12 text-center">
               <TrendingUp className="w-12 h-12 text-cyan-500/50 mb-4" />
-              <h2 className="text-xl font-semibold text-white mb-2">Rekap Kas Semua Tanggal</h2>
+              <h2 className="text-xl font-semibold text-foreground mb-2">Rekap Kas Semua Tanggal</h2>
               <p className="text-muted-foreground max-w-md mb-6">Unduh file CSV untuk melihat riwayat absensi, tagihan, dan tunggakan seluruh atlet di semua tanggal latihan.</p>
 
               <button
@@ -974,11 +868,11 @@ export default function KasPage() {
 
 
         {activeTab === "debt" && (
-          <section className="mt-8 rounded-2xl border border-border bg-black/40 overflow-hidden">
+          <section className="mt-8 surface overflow-hidden">
             <div className="border-b border-border bg-card p-4 sm:p-6 flex items-center justify-between gap-3">
-              <h2 className="text-lg font-semibold text-white">{isKasAdmin ? "Atlet dengan Tunggakan" : "Tunggakan Saya"}</h2>
+              <h2 className="text-lg font-semibold text-foreground">{isKasAdmin ? "Atlet dengan Tunggakan" : "Tunggakan Saya"}</h2>
               {isKasAdmin ? (
-                <select value={cityFilter} onChange={(e) => setCityFilter(e.target.value)} aria-label="Filter kota" className="rounded-lg border border-border bg-black px-3 py-2 text-sm text-white focus:border-primary focus:outline-none">
+                <select value={cityFilter} onChange={(e) => setCityFilter(e.target.value)} aria-label="Filter kota" className="rounded-lg border border-border bg-black px-3 py-2 text-sm text-foreground focus:border-primary focus:outline-none">
                   <option value="all">Semua kota</option>
                   {cities.map((city) => <option key={city} value={city}>{city}</option>)}
                 </select>
@@ -999,7 +893,7 @@ export default function KasPage() {
                   <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
                     <div className="rounded-xl border border-ribbon/30 bg-red-500/5 p-4 flex flex-col justify-between">
                       <div>
-                        <h3 className="font-bold text-white text-lg">{selfName}</h3>
+                        <h3 className="font-bold text-foreground text-lg">{selfName}</h3>
                         <p className="text-xs text-muted-foreground mb-3">{selfUnpaid.length}x Latihan Belum Bayar</p>
                         <div className="text-2xl font-black text-[#F0606E] mb-4">Rp {selfTotalUnpaid.toLocaleString("id-ID")}</div>
                         <div className="mb-4 space-y-1">
@@ -1036,7 +930,7 @@ export default function KasPage() {
                     return (
                       <div key={athlete.id} className="rounded-xl border border-ribbon/30 bg-red-500/5 p-4 flex flex-col justify-between">
                         <div>
-                          <h3 className="font-bold text-white text-lg">{athlete.name}</h3>
+                          <h3 className="font-bold text-foreground text-lg">{athlete.name}</h3>
                           <p className="text-xs text-muted-foreground mb-3">{athleteUnpaid.length}x Latihan Belum Bayar</p>
                           <div className="text-2xl font-black text-[#F0606E] mb-4">Rp {totalUnpaid.toLocaleString('id-ID')}</div>
                         </div>
@@ -1064,18 +958,143 @@ export default function KasPage() {
         )}
 
 
+        {isKasAdmin && (
+        <section>
+          <h2 className="display mb-3 text-2xl text-foreground">Per kota</h2>
+          {cities.length === 0 ? (
+            <p className="text-xs text-muted-foreground">Belum ada kota pada data atlet.</p>
+          ) : (
+            <div className="grid gap-2 sm:grid-cols-2">
+              {cityLedgers.map(({ city, daily, trx, debt, netBalance }) => (
+                <div key={city} className="surface p-3">
+                  <p className="font-semibold text-foreground">{city}</p>
+                  <dl className="mt-2 space-y-1 text-xs text-foreground/80">
+                    <div className="flex justify-between"><dt>Kas lunas</dt><dd className="font-semibold text-primary">Rp {daily.settled.toLocaleString("id-ID")}</dd></div>
+                    <div className="flex justify-between"><dt>Pemasukan job</dt><dd className="font-semibold text-success">Rp {trx.job.toLocaleString("id-ID")}</dd></div>
+                    <div className="flex justify-between"><dt>Pemasukan lain</dt><dd className="font-semibold text-success">Rp {trx.otherIn.toLocaleString("id-ID")}</dd></div>
+                    <div className="flex justify-between"><dt>Pengeluaran</dt><dd className="font-semibold text-[#F0606E]">Rp {trx.expense.toLocaleString("id-ID")}</dd></div>
+                    <div className="flex justify-between"><dt>Piutang</dt><dd className="font-semibold text-[#F0606E]">Rp {daily.outstanding.toLocaleString("id-ID")}</dd></div>
+                    {debt > 0 ? <div className="flex justify-between"><dt>Hutang belum lunas</dt><dd className="font-semibold text-[#F0606E]">− Rp {debt.toLocaleString("id-ID")}</dd></div> : null}
+                  </dl>
+                  {netBalance < 0 ? (
+                    <p className="mt-2 text-sm font-bold text-[#F0606E]">Butuh subsidi Rp {(-netBalance).toLocaleString("id-ID")}</p>
+                  ) : (
+                    <p className="mt-2 text-sm font-bold text-success">{debt > 0 ? "Saldo bersih" : "Saldo"} Rp {netBalance.toLocaleString("id-ID")}</p>
+                  )}
+                </div>
+              ))}
+            </div>
+          )}
+          {unassignedTrx.count > 0 ? (
+            <p className="mt-2 text-xs text-muted-foreground">
+              {unassignedTrx.count} transaksi (pemasukan Rp {unassignedTrx.income.toLocaleString("id-ID")}, pengeluaran Rp {unassignedTrx.expense.toLocaleString("id-ID")}) belum dipisah kota — tidak masuk ke saldo kota mana pun.
+            </p>
+          ) : null}
+        </section>
+        )}
+
+        <section className="surface overflow-hidden">
+          <div className="flex flex-col gap-4 border-b border-border bg-card p-4 sm:flex-row sm:items-center sm:justify-between sm:p-6">
+            <div>
+              <h2 className="text-lg font-semibold text-foreground">Hutang Kas</h2>
+              <p className="text-xs text-muted-foreground mt-0.5">Hutang yang harus dibayar dari kas — mengurangi saldo kota sampai ditandai lunas.</p>
+            </div>
+            {isKasAdmin && (
+              <button onClick={() => setShowDebtModal(true)} className="flex items-center gap-2 rounded-xl bg-ribbon/15 border border-ribbon/40 px-3 py-2 text-xs font-semibold text-[#F0606E] hover:bg-ribbon/25">
+                <Plus className="h-3.5 w-3.5" /> Tambah Hutang
+              </button>
+            )}
+          </div>
+          {loading ? (
+            <p className="px-6 py-8 text-center text-sm text-subtle">Memuat...</p>
+          ) : debts.length === 0 ? (
+            <p className="px-6 py-8 text-center text-sm text-subtle">Belum ada hutang kas.</p>
+          ) : (
+            <ul className="divide-y divide-border">
+              {debts.map((debt) => (
+                <li key={debt.id} className="flex flex-col gap-2 px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:px-6">
+                  <div className="min-w-0">
+                    <p className="text-sm font-semibold text-foreground">{debt.creditor}</p>
+                    <p className="text-xs text-muted-foreground">
+                      {format(new Date(debt.date), 'dd MMM yyyy', { locale: idLocale })} · {debt.city || "Gabungan"}{debt.description ? ` · ${debt.description}` : ""}
+                    </p>
+                  </div>
+                  <div className="flex items-center gap-3">
+                    <span className={`text-sm font-bold ${debt.isSettled ? "text-subtle line-through" : "text-[#F0606E]"}`}>Rp {debt.amount.toLocaleString("id-ID")}</span>
+                    <span className={`rounded px-2 py-1 text-xs ${debt.isSettled ? "bg-success/10 text-success" : "bg-ribbon/10 text-[#F0606E]"}`}>{debt.isSettled ? "Lunas" : "Belum lunas"}</span>
+                    {isKasAdmin && (
+                      <>
+                        <button onClick={() => handleToggleDebtSettled(debt)} className="text-xs font-semibold text-primary hover:text-primary-hover">{debt.isSettled ? "Batalkan lunas" : "Tandai lunas"}</button>
+                        <button onClick={() => handleDeleteDebt(debt.id!)} aria-label="Hapus hutang" className="text-subtle hover:text-red-400 transition-colors"><Trash2 className="w-4 h-4" /></button>
+                      </>
+                    )}
+                  </div>
+                </li>
+              ))}
+            </ul>
+          )}
+          {gabunganDebt > 0 ? (
+            <p className="border-t border-border bg-card px-4 py-3 text-xs text-muted-foreground sm:px-6">
+              Hutang gabungan belum lunas Rp {gabunganDebt.toLocaleString("id-ID")} — total bersih gabungan (jumlah saldo bersih kota) Rp {combinedNetBalance.toLocaleString("id-ID")}.
+            </p>
+          ) : null}
+        </section>
+
+        <section className="surface overflow-hidden">
+          <div className="flex flex-col gap-4 border-b border-border bg-card p-4 sm:flex-row sm:items-center sm:justify-between sm:p-6">
+            <div>
+              <h2 className="text-lg font-semibold text-foreground">Proyeksi Bulanan</h2>
+              <p className="text-xs text-muted-foreground mt-0.5">Perkiraan pemasukan kas per kota dalam satu bulan, dari jadwal latihan dan roster atlet saat ini.</p>
+            </div>
+            <label className="flex items-center gap-2 text-sm text-muted-foreground">
+              Bulan
+              <input type="month" value={projectionMonth} onChange={(e) => { if (e.target.value) setProjectionMonth(e.target.value); }} className="rounded-lg border border-border bg-black px-3 py-2 text-sm text-foreground focus:border-primary focus:outline-none" />
+            </label>
+          </div>
+          <div className="p-4 sm:p-6">
+            <p className="mb-4 text-xs text-muted-foreground">Proyeksi memakai roster atlet saat ini (dianggap tetap sepanjang bulan) dan tarif hadir Rp13.000 — telat/alpa menaikkan tagihan tapi belum tentu jadi pemasukan. Tingkat realisasi bulan lalu adalah angka tercatat.</p>
+            {projectionLoading ? (
+              <p className="py-8 text-center text-sm text-subtle">Memuat jadwal...</p>
+            ) : cities.length === 0 ? (
+              <p className="py-8 text-center text-sm text-subtle">Belum ada kota pada data atlet.</p>
+            ) : (
+              <div className="grid gap-2 sm:grid-cols-2">
+                {projections.map((p) => (
+                  <div key={p.city} className="surface p-3">
+                    <p className="text-sm font-bold text-foreground">{p.city}</p>
+                    <dl className="mt-2 space-y-1 text-xs text-foreground/80">
+                      <div className="flex justify-between"><dt>Sesi latihan</dt><dd className="font-semibold text-foreground">{p.sessions} tanggal</dd></div>
+                      <div className="flex justify-between"><dt>Atlet aktif</dt><dd className="font-semibold text-foreground">{p.athleteCount}</dd></div>
+                      <div className="flex justify-between"><dt>Proyeksi tagihan (semua hadir)</dt><dd className="font-semibold text-primary">Rp {p.baseline.toLocaleString("id-ID")}</dd></div>
+                      <div className="flex justify-between"><dt>Realisasi bulan lalu (tercatat)</dt><dd className="font-semibold text-foreground">{p.realization === null ? "Belum ada data" : `${Math.round(p.realization * 100)}%`}</dd></div>
+                      <div className="flex justify-between"><dt>Proyeksi pemasukan realistis</dt><dd className="font-semibold text-success">{p.realistic === null ? "—" : `Rp ${p.realistic.toLocaleString("id-ID")}`}</dd></div>
+                      <div className="flex justify-between"><dt>Sudah masuk bulan ini</dt><dd className="font-semibold text-success">Rp {p.settled.toLocaleString("id-ID")}</dd></div>
+                      <div className="flex justify-between"><dt>Sisa proyeksi</dt><dd className="font-semibold text-foreground">{p.remaining === null ? "—" : `Rp ${p.remaining.toLocaleString("id-ID")}`}</dd></div>
+                    </dl>
+                    <p className="mt-2 text-[11px] leading-relaxed text-subtle">Tanggal: {p.dates.length > 0 ? p.dates.map((d) => format(new Date(`${d}T00:00:00`), "d MMM", { locale: idLocale })).join(", ") : "—"}</p>
+                  </div>
+                ))}
+              </div>
+            )}
+            {noCityAthleteCount > 0 ? (
+              <p className="mt-3 text-xs text-muted-foreground">{noCityAthleteCount} atlet aktif tanpa kota — tidak masuk proyeksi kota mana pun.</p>
+            ) : null}
+          </div>
+        </section>
+
+
         {showFutureBulkModal && (
           <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 px-4">
             <div className="flex max-h-[90vh] w-full max-w-lg flex-col rounded-2xl border border-border bg-[#111] p-5 sm:p-6">
               <div className="mb-4 flex items-start justify-between gap-3">
                 <div>
-                  <h3 className="text-xl font-bold text-white">Bayar Kas Bulk</h3>
+                  <h3 className="text-xl font-bold text-foreground">Bayar Kas Bulk</h3>
                   <p className="mt-1 text-sm text-muted-foreground">Pilih atlet, lalu tunggakan dan latihan yang mau dibayar.</p>
                 </div>
                 <button onClick={() => setShowFutureBulkModal(false)} aria-label="Tutup"><XCircle className="h-6 w-6 text-muted-foreground hover:text-foreground" /></button>
               </div>
 
-              <label className="mb-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground">Atlet</label>
+              <label className="mb-2 text-xs font-semibold text-muted-foreground">Atlet</label>
               <select
                 value={futureBulkAthleteId}
                 onChange={async (e) => {
@@ -1107,7 +1126,7 @@ export default function KasPage() {
                     if (futureBulkLoadVersion.current === loadVersion) setStatusMessage({ ok: false, text: "Gagal memuat Calendar. Coba pilih atlet lagi." });
                   }
                 }}
-                className="w-full rounded-xl border border-border bg-black px-3 py-3 text-sm text-white"
+                className="w-full rounded-xl border border-border bg-black px-3 py-3 text-sm text-foreground"
               >
                 <option value="">Pilih atlet...</option>
                 {athletes.map((athlete) => <option key={athlete.id} value={athlete.id}>{athlete.name} · {athlete.city || "Bandung"}</option>)}
@@ -1128,7 +1147,7 @@ export default function KasPage() {
                           return <li key={date}>
                             <label className={`flex cursor-pointer items-center gap-3 px-4 py-3 ${checked ? "bg-ribbon/10" : "hover:bg-white/[0.03]"}`}>
                               <input type="checkbox" checked={checked} onChange={() => setFutureBulkSelected((prev) => checked ? prev.filter((d) => d !== date) : [...prev, date].sort())} className="h-4 w-4 accent-rose-500" />
-                              <span className="flex-1 text-sm text-white">{format(new Date(`${date}T00:00:00`), "EEEE, dd MMM yyyy", { locale: idLocale })}</span>
+                              <span className="flex-1 text-sm text-foreground">{format(new Date(`${date}T00:00:00`), "EEEE, dd MMM yyyy", { locale: idLocale })}</span>
                               <span className="text-sm font-bold text-[#F0606E]">Rp {outstanding.toLocaleString("id-ID")}</span>
                             </label>
                           </li>;
@@ -1148,7 +1167,7 @@ export default function KasPage() {
                           return <li key={date}>
                             <label className={`flex cursor-pointer items-center gap-3 px-4 py-3 ${checked ? "bg-primary/10" : "hover:bg-white/[0.03]"}`}>
                               <input type="checkbox" checked={checked} onChange={() => setFutureBulkSelected((prev) => checked ? prev.filter((d) => d !== date) : [...prev, date].sort())} className="h-4 w-4 accent-[hsl(var(--primary))]" />
-                              <span className="flex-1 text-sm text-white">{format(new Date(`${date}T00:00:00`), "EEEE, dd MMM yyyy", { locale: idLocale })}</span>
+                              <span className="flex-1 text-sm text-foreground">{format(new Date(`${date}T00:00:00`), "EEEE, dd MMM yyyy", { locale: idLocale })}</span>
                               <span className="text-sm font-bold text-primary-hover">Rp 13.000</span>
                             </label>
                           </li>;
@@ -1167,7 +1186,7 @@ export default function KasPage() {
               {statusMessage && !statusMessage.ok && <p role="alert" className="mt-3 rounded-lg border border-ribbon/40 bg-ribbon/10 px-3 py-2 text-xs text-rose-200">{statusMessage.text}</p>}
 
               <div className="mt-4 flex gap-3">
-                <button onClick={() => setShowFutureBulkModal(false)} className="flex-1 rounded-xl border border-border px-4 py-3 text-sm font-medium text-white hover:bg-secondary">Batal</button>
+                <button onClick={() => setShowFutureBulkModal(false)} className="flex-1 rounded-xl border border-border px-4 py-3 text-sm font-medium text-foreground hover:bg-secondary">Batal</button>
                 <button
                   disabled={isSubmitting || futureBulkSelected.length === 0}
                   onClick={async () => {
@@ -1204,12 +1223,12 @@ export default function KasPage() {
         {showTrxModal && (
           <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 px-4">
             <div className="w-full max-w-md rounded-2xl border border-border bg-[#111] p-6">
-              <h3 className="mb-4 text-xl font-bold text-white">Catat Transaksi</h3>
+              <h3 className="mb-4 text-xl font-bold text-foreground">Catat Transaksi</h3>
               <form onSubmit={handleAddTransaction}>
                 <div className="space-y-4">
                   <div>
                     <label className="mb-2 block text-sm font-medium text-muted-foreground">Jenis Transaksi</label>
-                    <select value={trxType} onChange={(e) => setTrxType(e.target.value as TransactionType)} className="w-full rounded-xl border border-border bg-black px-4 py-3 text-white">
+                    <select value={trxType} onChange={(e) => setTrxType(e.target.value as TransactionType)} className="w-full rounded-xl border border-border bg-black px-4 py-3 text-foreground">
                       <option value="IN_JOB">Pemasukan Uang Job / Lomba</option>
                       <option value="IN_OTHER">Pemasukan Lainnya (Donasi dll)</option>
                       <option value="OUT_EXPENSE">Pengeluaran Tim (Beli matras dll)</option>
@@ -1217,23 +1236,23 @@ export default function KasPage() {
                   </div>
                   <div>
                     <label className="mb-2 block text-sm font-medium text-muted-foreground">Kota</label>
-                    <select value={trxCity} onChange={(e) => setTrxCity(e.target.value)} className="w-full rounded-xl border border-border bg-black px-4 py-3 text-white">
+                    <select value={trxCity} onChange={(e) => setTrxCity(e.target.value)} className="w-full rounded-xl border border-border bg-black px-4 py-3 text-foreground">
                       <option value="">Gabungan (tidak dipisah kota)</option>
                       {cities.map((city) => <option key={city} value={city}>{city}</option>)}
                     </select>
                   </div>
                   <div>
                     <label className="mb-2 block text-sm font-medium text-muted-foreground">Nominal (Rp)</label>
-                    <input type="number" required value={trxAmount} onChange={(e) => setTrxAmount(e.target.value)} className="w-full rounded-xl border border-border bg-black px-4 py-3 text-white placeholder-slate-600" placeholder="1000000" />
+                    <input type="number" required value={trxAmount} onChange={(e) => setTrxAmount(e.target.value)} className="w-full rounded-xl border border-border bg-black px-4 py-3 text-foreground placeholder-slate-600" placeholder="1000000" />
                   </div>
                   <div>
                     <label className="mb-2 block text-sm font-medium text-muted-foreground">Keterangan</label>
-                    <input type="text" required value={trxDesc} onChange={(e) => setTrxDesc(e.target.value)} className="w-full rounded-xl border border-border bg-black px-4 py-3 text-white placeholder-slate-600" placeholder="Contoh: Honor DBL / Beli lakban..." />
+                    <input type="text" required value={trxDesc} onChange={(e) => setTrxDesc(e.target.value)} className="w-full rounded-xl border border-border bg-black px-4 py-3 text-foreground placeholder-slate-600" placeholder="Contoh: Honor DBL / Beli lakban..." />
                   </div>
                 </div>
                 <div className="mt-8 flex gap-3">
-                  <button type="button" onClick={() => setShowTrxModal(false)} className="flex-1 rounded-xl border border-border bg-transparent px-4 py-3 text-sm font-medium text-white hover:bg-secondary">Batal</button>
-                  <button type="submit" disabled={isSubmitting} className="flex-1 rounded-xl bg-indigo-500 px-4 py-3 text-sm font-bold text-white hover:bg-indigo-400 disabled:opacity-50">
+                  <button type="button" onClick={() => setShowTrxModal(false)} className="flex-1 rounded-xl border border-border bg-transparent px-4 py-3 text-sm font-medium text-foreground hover:bg-secondary">Batal</button>
+                  <button type="submit" disabled={isSubmitting} className="flex-1 rounded-xl bg-indigo-500 px-4 py-3 text-sm font-bold text-foreground hover:bg-indigo-400 disabled:opacity-50">
                     {isSubmitting ? "Menyimpan..." : "Simpan Transaksi"}
                   </button>
                 </div>
@@ -1245,35 +1264,35 @@ export default function KasPage() {
         {showDebtModal && (
           <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 px-4">
             <div className="w-full max-w-md rounded-2xl border border-border bg-[#111] p-6">
-              <h3 className="mb-4 text-xl font-bold text-white">Tambah Hutang Kas</h3>
+              <h3 className="mb-4 text-xl font-bold text-foreground">Tambah Hutang Kas</h3>
               <form onSubmit={handleAddDebt}>
                 <div className="space-y-4">
                   <div>
                     <label className="mb-2 block text-sm font-medium text-muted-foreground">Kreditur (yang harus dibayar)</label>
-                    <input type="text" required value={debtCreditor} onChange={(e) => setDebtCreditor(e.target.value)} className="w-full rounded-xl border border-border bg-black px-4 py-3 text-white placeholder-slate-600" placeholder="Contoh: Aadi" />
+                    <input type="text" required value={debtCreditor} onChange={(e) => setDebtCreditor(e.target.value)} className="w-full rounded-xl border border-border bg-black px-4 py-3 text-foreground placeholder-slate-600" placeholder="Contoh: Aadi" />
                   </div>
                   <div>
                     <label className="mb-2 block text-sm font-medium text-muted-foreground">Nominal (Rp)</label>
-                    <input type="number" required value={debtAmount} onChange={(e) => setDebtAmount(e.target.value)} className="w-full rounded-xl border border-border bg-black px-4 py-3 text-white placeholder-slate-600" placeholder="400000" />
+                    <input type="number" required value={debtAmount} onChange={(e) => setDebtAmount(e.target.value)} className="w-full rounded-xl border border-border bg-black px-4 py-3 text-foreground placeholder-slate-600" placeholder="400000" />
                   </div>
                   <div>
                     <label className="mb-2 block text-sm font-medium text-muted-foreground">Kota</label>
-                    <select value={debtCity} onChange={(e) => setDebtCity(e.target.value)} className="w-full rounded-xl border border-border bg-black px-4 py-3 text-white">
+                    <select value={debtCity} onChange={(e) => setDebtCity(e.target.value)} className="w-full rounded-xl border border-border bg-black px-4 py-3 text-foreground">
                       <option value="">Gabungan (tidak dipisah kota)</option>
                       {cities.map((city) => <option key={city} value={city}>{city}</option>)}
                     </select>
                   </div>
                   <div>
                     <label className="mb-2 block text-sm font-medium text-muted-foreground">Tanggal</label>
-                    <input type="date" required value={debtDate} onChange={(e) => setDebtDate(e.target.value)} className="w-full rounded-xl border border-border bg-black px-4 py-3 text-white" />
+                    <input type="date" required value={debtDate} onChange={(e) => setDebtDate(e.target.value)} className="w-full rounded-xl border border-border bg-black px-4 py-3 text-foreground" />
                   </div>
                   <div>
                     <label className="mb-2 block text-sm font-medium text-muted-foreground">Keterangan (opsional)</label>
-                    <input type="text" value={debtDesc} onChange={(e) => setDebtDesc(e.target.value)} className="w-full rounded-xl border border-border bg-black px-4 py-3 text-white placeholder-slate-600" placeholder="Contoh: Pinjaman dana talangan" />
+                    <input type="text" value={debtDesc} onChange={(e) => setDebtDesc(e.target.value)} className="w-full rounded-xl border border-border bg-black px-4 py-3 text-foreground placeholder-slate-600" placeholder="Contoh: Pinjaman dana talangan" />
                   </div>
                 </div>
                 <div className="mt-8 flex gap-3">
-                  <button type="button" onClick={() => setShowDebtModal(false)} className="flex-1 rounded-xl border border-border bg-transparent px-4 py-3 text-sm font-medium text-white hover:bg-secondary">Batal</button>
+                  <button type="button" onClick={() => setShowDebtModal(false)} className="flex-1 rounded-xl border border-border bg-transparent px-4 py-3 text-sm font-medium text-foreground hover:bg-secondary">Batal</button>
                   <button type="submit" disabled={isSubmitting} className="flex-1 rounded-xl bg-rose-500 px-4 py-3 text-sm font-bold text-white hover:bg-rose-400 disabled:opacity-50">
                     {isSubmitting ? "Menyimpan..." : "Simpan Hutang"}
                   </button>
@@ -1294,7 +1313,7 @@ export default function KasPage() {
               <div className="w-full max-w-lg rounded-2xl border border-border bg-[#111] p-6 max-h-[90vh] flex flex-col">
                 <div className="flex justify-between items-center mb-4">
                   <div>
-                    <h3 className="text-xl font-bold text-white">Bayar Tagihan</h3>
+                    <h3 className="text-xl font-bold text-foreground">Bayar Tagihan</h3>
                     <p className="text-sm text-muted-foreground mt-0.5">{selectedAthleteForBulk.name}</p>
                   </div>
                   <button onClick={() => setShowBulkModal(false)}><XCircle className="w-6 h-6 text-muted-foreground hover:text-foreground transition-colors" /></button>
@@ -1329,10 +1348,10 @@ export default function KasPage() {
                           type="checkbox"
                           checked={r.selected}
                           onChange={() => { }}
-                          className="w-4 h-4 rounded border-border bg-black/50 accent-[hsl(var(--primary))] focus:ring-ring focus:ring-offset-black pointer-events-none"
+                          className="w-4 h-4 rounded border-border bg-background accent-[hsl(var(--primary))] focus:ring-ring focus:ring-offset-background pointer-events-none"
                         />
                         <div className="flex-1 min-w-0">
-                          <p className="text-sm text-white font-medium">
+                          <p className="text-sm text-foreground font-medium">
                             {format(new Date(r.record.date), 'EEEE, dd MMM yyyy', { locale: idLocale })}
                           </p>
                           <select

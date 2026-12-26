@@ -299,12 +299,12 @@ export default function AthleteSavingsPage() {
               <PlanStat label="Atlet lunas" value={`${cicilanTeam.lunasCount} / ${rows.length}`} />
             </div>
             <div className="mt-4">
-              <p className="mb-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground">Termin · terkumpul tim</p>
+              <p className="mb-2 text-xs font-semibold text-muted-foreground">Termin · terkumpul tim</p>
               <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
                 {cicilanTeam.terms.map((term) => (
                   <div key={term.month} className="rounded-xl border border-border bg-black/20 p-3">
                     <div className="flex items-center justify-between gap-2">
-                      <span className="text-sm font-semibold text-white">{shortMonthLabel(term.month)}</span>
+                      <span className="text-sm font-semibold text-foreground">{shortMonthLabel(term.month)}</span>
                       <span className="text-[11px] text-muted-foreground">{rupiah.format(term.paid)} / {rupiah.format(term.expected)}</span>
                     </div>
                     <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-secondary">
@@ -335,7 +335,7 @@ export default function AthleteSavingsPage() {
               {filteredRows.map((row) => (
                 <button key={row.athlete.id} onClick={() => setSelectedAthleteId(row.athlete.id)} className={`flex w-full items-center justify-between gap-3 p-4 text-left transition ${selectedAthleteId === row.athlete.id ? "bg-primary/10" : "hover:bg-secondary"}`}>
                   <div className="min-w-0">
-                    <p className="truncate font-medium text-white">{row.athlete.name}</p>
+                    <p className="truncate font-medium text-foreground">{row.athlete.name}</p>
                     <p className="text-xs text-subtle">{row.transactions.length} transaksi</p>
                     {plan && row.cicilan && (
                       <div className="mt-1.5">
@@ -388,7 +388,7 @@ export default function AthleteSavingsPage() {
                         <div className="flex items-start justify-between gap-4">
                           <div className="flex gap-3">
                             {transaction.type === "DEPOSIT" ? <ArrowUpCircle className="mt-0.5 h-5 w-5 text-success" /> : <ArrowDownCircle className="mt-0.5 h-5 w-5 text-[#F0606E]" />}
-                            <div><p className="font-medium text-white">{transaction.purpose} {transaction.planId && <span className="ml-1 rounded bg-warning/15 px-1.5 py-0.5 text-[10px] text-warning">Cicilan</span>} {!!transaction.cancelledAt && <span className="ml-1 rounded bg-ribbon/15 px-1.5 py-0.5 text-[10px] text-[#F0606E]">Dibatalkan</span>}</p><p className="text-xs text-muted-foreground">{transaction.date}{transaction.note ? ` · ${transaction.note}` : ""}</p><p className="mt-1 text-[11px] text-subtle">Dicatat oleh {transaction.createdByName || "Admin"}{transaction.cancelledAt ? ` · Dibatalkan: ${transaction.cancellationReason}` : ""}</p></div>
+                            <div><p className="font-medium text-foreground">{transaction.purpose} {transaction.planId && <span className="ml-1 rounded bg-warning/15 px-1.5 py-0.5 text-[10px] text-warning">Cicilan</span>} {!!transaction.cancelledAt && <span className="ml-1 rounded bg-ribbon/15 px-1.5 py-0.5 text-[10px] text-[#F0606E]">Dibatalkan</span>}</p><p className="text-xs text-muted-foreground">{transaction.date}{transaction.note ? ` · ${transaction.note}` : ""}</p><p className="mt-1 text-[11px] text-subtle">Dicatat oleh {transaction.createdByName || "Admin"}{transaction.cancelledAt ? ` · Dibatalkan: ${transaction.cancellationReason}` : ""}</p></div>
                           </div>
                           <div className="text-right"><p className={`${transaction.cancelledAt ? "line-through text-subtle" : transaction.type === "DEPOSIT" ? "text-success" : "text-[#F0606E]"} font-semibold`}>{transaction.type === "DEPOSIT" ? "+" : "−"}{rupiah.format(transaction.amount)}</p>{isAdmin && !transaction.cancelledAt && <div className="mt-2 flex justify-end gap-2"><button onClick={() => openEdit(transaction)} className="inline-flex items-center gap-1 text-xs text-primary hover:text-primary-hover"><Pencil className="h-3 w-3" /> Edit</button><button onClick={() => openCancel(transaction)} className="text-xs text-[#F0606E] hover:text-rose-300">Batalkan</button></div>}</div>
                         </div>
@@ -426,7 +426,7 @@ export default function AthleteSavingsPage() {
       </div>
 
       <Dialog open={formOpen} onOpenChange={setFormOpen}>
-        <DialogContent className="max-h-[90vh] overflow-y-auto border-border bg-neutral-950 text-white">
+        <DialogContent className="max-h-[90vh] overflow-y-auto border-border bg-neutral-950 text-foreground">
           <DialogHeader><DialogTitle>{editing ? "Edit Transaksi" : "Tambah Transaksi"}</DialogTitle><DialogDescription className="text-muted-foreground">Penarikan boleh melebihi saldo dan akan tercatat sebagai hutang.</DialogDescription></DialogHeader>
           <form onSubmit={saveTransaction} className="space-y-4">
             <Field label="Atlet"><select value={form.athleteId} onChange={(event) => chooseAthlete(event.target.value)} required className="h-10 w-full rounded-md border border-border bg-black/40 px-3 text-sm"><option value="">Pilih atlet</option>{athletes.map((athlete) => <option key={athlete.id} value={athlete.id}>{athlete.name}</option>)}</select></Field>
@@ -442,7 +442,7 @@ export default function AthleteSavingsPage() {
       </Dialog>
 
       <Dialog open={!!cancelTarget} onOpenChange={(open) => { if (!open && !cancelling) setCancelTarget(null); }}>
-        <DialogContent className="border-border bg-neutral-950 text-white sm:max-w-md">
+        <DialogContent className="border-border bg-neutral-950 text-foreground sm:max-w-md">
           <DialogHeader>
             <div className="mx-auto mb-2 flex h-12 w-12 items-center justify-center rounded-full bg-rose-500/15 sm:mx-0"><AlertTriangle className="h-6 w-6 text-[#F0606E]" /></div>
             <DialogTitle>Batalkan transaksi?</DialogTitle>
@@ -451,7 +451,7 @@ export default function AthleteSavingsPage() {
           {cancelTarget && (
             <div className="rounded-xl border border-border bg-card p-4 text-sm">
               <div className="flex items-center justify-between gap-3"><span className="text-muted-foreground">Atlet</span><span className="font-medium">{cancelTarget.athleteName}</span></div>
-              <div className="mt-2 flex items-center justify-between gap-3"><span className="text-muted-foreground">{cancelTarget.type === "DEPOSIT" ? "Setoran" : "Penarikan"}</span><span className="font-semibold text-white">{rupiah.format(cancelTarget.amount)}</span></div>
+              <div className="mt-2 flex items-center justify-between gap-3"><span className="text-muted-foreground">{cancelTarget.type === "DEPOSIT" ? "Setoran" : "Penarikan"}</span><span className="font-semibold text-foreground">{rupiah.format(cancelTarget.amount)}</span></div>
               <div className="mt-2 flex items-center justify-between gap-3"><span className="text-muted-foreground">Tanggal</span><span>{cancelTarget.date} · {cancelTarget.purpose}</span></div>
             </div>
           )}
@@ -477,7 +477,7 @@ function Summary({ label, value, tone }: { label: string; value: string; tone: "
 }
 
 function PlanStat({ label, value }: { label: string; value: string }) {
-  return <div className="rounded-xl border border-border bg-black/20 p-3"><p className="text-xs text-muted-foreground">{label}</p><p className="mt-1 text-base font-bold text-white">{value}</p></div>;
+  return <div className="rounded-xl border border-border bg-black/20 p-3"><p className="text-xs text-muted-foreground">{label}</p><p className="mt-1 text-base font-bold text-foreground">{value}</p></div>;
 }
 
 function Balance({ amount, large = false }: { amount: number; large?: boolean }) {

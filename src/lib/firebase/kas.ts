@@ -3,6 +3,8 @@ import { collection, doc, getDocs, setDoc, query, orderBy, where, serverTimestam
 import type { KasRecord, KasAthlete, KasTransaction, KasDebt } from "../types/kas";
 import { addIsoDays, listTrainingSessions, monthBounds, type StoredSchedule, type TrainingSession } from "../team-schedule";
 import { sessionIncludes } from "../kas-city";
+import { shirtFor } from "../shirt-color";
+import { defaultSessionStart } from "../attendance";
 import { jakartaDateString } from "../jakarta-date";
 
 export async function getKasAthletes(): Promise<KasAthlete[]> {
@@ -146,7 +148,7 @@ export async function addCustomTrainingEvent(dateStr: string) {
 }
 
 /** Stored schedules plus event dates (crown-events), the inputs of listTrainingSessions. */
-async function getScheduleInputs(): Promise<{ stored: StoredSchedule[]; eventDates: Set<string> }> {
+async function getScheduleInputs(): Promise<{ stored: (StoredSchedule & { shirtColor?: { name?: string; hex?: string } })[]; eventDates: Set<string> }> {
   const [eventSnap, scheduleSnap] = await Promise.all([
     getDocs(query(collection(db, "crown-events"))),
     getDocs(query(collection(db, "crown-schedules"))),
@@ -154,7 +156,16 @@ async function getScheduleInputs(): Promise<{ stored: StoredSchedule[]; eventDat
   const eventDates = new Set(eventSnap.docs.map((d) => d.data().date).filter((date): date is string => typeof date === "string"));
   const stored = scheduleSnap.docs.map((d) => {
     const data = d.data();
-    return { id: d.id, date: data.date as string, status: data.status as string | undefined, city: data.city as string | undefined, divisions: Array.isArray(data.divisions) ? (data.divisions as string[]) : undefined };
+    return {
+      id: d.id,
+      date: data.date as string,
+      status: data.status as string | undefined,
+      city: data.city as string | undefined,
+      divisions: Array.isArray(data.divisions) ? (data.divisions as string[]) : undefined,
+      timeStart: typeof data.timeStart === "string" ? data.timeStart : undefined,
+      timeEnd: typeof data.timeEnd === "string" ? data.timeEnd : undefined,
+      shirtColor: data.shirtColor as { name?: string; hex?: string } | undefined,
+    };
   });
   return { stored, eventDates };
 }
@@ -173,4 +184,22 @@ export async function getTrainingDates(athlete?: { city?: string; divisions?: st
   const sessions = listTrainingSessions(stored, addIsoDays(today, -70), addIsoDays(today, 100), eventDates);
   const dates = new Set(sessions.filter((session) => !athlete || sessionIncludes(session, athlete)).map((session) => session.date));
   return Array.from(dates).sort((a, b) => b.localeCompare(a));
+}
+
+/** The next training sessions from today on, with start time and shirt; with an athlete, only the ones they train in. */
+export async function getUpcomingSessions(
+  athlete?: { city?: string; divisions?: string[]; division?: string },
+  limit = 3,
+): Promise<(TrainingSession & { timeStart: string; shirt: { name: string; hex: string } })[]> {
+  const today = jakartaDateString();
+  const { stored, eventDates } = await getScheduleInputs();
+  const savedShirt = new Map(stored.map((s) => [s.id, s.shirtColor]));
+  return listTrainingSessions(stored, today, addIsoDays(today, 45), eventDates)
+    .filter((session) => !athlete || sessionIncludes(session, athlete))
+    .slice(0, limit)
+    .map((session) => ({
+      ...session,
+      timeStart: session.timeStart || defaultSessionStart(session.date, session.city),
+      shirt: shirtFor(session.date, savedShirt.get(session.id)),
+    }));
 }

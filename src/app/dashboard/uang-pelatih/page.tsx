@@ -250,14 +250,14 @@ export default function UangPelatihPage() {
       {isAdmin && (
         <div className="mt-3 flex flex-wrap items-end gap-2">
           <label className="flex flex-col gap-1 text-xs text-muted-foreground">Jumlah (Rp)
-            <input value={payoutAmount} onChange={(e) => setPayoutAmount(e.target.value.replace(/[^0-9]/g, ""))} inputMode="numeric" placeholder="2000000" className="w-40 rounded-lg border border-border bg-black px-3 py-2 text-sm text-white" />
+            <input value={payoutAmount} onChange={(e) => setPayoutAmount(e.target.value.replace(/[^0-9]/g, ""))} inputMode="numeric" placeholder="2000000" className="w-40 rounded-lg border border-border bg-black px-3 py-2 text-sm text-foreground" />
           </label>
           <label className="flex flex-col gap-1 text-xs text-muted-foreground">Pelatih
-            <input value={payoutCoach} onChange={(e) => setPayoutCoach(e.target.value)} list="coach-names" placeholder="Nama pelatih" className="w-44 rounded-lg border border-border bg-black px-3 py-2 text-sm text-white" />
+            <input value={payoutCoach} onChange={(e) => setPayoutCoach(e.target.value)} list="coach-names" placeholder="Nama pelatih" className="w-44 rounded-lg border border-border bg-black px-3 py-2 text-sm text-foreground" />
             <datalist id="coach-names">{coachNames.map((n) => <option key={n} value={n} />)}</datalist>
           </label>
           <label className="flex flex-col gap-1 text-xs text-muted-foreground">Catatan (opsional)
-            <input value={payoutNote} onChange={(e) => setPayoutNote(e.target.value)} placeholder="cth: gaji November" className="w-44 rounded-lg border border-border bg-black px-3 py-2 text-sm text-white" />
+            <input value={payoutNote} onChange={(e) => setPayoutNote(e.target.value)} placeholder="cth: gaji November" className="w-44 rounded-lg border border-border bg-black px-3 py-2 text-sm text-foreground" />
           </label>
           <button disabled={busy || !payoutCoach.trim() || !(Number(payoutAmount) > 0)} onClick={recordPayout} className="rounded-lg bg-amber-600 px-4 py-2 text-sm font-semibold hover:bg-amber-500 disabled:opacity-50">{busy ? "Menyimpan..." : "Catat pengambilan"}</button>
         </div>
@@ -305,7 +305,7 @@ export default function UangPelatihPage() {
   </main>;
 }
 
-function Stat({ label, value, tone = "text-white" }: { label: string; value: string; tone?: string }) {
+function Stat({ label, value, tone = "text-foreground" }: { label: string; value: string; tone?: string }) {
   return <div className="rounded-xl border border-border bg-card px-4 py-3"><p className="text-xs text-muted-foreground">{label}</p><p className={`mt-0.5 font-semibold ${tone}`}>{value}</p></div>;
 }
 

@@ -16,7 +16,7 @@ class ApiError extends Error {
   }
 }
 
-const field = "h-11 border-border bg-black/40 text-white";
+const field = "h-11 border-border bg-black/40 text-foreground";
 
 /** Popup wajib: menggantikan seluruh isi dashboard sampai nomor ID ICA akun ini cocok. */
 export function IcaGate() {
@@ -81,7 +81,7 @@ export function IcaGate() {
         <div className="mb-5 flex items-center gap-3">
           <Image src="/logo-crown-new.png" alt="" width={40} height={40} />
           <div className="min-w-0">
-            <h1 id="ica-title" className="text-lg font-bold text-white">Verifikasi ID card ICA</h1>
+            <h1 id="ica-title" className="text-lg font-bold text-foreground">Verifikasi ID card ICA</h1>
             <p className="truncate text-xs text-subtle">{user?.email}</p>
           </div>
         </div>
@@ -107,7 +107,7 @@ export function IcaGate() {
             <div className="rounded-xl border border-border bg-card p-4 text-center">
               <IdCard className="mx-auto mb-2 h-6 w-6 text-primary-hover" />
               <p className="text-sm text-muted-foreground">Apakah ini kamu?</p>
-              <p className="mt-1 break-words text-lg font-bold text-white">{maskedName}</p>
+              <p className="mt-1 break-words text-lg font-bold text-foreground">{maskedName}</p>
               <p className="font-mono text-xs text-subtle">{memberCode}</p>
             </div>
             <p className="text-xs text-subtle">ID ini akan terhubung ke {user?.email} dan terlihat oleh admin. Jangan pakai ID orang lain.</p>
@@ -147,7 +147,7 @@ export function IcaGate() {
           <div className="space-y-4">
             <div className="rounded-xl border border-border bg-card p-4 text-center">
               <Clock className="mx-auto mb-2 h-6 w-6 text-warning" />
-              <p className="font-semibold text-white">Menunggu persetujuan admin</p>
+              <p className="font-semibold text-foreground">Menunggu persetujuan admin</p>
               <p className="mt-1 text-sm text-muted-foreground">Hubungi admin Crown kalau belum dibuka juga.</p>
             </div>
             <Button disabled={busy} onClick={() => void run(checkStatus)} className="h-11 w-full bg-primary text-primary-foreground hover:bg-primary-hover">{busy ? "Mengecek..." : "Cek lagi"}</Button>

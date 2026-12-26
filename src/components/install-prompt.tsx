@@ -131,10 +131,10 @@ export function InstallPrompt() {
 
       <div className="flex items-center gap-3 mb-3">
         <div className="flex-shrink-0 rounded-xl from-amber-500 to-amber-700 p-2.5 shadow-amber-500/20">
-          <Download className="h-5 w-5 text-white" />
+          <Download className="h-5 w-5 text-foreground" />
         </div>
         <div>
-          <h3 className="font-bold text-white text-sm sm:text-base">
+          <h3 className="font-bold text-foreground text-sm sm:text-base">
             Install CrownHub di HP kamu
           </h3>
           <p className="text-xs text-muted-foreground">
@@ -163,7 +163,7 @@ export function InstallPrompt() {
               </p>
             </div>
           )}
-          <p className="text-xs font-semibold text-warning uppercase tracking-wider">
+          <p className="text-xs font-semibold text-warning ">
             Cara Install di iPhone:
           </p>
           <div className="flex items-start gap-3 rounded-lg bg-card border border-border p-3">
@@ -171,7 +171,7 @@ export function InstallPrompt() {
               1
             </div>
             <div className="text-sm text-foreground/80">
-              <p>Buka <strong className="text-white">Safari</strong>, ketik di address bar:</p>
+              <p>Buka <strong className="text-foreground">Safari</strong>, ketik di address bar:</p>
               <p className="mt-1 font-mono text-xs text-warning bg-black/30 rounded px-2 py-1 select-all">app.crownallstar.com</p>
             </div>
           </div>
@@ -180,7 +180,7 @@ export function InstallPrompt() {
               2
             </div>
             <div className="text-sm text-foreground/80">
-              <p>Tap tombol <Share className="inline h-4 w-4 text-blue-400 -mt-0.5 mx-0.5" /> <strong className="text-white">Share</strong> di <strong className="text-white">bawah layar</strong> (kotak dengan panah ke atas)</p>
+              <p>Tap tombol <Share className="inline h-4 w-4 text-blue-400 -mt-0.5 mx-0.5" /> <strong className="text-foreground">Share</strong> di <strong className="text-foreground">bawah layar</strong> (kotak dengan panah ke atas)</p>
             </div>
           </div>
           <div className="flex items-start gap-3 rounded-lg bg-card border border-border p-3">
@@ -189,7 +189,7 @@ export function InstallPrompt() {
             </div>
             <div className="text-sm text-foreground/80">
               <p>Scroll ke bawah di menu Share, cari dan tap:</p>
-              <p className="mt-1 inline-flex items-center gap-1.5 bg-secondary rounded-lg px-3 py-1.5 text-white font-medium text-xs">
+              <p className="mt-1 inline-flex items-center gap-1.5 bg-secondary rounded-lg px-3 py-1.5 text-foreground font-medium text-xs">
                 <span className="text-base">➕</span> Add to Home Screen
               </p>
             </div>
@@ -199,7 +199,7 @@ export function InstallPrompt() {
               4
             </div>
             <div className="text-sm text-foreground/80">
-              <p>Tap <strong className="text-white">&quot;Add&quot;</strong> di kanan atas — selesai! 🎉</p>
+              <p>Tap <strong className="text-foreground">&quot;Add&quot;</strong> di kanan atas — selesai! 🎉</p>
               <p className="text-xs text-subtle mt-1">Icon CrownHub akan muncul di home screen kamu</p>
             </div>
           </div>
@@ -209,7 +209,7 @@ export function InstallPrompt() {
       {/* Android Chrome (no prompt yet) */}
       {!canInstall && platform === "android" && (
         <div className="space-y-2.5">
-          <p className="text-xs font-semibold text-warning uppercase tracking-wider">
+          <p className="text-xs font-semibold text-warning ">
             Cara Install (Chrome):
           </p>
           <div className="flex items-center gap-3 rounded-lg bg-card border border-border p-3">
@@ -219,7 +219,7 @@ export function InstallPrompt() {
             <span className="text-sm text-foreground/80">
               Tap{" "}
               <MoreVertical className="inline h-4 w-4 text-foreground/80 -mt-0.5 mx-0.5" />{" "}
-              <strong className="text-white">(titik tiga)</strong> di kanan atas
+              <strong className="text-foreground">(titik tiga)</strong> di kanan atas
             </span>
           </div>
           <div className="flex items-center gap-3 rounded-lg bg-card border border-border p-3">
@@ -228,11 +228,11 @@ export function InstallPrompt() {
             </div>
             <span className="text-sm text-foreground/80">
               Pilih{" "}
-              <strong className="text-white">
+              <strong className="text-foreground">
                 &quot;Add to Home screen&quot;
               </strong>{" "}
               atau{" "}
-              <strong className="text-white">&quot;Install app&quot;</strong>
+              <strong className="text-foreground">&quot;Install app&quot;</strong>
             </span>
           </div>
           <div className="flex items-center gap-3 rounded-lg bg-card border border-border p-3">
@@ -240,7 +240,7 @@ export function InstallPrompt() {
               3
             </div>
             <span className="text-sm text-foreground/80">
-              Tap <strong className="text-white">&quot;Install&quot;</strong> —
+              Tap <strong className="text-foreground">&quot;Install&quot;</strong> —
               selesai! 🎉
             </span>
           </div>
@@ -249,7 +249,7 @@ export function InstallPrompt() {
 
       {!canInstall && platform === "desktop" && (
         <div className="space-y-2.5">
-          <p className="text-xs font-semibold text-warning uppercase tracking-wider">
+          <p className="text-xs font-semibold text-warning ">
             Cara Install (Desktop Chrome):
           </p>
           <div className="flex items-center gap-3 rounded-lg bg-card border border-border p-3">
@@ -257,7 +257,7 @@ export function InstallPrompt() {
               1
             </div>
             <span className="text-sm text-foreground/80">
-              Klik icon <strong className="text-white">install (⊕)</strong> di address bar
+              Klik icon <strong className="text-foreground">install (⊕)</strong> di address bar
             </span>
           </div>
           <div className="flex items-center gap-3 rounded-lg bg-card border border-border p-3">
@@ -265,7 +265,7 @@ export function InstallPrompt() {
               2
             </div>
             <span className="text-sm text-foreground/80">
-              Klik <strong className="text-white">&quot;Install&quot;</strong> — selesai! 🎉
+              Klik <strong className="text-foreground">&quot;Install&quot;</strong> — selesai! 🎉
             </span>
           </div>
         </div>

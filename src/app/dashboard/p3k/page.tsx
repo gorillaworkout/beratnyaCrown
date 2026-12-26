@@ -159,7 +159,7 @@ export default function P3KPage() {
         <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
           <div className="bg-card border border-border rounded-xl p-4 text-center">
             <p className="text-xs text-muted-foreground uppercase font-bold tracking-widest">Total Item</p>
-            <p className="text-2xl font-black text-white mt-1">{items.length}</p>
+            <p className="text-2xl font-black text-foreground mt-1">{items.length}</p>
           </div>
           <div className="bg-emerald-500/5 border border-success/25 rounded-xl p-4 text-center">
             <p className="text-xs text-emerald-400/80 uppercase font-bold tracking-widest">Tersedia</p>
@@ -184,7 +184,7 @@ export default function P3KPage() {
                 <div key={item.id} className="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4 hover:bg-secondary transition-colors first:rounded-t-xl last:rounded-b-xl">
                   <div className="flex-1">
                     <div className="flex items-center gap-2 mb-1">
-                      <h3 className="font-bold text-lg text-white">{item.name}</h3>
+                      <h3 className="font-bold text-lg text-foreground">{item.name}</h3>
                       <span className="px-2 py-0.5 rounded text-[10px] uppercase font-bold tracking-widest bg-secondary text-foreground/80 border border-border">
                         {item.category}
                       </span>
@@ -201,7 +201,7 @@ export default function P3KPage() {
                   </div>
                   
                   <div className="flex items-center justify-between sm:justify-end gap-4">
-                    <div className={`flex items-center px-3 py-1.5 rounded-lg border text-xs font-bold uppercase tracking-wide ${getStatusColor(item.status)}`}>
+                    <div className={`flex items-center px-3 py-1.5 rounded-lg border text-xs font-bold  ${getStatusColor(item.status)}`}>
                       {getStatusIcon(item.status)}
                       {item.status}
                     </div>
@@ -225,7 +225,7 @@ export default function P3KPage() {
       </div>
 
       <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent className="bg-card border-border text-white max-w-md">
+        <DialogContent className="bg-card border-border text-foreground max-w-md">
           <DialogHeader>
             <DialogTitle className="text-xl font-bold">{editingId ? "Edit Item P3K" : "Tambah Item P3K"}</DialogTitle>
             <DialogDescription className="text-muted-foreground">
@@ -235,40 +235,40 @@ export default function P3KPage() {
           
           <div className="space-y-4 pt-4">
             <div>
-              <label className="text-xs text-muted-foreground font-bold uppercase tracking-wider mb-1 block">Nama Obat/Barang</label>
+              <label className="text-xs text-muted-foreground font-bold mb-1 block">Nama Obat/Barang</label>
               <Input 
                 value={form.name}
                 onChange={e => setForm({...form, name: e.target.value})}
                 placeholder="Mis: Betadine / Counterpain..."
-                className="bg-black/50 border-border text-white"
+                className="bg-black/50 border-border text-foreground"
               />
             </div>
             
             <div className="grid grid-cols-2 gap-4">
               <div>
-                <label className="text-xs text-muted-foreground font-bold uppercase tracking-wider mb-1 block">Kategori</label>
+                <label className="text-xs text-muted-foreground font-bold mb-1 block">Kategori</label>
                 <Select value={form.category} onValueChange={(v: any) => setForm({...form, category: v})}>
-                  <SelectTrigger className="bg-black/50 border-border text-white">
+                  <SelectTrigger className="bg-black/50 border-border text-foreground">
                     <SelectValue />
                   </SelectTrigger>
-                  <SelectContent className="bg-secondary border-border text-white">
+                  <SelectContent className="bg-secondary border-border text-foreground">
                     {CATEGORIES.map(c => <SelectItem key={c} value={c}>{c}</SelectItem>)}
                   </SelectContent>
                 </Select>
               </div>
               <div>
-                <label className="text-xs text-muted-foreground font-bold uppercase tracking-wider mb-1 block">Quantity</label>
+                <label className="text-xs text-muted-foreground font-bold mb-1 block">Quantity</label>
                 <Input 
                   value={form.qty}
                   onChange={e => setForm({...form, qty: e.target.value})}
                   placeholder="Mis: 1 Botol / 5 Strip"
-                  className="bg-black/50 border-border text-white"
+                  className="bg-black/50 border-border text-foreground"
                 />
               </div>
             </div>
 
             <div>
-              <label className="text-xs text-muted-foreground font-bold uppercase tracking-wider mb-1 block">Status Stok</label>
+              <label className="text-xs text-muted-foreground font-bold mb-1 block">Status Stok</label>
               <Select value={form.status} onValueChange={(v: any) => setForm({...form, status: v})}>
                 <SelectTrigger className={`bg-black/50 border-border ${
                   form.status === "Tersedia" ? "text-success" :
@@ -276,19 +276,19 @@ export default function P3KPage() {
                 }`}>
                   <SelectValue />
                 </SelectTrigger>
-                <SelectContent className="bg-secondary border-border text-white">
+                <SelectContent className="bg-secondary border-border text-foreground">
                   {STATUSES.map(s => <SelectItem key={s} value={s}>{s}</SelectItem>)}
                 </SelectContent>
               </Select>
             </div>
 
             <div>
-              <label className="text-xs text-muted-foreground font-bold uppercase tracking-wider mb-1 block">Catatan (Opsional)</label>
+              <label className="text-xs text-muted-foreground font-bold mb-1 block">Catatan (Opsional)</label>
               <Input 
                 value={form.note}
                 onChange={e => setForm({...form, note: e.target.value})}
                 placeholder="Mis: Expired Jan 2027..."
-                className="bg-black/50 border-border text-white text-sm"
+                className="bg-black/50 border-border text-foreground text-sm"
               />
             </div>
 
@@ -298,7 +298,7 @@ export default function P3KPage() {
                   Hapus
                 </Button>
               )}
-              <Button variant="outline" onClick={() => setOpen(false)} className="flex-1 bg-transparent border-border text-white hover:bg-secondary">Batal</Button>
+              <Button variant="outline" onClick={() => setOpen(false)} className="flex-1 bg-transparent border-border text-foreground hover:bg-secondary">Batal</Button>
               <Button onClick={handleSave} className="flex-1 bg-ribbon hover:bg-ribbon/90 text-white shadow-[0_0_15px_rgba(239,68,68,0.3)]">Simpan</Button>
             </div>
           </div>

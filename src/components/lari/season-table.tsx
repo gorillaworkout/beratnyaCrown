@@ -81,7 +81,7 @@ function Board({ items, showWeeks, onSelect }: { items: Item[]; showWeeks: boole
       <div className="hidden md:block">
         <table className="w-full text-sm">
           <thead>
-            <tr className="border-b border-border text-left text-xs font-medium uppercase tracking-wide text-muted-foreground">
+            <tr className="border-b border-border text-left text-xs font-medium text-muted-foreground">
               <th className="w-14 py-2.5 pl-2">#</th>
               <th className="py-2.5">Pelari</th>
               <th className="py-2.5 text-right">Jarak</th>

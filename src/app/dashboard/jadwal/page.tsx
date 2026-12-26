@@ -40,6 +40,7 @@ import {
 import { Checkbox } from "@/components/ui/checkbox";
 import { useAuth } from "@/lib/auth-context";
 import { PageHeader } from "@/components/app-shell";
+import { rotationShirtIndex, SHIRT_COLORS } from "@/lib/shirt-color";
 import { db } from "@/lib/firebase";
 import { isHoliday } from "@/lib/holidays";
 import { daysBetween, jakartaDateString, jakartaParts } from "@/lib/jakarta-date";
@@ -108,16 +109,6 @@ const DEFAULT_EVENTS: Omit<CrownEvent, "id">[] = [
 // ─── Types ───────────────────────────────────────────────────────────────────
 
 
-const SHIRT_COLORS = [
-  { name: "Merah", hex: "#ef4444" },
-  { name: "Hitam", hex: "#374151" },
-  { name: "Biru", hex: "#3b82f6" },
-  { name: "Orange", hex: "#f97316" },
-  { name: "Ungu", hex: "#8b5cf6" },
-  { name: "Pink", hex: "#ec4899" },
-  { name: "Kuning", hex: "#eab308" },
-  { name: "Hijau", hex: "#22c55e" },
-];
 
 type ScheduleStatus = "latihan" | "libur" | "tambahan" | "event";
 
@@ -175,33 +166,6 @@ function formatMonthYear(year: number, month: number): string {
     month: "long",
     year: "numeric",
   });
-}
-
-function getDeterministicShirtColor(dateStr: string): number {
-  const parts = dateStr.split("-");
-  if (parts.length !== 3) return 0;
-  const date = new Date(parseInt(parts[0]), parseInt(parts[1]) - 1, parseInt(parts[2]));
-  const dayOfWeek = date.getDay(); // 0: Minggu, 3: Rabu, 6: Sabtu
-  
-  // Hitung selisih hari dari patokan awal (Rabu, 1 April 2026)
-  const refDate = new Date(2026, 3, 1);
-  const utc1 = Date.UTC(date.getFullYear(), date.getMonth(), date.getDate());
-  const utc2 = Date.UTC(refDate.getFullYear(), refDate.getMonth(), refDate.getDate());
-  const diffDays = Math.floor((utc1 - utc2) / (1000 * 60 * 60 * 24));
-  
-  const weekNumber = Math.floor(diffDays / 7);
-  
-  let sessionIndexInWeek = 0;
-  if (dayOfWeek === 3) sessionIndexInWeek = 0; // Rabu
-  else if (dayOfWeek === 6) sessionIndexInWeek = 1; // Sabtu
-  else if (dayOfWeek === 0) sessionIndexInWeek = 2; // Minggu
-  else return Math.abs(diffDays) % SHIRT_COLORS.length; // Hari lain
-  
-  // Hitung index sesi global (3 kali latihan per minggu)
-  const globalSessionIndex = (weekNumber * 3) + sessionIndexInWeek;
-  
-  // Menggunakan array colors [0,1,2,3,4,5] secara berurutan dan berulang sempurna (Round-Robin)
-  return Math.abs(globalSessionIndex) % SHIRT_COLORS.length;
 }
 
 function formatTime(timeStr: string): string {
@@ -462,7 +426,7 @@ export default function JadwalPage() {
         customSchedules.some((s) => s.status === "latihan" || s.status === "tambahan") || regularBandung;
       
       if (isTrainingDay) {
-        const colorIndex = getDeterministicShirtColor(dateStr);
+        const colorIndex = rotationShirtIndex(dateStr);
         currentShirtColor = SHIRT_COLORS[colorIndex];
         prevColorIndex = colorIndex;
       }
@@ -1173,9 +1137,9 @@ export default function JadwalPage() {
                   <span aria-hidden className="absolute inset-y-0 left-0 w-2" style={{ backgroundColor: entry.shirtColor?.hex ?? "hsl(var(--primary))" }} />
                   <div className="min-w-0 flex-1">
                     <p className="text-sm text-muted-foreground">Hari ini, {fmtDay(todayStr)}</p>
-                    <p className="display mt-1 text-6xl text-foreground md:text-7xl">
-                      {entry.timeStart}
-                      {entry.timeEnd && <span className="text-muted-foreground">–{entry.timeEnd}</span>}
+                    <p className="mt-1 flex flex-wrap items-baseline gap-x-3">
+                      <span className="display text-7xl text-foreground">{entry.timeStart}</span>
+                      {entry.timeEnd && <span className="display text-2xl text-muted-foreground">sampai {entry.timeEnd}</span>}
                     </p>
                     <div className="mt-3 flex flex-wrap gap-1.5">
                       {entry.shirtColor && (
@@ -1476,7 +1440,7 @@ export default function JadwalPage() {
       </div>
 
       <Dialog open={editDialogOpen} onOpenChange={setEditDialogOpen}>
-        <DialogContent className="bg-card border-border text-white max-w-md">
+        <DialogContent className="bg-card border-border text-foreground max-w-md">
           <DialogHeader>
             <DialogTitle>Edit Jadwal</DialogTitle>
             <DialogDescription className="text-muted-foreground">
@@ -1500,10 +1464,10 @@ export default function JadwalPage() {
                   setEditForm({ ...editForm, status: v as ScheduleStatus })
                 }
               >
-                <SelectTrigger className="bg-card border-border text-white">
+                <SelectTrigger className="bg-card border-border text-foreground">
                   <SelectValue />
                 </SelectTrigger>
-                <SelectContent className="bg-secondary border-border text-white">
+                <SelectContent className="bg-secondary border-border text-foreground">
                   <SelectItem value="latihan" className="focus:bg-slate-700 focus:text-white cursor-pointer focus:bg-white/10">Latihan Rutin</SelectItem>
                   <SelectItem value="libur" className="focus:bg-slate-700 focus:text-white cursor-pointer focus:bg-white/10">Libur</SelectItem>
                   <SelectItem value="tambahan" className="focus:bg-slate-700 focus:text-white cursor-pointer focus:bg-white/10">Latihan Tambahan</SelectItem>
@@ -1525,7 +1489,7 @@ export default function JadwalPage() {
                     onChange={(e) =>
                       setEditForm({ ...editForm, timeStart: e.target.value })
                     }
-                    className="bg-card border-border text-white [color-scheme:dark]"
+                    className="bg-card border-border text-foreground [color-scheme:dark]"
                   />
                 </div>
                 <div>
@@ -1538,7 +1502,7 @@ export default function JadwalPage() {
                     onChange={(e) =>
                       setEditForm({ ...editForm, timeEnd: e.target.value })
                     }
-                    className="bg-card border-border text-white [color-scheme:dark]"
+                    className="bg-card border-border text-foreground [color-scheme:dark]"
                   />
                 </div>
               </div>
@@ -1551,10 +1515,10 @@ export default function JadwalPage() {
                   value={editForm.shirtColorName || "auto"}
                   onValueChange={(v) => setEditForm({ ...editForm, shirtColorName: v === "auto" ? "" : v })}
                 >
-                  <SelectTrigger className="bg-card border-border text-white w-full">
+                  <SelectTrigger className="bg-card border-border text-foreground w-full">
                     <SelectValue placeholder="Otomatis" />
                   </SelectTrigger>
-                  <SelectContent className="bg-secondary border-border text-white">
+                  <SelectContent className="bg-secondary border-border text-foreground">
                     <SelectItem value="auto" className="focus:bg-slate-700 focus:text-white cursor-pointer">Otomatis / Ikuti Algoritma</SelectItem>
                     {SHIRT_COLORS.map(c => (
                       <SelectItem key={c.name} value={c.name} className="focus:bg-slate-700 focus:text-white cursor-pointer">
@@ -1604,7 +1568,7 @@ export default function JadwalPage() {
                 onChange={(e) =>
                   setEditForm({ ...editForm, note: e.target.value })
                 }
-                className="bg-card border-border text-white placeholder:text-subtle"
+                className="bg-card border-border text-foreground placeholder:text-subtle"
               />
             </div>
 
@@ -1677,7 +1641,7 @@ export default function JadwalPage() {
       </Dialog>
 
       <Dialog open={addDialogOpen} onOpenChange={setAddDialogOpen}>
-        <DialogContent className="bg-card border-border text-white max-w-md">
+        <DialogContent className="bg-card border-border text-foreground max-w-md">
           <DialogHeader>
             <DialogTitle>Tambah Jadwal</DialogTitle>
             <DialogDescription className="text-muted-foreground">
@@ -1702,7 +1666,7 @@ export default function JadwalPage() {
                     timeEnd: dayOfWeek === 0 ? "13:00" : "22:00"
                   });
                 }}
-                className="bg-card border-border text-white [color-scheme:dark]"
+                className="bg-card border-border text-foreground [color-scheme:dark]"
               />
             </div>
 
@@ -1716,10 +1680,10 @@ export default function JadwalPage() {
                   setAddForm({ ...addForm, status: v as ScheduleStatus })
                 }
               >
-                <SelectTrigger className="bg-card border-border text-white">
+                <SelectTrigger className="bg-card border-border text-foreground">
                   <SelectValue />
                 </SelectTrigger>
-                <SelectContent className="bg-secondary border-border text-white">
+                <SelectContent className="bg-secondary border-border text-foreground">
                   <SelectItem value="latihan" className="focus:bg-slate-700 focus:text-white cursor-pointer focus:bg-white/10">Latihan Rutin</SelectItem>
                   <SelectItem value="libur" className="focus:bg-slate-700 focus:text-white cursor-pointer focus:bg-white/10">Libur</SelectItem>
                   <SelectItem value="tambahan" className="focus:bg-slate-700 focus:text-white cursor-pointer focus:bg-white/10">Latihan Tambahan</SelectItem>
@@ -1740,7 +1704,7 @@ export default function JadwalPage() {
                     onChange={(e) =>
                       setAddForm({ ...addForm, timeStart: e.target.value })
                     }
-                    className="bg-card border-border text-white [color-scheme:dark]"
+                    className="bg-card border-border text-foreground [color-scheme:dark]"
                   />
                 </div>
                 <div>
@@ -1753,7 +1717,7 @@ export default function JadwalPage() {
                     onChange={(e) =>
                       setAddForm({ ...addForm, timeEnd: e.target.value })
                     }
-                    className="bg-card border-border text-white [color-scheme:dark]"
+                    className="bg-card border-border text-foreground [color-scheme:dark]"
                   />
                 </div>
               </div>
@@ -1795,7 +1759,7 @@ export default function JadwalPage() {
                 onChange={(e) =>
                   setAddForm({ ...addForm, note: e.target.value })
                 }
-                className="bg-card border-border text-white placeholder:text-subtle"
+                className="bg-card border-border text-foreground placeholder:text-subtle"
               />
             </div>
 
@@ -1819,10 +1783,10 @@ export default function JadwalPage() {
       </Dialog>
 
         <Dialog open={absenceDialogOpen} onOpenChange={setAbsenceDialogOpen}>
-          <DialogContent className="bg-card border-border text-white max-w-lg max-h-[90vh] flex flex-col p-0 gap-0">
+          <DialogContent className="bg-card border-border text-foreground max-w-lg max-h-[90vh] flex flex-col p-0 gap-0">
             <div className="p-4 pb-3 border-b border-border">
               <DialogHeader>
-                <DialogTitle className="text-white flex items-center gap-2">
+                <DialogTitle className="text-foreground flex items-center gap-2">
                   <UserX className="h-5 w-5 text-orange-400" />
                   {absenceMode === "self" ? "Izin Saya" : "Atur Izin Atlit"}
                 </DialogTitle>
@@ -1857,7 +1821,7 @@ export default function JadwalPage() {
                           ? "bg-pink-500/20 text-pink-300 ring-1 ring-pink-500/40"
                           : div === "Coed"
                           ? "bg-blue-500/20 text-blue-300 ring-1 ring-blue-500/40"
-                          : "bg-secondary text-white ring-1 ring-white/20"
+                          : "bg-secondary text-foreground ring-1 ring-white/20"
                         : "bg-card text-muted-foreground hover:bg-secondary"
                     }`}
                   >
@@ -1877,7 +1841,7 @@ export default function JadwalPage() {
                   placeholder="Cari nama atlit..."
                   value={athleteSearch}
                   onChange={(e) => setAthleteSearch(e.target.value)}
-                  className="bg-card border-border text-white pl-9 h-9"
+                  className="bg-card border-border text-foreground pl-9 h-9"
                 />
               </div>
             </div>
@@ -1928,7 +1892,7 @@ export default function JadwalPage() {
                             disabled={selfIzinLocked}
                             value={absenceForm.find(a => a.name === athlete.name)?.reason || ""}
                             onChange={(e) => updateAbsenceReason(athlete.name, e.target.value)}
-                            className="h-8 text-xs bg-black/30 border-border text-white"
+                            className="h-8 text-xs bg-black/30 border-border text-foreground"
                           />
                         </div>
                       )}
@@ -1941,7 +1905,7 @@ export default function JadwalPage() {
               <Button
                 onClick={saveAbsences}
                 disabled={selfIzinLocked}
-                className="w-full hover:from-cyan-400 hover:to-blue-500 text-white border-0 h-11 text-sm font-medium disabled:opacity-50"
+                className="w-full hover:from-cyan-400 hover:to-blue-500 text-foreground border-0 h-11 text-sm font-medium disabled:opacity-50"
               >
                 {absenceMode === "self" ? "Simpan Izin Saya" : `Simpan${absenceForm.length > 0 ? ` (${absenceForm.length} izin)` : ""}`}
               </Button>

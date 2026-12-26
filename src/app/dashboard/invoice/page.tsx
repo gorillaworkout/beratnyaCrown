@@ -151,7 +151,7 @@ export default function InvoicePage() {
         <header className="flex flex-wrap items-center justify-between gap-3 pt-2 print:hidden">
           <div className="flex items-center gap-3">
             <div className="rounded-xl p-2.5 shadow-violet-500/20">
-              <FileText className="h-5 w-5 text-white sm:h-6 sm:w-6" />
+              <FileText className="h-5 w-5 text-foreground sm:h-6 sm:w-6" />
             </div>
             <div>
               <h1 className="display text-4xl text-foreground md:text-5xl">Invoice</h1>
@@ -287,7 +287,7 @@ function InvoiceList({ invoices, today, hasAccounts, onOpen, onSettings }: { inv
         {rows.map(({ inv, status: s, totals }) => (
           <button key={inv.id} onClick={() => onOpen(inv.id)} className="flex w-full flex-wrap items-center justify-between gap-2 p-4 text-left hover:bg-secondary">
             <div className="min-w-0">
-              <p className="truncate font-semibold text-white">{inv.client.name}{inv.client.organization ? ` · ${inv.client.organization}` : ""}</p>
+              <p className="truncate font-semibold text-foreground">{inv.client.name}{inv.client.organization ? ` · ${inv.client.organization}` : ""}</p>
               <p className="font-mono text-xs text-subtle">{inv.number} · {formatDateId(inv.issueDate)}</p>
             </div>
             <div className="flex items-center gap-3">
@@ -374,7 +374,7 @@ function InvoiceForm({ settings, editing, onSave, onSettings }: { settings: Invo
           <Field label="Diskon (Rp)"><Input type="number" min="0" step="1" value={draft.discount} onChange={(e) => setDraft((d) => ({ ...d, discount: e.target.value }))} placeholder="0" className={field} /></Field>
           <div className="rounded-lg bg-card p-3 text-right">
             <p className="text-xs text-subtle">Subtotal {formatRupiah(totals.subtotal)}{totals.discount ? ` · diskon ${formatRupiah(totals.discount)}` : ""}</p>
-            <p className="text-xl font-bold text-white">{formatRupiah(totals.total)}</p>
+            <p className="text-xl font-bold text-foreground">{formatRupiah(totals.total)}</p>
             <p className="text-[11px] italic text-subtle">{terbilang(totals.total)}</p>
           </div>
         </div>

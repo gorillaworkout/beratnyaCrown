@@ -886,7 +886,7 @@ export default function DashboardPage() {
         </header>
 
         <Dialog open={resetDialogOpen} onOpenChange={setResetDialogOpen}>
-          <DialogContent className="border-border bg-slate-950 text-white">
+          <DialogContent className="border-border bg-slate-950 text-foreground">
             <DialogHeader>
               <DialogTitle className="text-[#F0606E]">Reset Sesi Latihan</DialogTitle>
               <DialogDescription className="text-foreground/80">
@@ -1313,7 +1313,7 @@ export default function DashboardPage() {
 
                 <div className="mb-5 grid gap-3 sm:grid-cols-3">
                   <div className="rounded-xl border border-cyan-300/30 bg-cyan-500/15 p-4">
-                    <p className="text-xs uppercase tracking-wide text-cyan-100/80">
+                    <p className="text-xs text-cyan-100/80">
                       Goal Berat
                     </p>
                     <p className="mt-1 text-2xl font-bold text-foreground">
@@ -1324,7 +1324,7 @@ export default function DashboardPage() {
                     </p>
                   </div>
                   <div className="rounded-xl border border-border bg-card p-4">
-                    <p className="text-xs uppercase tracking-wide text-foreground/80">
+                    <p className="text-xs text-foreground/80">
                       Berat Terakhir
                     </p>
                     <p className="mt-1 text-2xl font-bold">
@@ -1332,7 +1332,7 @@ export default function DashboardPage() {
                     </p>
                   </div>
                   <div className="rounded-xl border border-border bg-card p-4">
-                    <p className="text-xs uppercase tracking-wide text-foreground/80">
+                    <p className="text-xs text-foreground/80">
                       Selisih Ke Goal
                     </p>
                     <p

@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState, useMemo } from "react";
+import { PageHeader } from "@/components/app-shell";
 import { useAuth } from "@/lib/auth-context";
 import { bearerHeaders } from "@/lib/client-auth";
 import { Badge } from "@/components/ui/badge";
@@ -62,48 +63,20 @@ type Athlete = {
 const DIVISIONS = ["All Girl", "Coed", "C4"] as const;
 
 // Per-division styling. Tailwind needs literal class strings, so no interpolation here.
+// Divisions are labels, not colours: one neutral style, gold only for the active filter or choice.
+const NEUTRAL_DIV = {
+  pill: "border border-border text-foreground",
+  sel: "bg-primary/15 text-foreground border-primary/60",
+  card: "border-border bg-card hover:bg-secondary",
+  avatar: "text-foreground ring-1 ring-border",
+  stat: "border-primary/60 bg-primary/10",
+  num: "text-foreground",
+};
 const DIV_META: Record<string, { abbr: string; pill: string; sel: string; card: string; avatar: string; stat: string; num: string }> = {
-  "All Girl": {
-    abbr: "AG",
-    pill: "bg-pink-500/15 text-pink-300 border border-pink-500/25",
-    sel: "bg-pink-500/20 text-pink-300 border-pink-500/40 shadow-pink-500/5",
-    card: "border-pink-500/15 bg-pink-500/[0.03] hover:bg-pink-500/[0.07] hover:border-pink-500/30",
-    avatar: "from-pink-500/30 to-pink-600/20 text-pink-300 ring-1 ring-pink-500/20",
-    stat: "border-pink-500/40 bg-pink-500/10 shadow-pink-500/5",
-    num: "text-pink-300",
-  },
-  Coed: {
-    abbr: "Coed",
-    pill: "bg-sky-500/15 text-sky-300 border border-sky-500/25",
-    sel: "bg-sky-500/20 text-sky-300 border-sky-500/40 shadow-sky-500/5",
-    card: "border-sky-500/15 bg-sky-500/[0.03] hover:bg-sky-500/[0.07] hover:border-sky-500/30",
-    avatar: "text-sky-300 ring-1 ring-sky-500/20",
-    stat: "border-sky-500/40 bg-sky-500/10 shadow-sky-500/5",
-    num: "text-sky-300",
-  },
-  C4: {
-    abbr: "C4",
-    pill: "bg-emerald-500/15 text-success border border-emerald-500/25",
-    sel: "bg-success/15 text-success border-emerald-500/40 shadow-emerald-500/5",
-    card: "border-emerald-500/15 bg-emerald-500/[0.03] hover:bg-emerald-500/[0.07] hover:border-emerald-500/30",
-    avatar: "text-success ring-1 ring-emerald-500/20",
-    stat: "border-emerald-500/40 bg-success/10 shadow-emerald-500/5",
-    num: "text-success",
-  },
+  "All Girl": { abbr: "AG", ...NEUTRAL_DIV },
 };
-const DIV_UNSET = {
-  abbr: "—",
-  pill: "bg-slate-500/20 text-muted-foreground border border-slate-500/20",
-  sel: "",
-  card: "border-white/8 bg-card hover:bg-white/[0.06] hover:border-input",
-  avatar: "text-muted-foreground ring-1 ring-slate-500/20",
-  stat: "",
-  num: "text-white",
-};
-const MULTI = {
-  card: "border-purple-500/15 bg-purple-500/[0.03] hover:bg-purple-500/[0.07] hover:border-purple-500/30",
-  avatar: "from-pink-500/30 text-purple-300 ring-1 ring-purple-500/20",
-};
+const DIV_UNSET = { abbr: "—", ...NEUTRAL_DIV, pill: "border border-border text-muted-foreground", sel: "", stat: "" };
+const MULTI = { card: NEUTRAL_DIV.card, avatar: NEUTRAL_DIV.avatar };
 const divMeta = (d: string) => DIV_META[d] ?? DIV_UNSET;
 
 type LoginLog = {
@@ -466,38 +439,26 @@ export default function AthletesDashboardPage() {
   }
 
   return (
-    <main className="min-h-screen p-3 text-foreground sm:p-6 lg:p-8">
-      <div className="mx-auto max-w-5xl space-y-6">
+    <main className="page">
+      <div className="space-y-6">
         
-        <div className="space-y-1 pt-2 pb-1">
-          <div className="flex items-center gap-3">
-            <div className="rounded-xl from-rose-500 to-rose-700 p-2.5 shadow-rose-500/20">
-              <ShieldAlert className="h-5 w-5 text-white sm:h-6 sm:w-6" />
-            </div>
-            <h1 className="display text-4xl text-foreground md:text-5xl">
-              Manajemen Athlete
-            </h1>
-          </div>
-          <p className="text-xs text-subtle sm:text-sm pl-[52px]">
-            Kelola pengguna aplikasi & daftar atlit latihan
-          </p>
-        </div>
+        <PageHeader title="Atlet" description="Daftar atlet latihan, pengguna aplikasi dan ID ICA." />
 
         <Tabs defaultValue="athletes" className="w-full">
-          <TabsList className="grid w-full grid-cols-2 sm:grid-cols-4 bg-black/40 border border-border mb-4 p-1 h-auto">
-            <TabsTrigger value="athletes" className="flex-1 data-[state=active]:bg-cyan-500/20 data-[state=active]:text-cyan-300 text-muted-foreground text-xs sm:text-sm py-2">
+          <TabsList className="mb-4 grid h-auto w-full grid-cols-2 border border-border bg-card p-1 sm:grid-cols-4">
+            <TabsTrigger value="athletes" className="flex-1 data-[state=active]:bg-secondary data-[state=active]:text-foreground text-muted-foreground text-xs sm:text-sm py-2">
               <UserPlus className="h-3.5 w-3.5 mr-1.5" />
               Daftar Atlit
             </TabsTrigger>
-            <TabsTrigger value="users" className="flex-1 data-[state=active]:bg-rose-500/20 data-[state=active]:text-rose-300 text-muted-foreground text-xs sm:text-sm py-2">
+            <TabsTrigger value="users" className="flex-1 data-[state=active]:bg-secondary data-[state=active]:text-foreground text-muted-foreground text-xs sm:text-sm py-2">
               <Users className="h-3.5 w-3.5 mr-1.5" />
               Pengguna App
             </TabsTrigger>
-            <TabsTrigger value="logins" className="flex-1 data-[state=active]:bg-emerald-500/20 data-[state=active]:text-emerald-300 text-muted-foreground text-xs sm:text-sm py-2">
+            <TabsTrigger value="logins" className="flex-1 data-[state=active]:bg-secondary data-[state=active]:text-foreground text-muted-foreground text-xs sm:text-sm py-2">
               <Clock className="h-3.5 w-3.5 mr-1.5" />
               Aktivitas
             </TabsTrigger>
-            <TabsTrigger value="ica" className="flex-1 data-[state=active]:bg-amber-500/20 data-[state=active]:text-amber-300 text-muted-foreground text-xs sm:text-sm py-2">
+            <TabsTrigger value="ica" className="flex-1 data-[state=active]:bg-secondary data-[state=active]:text-foreground text-muted-foreground text-xs sm:text-sm py-2">
               <IdCard className="h-3.5 w-3.5 mr-1.5" />
               ID ICA
             </TabsTrigger>
@@ -511,11 +472,11 @@ export default function AthletesDashboardPage() {
                   onClick={() => setFilterDivision("all")}
                   className={`rounded-xl border p-3 sm:p-4 text-center transition-all ${
                     filterDivision === "all"
-                      ? "border-primary/50 bg-primary/10 shadow-cyan-500/5"
+                      ? "border-primary/60 bg-primary/10"
                       : "border-border bg-card hover:bg-secondary"
                   }`}
                 >
-                  <p className="text-2xl sm:text-3xl font-bold text-white">{divisionCounts.all}</p>
+                  <p className="num text-3xl text-foreground">{divisionCounts.all}</p>
                   <p className="text-[10px] sm:text-xs text-muted-foreground mt-0.5">Total</p>
                 </button>
                 {DIVISIONS.map(div => (
@@ -528,7 +489,7 @@ export default function AthletesDashboardPage() {
                         : "border-border bg-card hover:bg-secondary"
                     }`}
                   >
-                    <p className={`text-2xl sm:text-3xl font-bold ${divMeta(div).num}`}>{divisionCounts[div]}</p>
+                    <p className={`num text-3xl ${divMeta(div).num}`}>{divisionCounts[div]}</p>
                     <p className="text-[10px] sm:text-xs text-muted-foreground mt-0.5">{div}</p>
                   </button>
                 ))}
@@ -536,7 +497,7 @@ export default function AthletesDashboardPage() {
 
               <div className="flex items-center justify-between rounded-xl border border-border bg-card p-3">
                 <span className="text-xs font-medium text-muted-foreground">Filter kota atlet</span>
-                <select value={filterCity} onChange={(e) => setFilterCity(e.target.value)} aria-label="Filter kota atlet" className="rounded-lg border border-border bg-black px-3 py-2 text-sm text-white">
+                <select value={filterCity} onChange={(e) => setFilterCity(e.target.value)} aria-label="Filter kota atlet" className="rounded-lg border border-border bg-background px-3 py-2 text-sm text-foreground">
                   <option value="all">Semua kota</option><option value="Bandung">Bandung</option><option value="Jakarta">Jakarta</option>
                 </select>
               </div>
@@ -546,7 +507,7 @@ export default function AthletesDashboardPage() {
                 onClick={() => setFilterArrearsOnly((v) => !v)}
                 className={`w-full rounded-xl border p-3 flex items-center justify-between text-xs font-medium transition-all ${
                   filterArrearsOnly
-                    ? "border-rose-500/40 bg-ribbon/10 text-[#F0606E]"
+                    ? "border-ribbon/50 bg-ribbon/10 text-foreground"
                     : "border-border bg-card text-muted-foreground hover:bg-secondary"
                 }`}
               >
@@ -557,7 +518,7 @@ export default function AthletesDashboardPage() {
               {!showAddForm ? (
                 <button
                   onClick={() => setShowAddForm(true)}
-                  className="w-full rounded-xl border-2 border-dashed border-border hover:border-primary/40 bg-transparent hover:bg-cyan-500/5 p-4 flex items-center justify-center gap-2 text-muted-foreground hover:text-primary-hover transition-all"
+                  className="w-full rounded-xl border-2 border-dashed border-border hover:border-primary/40 bg-transparent hover:bg-primary/5 p-4 flex items-center justify-center gap-2 text-muted-foreground hover:text-primary-hover transition-all"
                 >
                   <Plus className="h-4 w-4" />
                   <span className="text-sm font-medium">Tambah Atlit Baru</span>
@@ -575,7 +536,7 @@ export default function AthletesDashboardPage() {
                     value={newAthleteName}
                     onChange={(e) => setNewAthleteName(e.target.value)}
                     onKeyDown={(e) => { if (e.key === "Enter") handleAddAthlete(); }}
-                    className="bg-black/40 border-border text-white h-11 text-sm"
+                    className="bg-background border-border text-foreground h-11 text-sm"
                     autoFocus
                   />
                   <div className="flex gap-2">
@@ -590,7 +551,7 @@ export default function AthletesDashboardPage() {
                           className={`flex-1 py-2.5 rounded-lg text-sm font-medium border transition-all ${
                             isSelected
                               ? divMeta(div).sel
-                              : "bg-black/20 text-muted-foreground border-border hover:bg-secondary"
+                              : "bg-background text-muted-foreground border-border hover:bg-secondary"
                           }`}
                         >
                           {div}
@@ -599,7 +560,7 @@ export default function AthletesDashboardPage() {
                     })}
                   </div>
                   <div className="space-y-1.5">
-                    <p className="text-[11px] text-subtle font-medium uppercase tracking-wider">Gender</p>
+                    <p className="text-[11px] text-subtle font-medium ">Gender</p>
                     <div className="flex gap-2">
                       {([["L", "♂ Laki-laki", "sky"], ["P", "♀ Perempuan", "pink"]] as const).map(([val, label, color]) => (
                         <button
@@ -607,10 +568,8 @@ export default function AthletesDashboardPage() {
                           onClick={() => setNewAthleteGender(newAthleteGender === val ? "" : val)}
                           className={`flex-1 py-2 rounded-lg text-sm font-medium border transition-all ${
                             newAthleteGender === val
-                              ? color === "sky"
-                                ? "bg-sky-500/20 text-sky-300 border-sky-500/40"
-                                : "bg-pink-500/20 text-pink-300 border-pink-500/40"
-                              : "bg-black/20 text-muted-foreground border-border hover:bg-secondary"
+                              ? "bg-primary/15 text-foreground border-primary/60"
+                              : "bg-background text-muted-foreground border-border hover:bg-secondary"
                           }`}
                         >
                           {label}
@@ -618,9 +577,9 @@ export default function AthletesDashboardPage() {
                       ))}
                     </div>
                   </div>
-                  <select value={newAthleteCity} onChange={(e) => setNewAthleteCity(e.target.value)} className="h-9 w-full rounded-md border border-border bg-black/40 px-3 text-sm text-white"><option value="">Pilih kota</option><option value="Bandung">Bandung</option><option value="Jakarta">Jakarta</option></select>
+                  <select value={newAthleteCity} onChange={(e) => setNewAthleteCity(e.target.value)} className="h-9 w-full rounded-md border border-border bg-background px-3 text-sm text-foreground"><option value="">Pilih kota</option><option value="Bandung">Bandung</option><option value="Jakarta">Jakarta</option></select>
                   <div className="space-y-1.5">
-                    <p className="text-[11px] text-subtle font-medium uppercase tracking-wider">Role</p>
+                    <p className="text-[11px] text-subtle font-medium ">Role</p>
                     <div className="flex gap-2">
                       {([["athlete", "🏃 Atlet"], ["coach", "🎓 Coach"]] as const).map(([val, label]) => (
                         <button
@@ -631,7 +590,7 @@ export default function AthletesDashboardPage() {
                               ? val === "coach"
                                 ? "bg-warning/15 text-warning border-amber-500/40"
                                 : "bg-success/15 text-success border-emerald-500/40"
-                              : "bg-black/20 text-muted-foreground border-border hover:bg-secondary"
+                              : "bg-background text-muted-foreground border-border hover:bg-secondary"
                           }`}
                         >
                           {label}
@@ -680,7 +639,7 @@ export default function AthletesDashboardPage() {
                               if (e.key === "Enter") handleUpdateAthlete(ath.id); 
                               if (e.key === "Escape") setEditingAthleteId(null); 
                             }}
-                            className="bg-black/40 border-border text-white h-9 text-sm"
+                            className="bg-background border-border text-foreground h-9 text-sm"
                             autoFocus
                           />
                           <div className="flex gap-1.5">
@@ -695,7 +654,7 @@ export default function AthletesDashboardPage() {
                                   className={`flex-1 py-1.5 rounded-lg text-xs font-medium border transition-all ${
                                     isSelected
                                       ? divMeta(div).sel
-                                      : "bg-black/20 text-subtle border-border"
+                                      : "bg-background text-subtle border-border"
                                   }`}
                                 >
                                   {div}
@@ -710,17 +669,15 @@ export default function AthletesDashboardPage() {
                                 onClick={() => setEditingAthleteGender(editingAthleteGender === val ? "" : val)}
                                 className={`flex-1 py-1.5 rounded-lg text-xs font-medium border transition-all ${
                                   editingAthleteGender === val
-                                    ? color === "sky"
-                                      ? "bg-sky-500/20 text-sky-300 border-sky-500/40"
-                                      : "bg-pink-500/20 text-pink-300 border-pink-500/40"
-                                    : "bg-black/20 text-subtle border-border"
+                                    ? "bg-primary/15 text-foreground border-primary/60"
+                                    : "bg-background text-subtle border-border"
                                 }`}
                               >
                                 {label}
                               </button>
                             ))}
                           </div>
-                          <select value={editingAthleteCity} onChange={(e) => setEditingAthleteCity(e.target.value)} className="h-8 w-full rounded-md border border-border bg-black/40 px-2 text-xs text-white"><option value="">Pilih kota</option><option value="Bandung">Bandung</option><option value="Jakarta">Jakarta</option></select>
+                          <select value={editingAthleteCity} onChange={(e) => setEditingAthleteCity(e.target.value)} className="h-8 w-full rounded-md border border-border bg-background px-2 text-xs text-foreground"><option value="">Pilih kota</option><option value="Bandung">Bandung</option><option value="Jakarta">Jakarta</option></select>
                           <div className="flex gap-1.5">
                             {([["athlete", "🏃 Atlet"], ["coach", "🎓 Coach"]] as const).map(([val, label]) => (
                               <button
@@ -731,7 +688,7 @@ export default function AthletesDashboardPage() {
                                     ? val === "coach"
                                       ? "bg-warning/15 text-warning border-amber-500/40"
                                       : "bg-success/15 text-success border-emerald-500/40"
-                                    : "bg-black/20 text-subtle border-border"
+                                    : "bg-background text-subtle border-border"
                                 }`}
                               >
                                 {label}
@@ -768,7 +725,7 @@ export default function AthletesDashboardPage() {
                             {ath.name.charAt(0).toUpperCase()}
                           </div>
                           
-                          <p className="text-xs font-medium text-white truncate w-full leading-tight" title={icaByUid.get(ath.id)?.icaName || ath.name}>{icaByUid.get(ath.id)?.icaName || ath.name}</p>
+                          <p className="text-xs font-medium text-foreground truncate w-full leading-tight" title={icaByUid.get(ath.id)?.icaName || ath.name}>{icaByUid.get(ath.id)?.icaName || ath.name}</p>
                           {icaByUid.get(ath.id)?.icaName && icaByUid.get(ath.id)?.icaName !== ath.name && <p className="w-full truncate text-[10px] text-subtle" title={ath.name}>{ath.name}</p>}
                           {icaByUid.get(ath.id)?.birthDate && <p className="text-[10px] text-muted-foreground">Lahir {formatDateId(icaByUid.get(ath.id)!.birthDate)}</p>}
                           {icaRows && !icaByUid.has(ath.id) && <p className="text-[10px] text-amber-300/80">Belum isi ID ICA</p>}
@@ -778,8 +735,8 @@ export default function AthletesDashboardPage() {
                             {ath.gender && (
                               <span className={`inline-flex items-center rounded-full font-medium text-[10px] px-1.5 py-0.5 border ${
                                 ath.gender === "L"
-                                  ? "bg-sky-500/15 text-sky-300 border-sky-500/25"
-                                  : "bg-pink-500/15 text-pink-300 border-pink-500/25"
+                                  ? "border-border text-muted-foreground"
+                                  : "border-border text-muted-foreground"
                               }`}>
                                 {ath.gender === "L" ? "♂" : "♀"}
                               </span>
@@ -893,7 +850,7 @@ export default function AthletesDashboardPage() {
               <CardHeader className="pb-3 border-b border-border px-4 sm:px-6">
                 <div className="flex items-center justify-between">
                   <div>
-                    <CardTitle className="text-base text-white flex items-center gap-2">
+                    <CardTitle className="text-base text-foreground flex items-center gap-2">
                       <Users className="h-4 w-4 text-[#F0606E]" />
                       Pengguna Aplikasi
                     </CardTitle>
@@ -925,7 +882,7 @@ export default function AthletesDashboardPage() {
                           )}
                           <div className="flex-1 min-w-0">
                             <div className="flex items-center gap-2">
-                              <p className="text-sm font-medium text-white truncate">
+                              <p className="text-sm font-medium text-foreground truncate">
                                 {usr.displayName || "No Name"}
                               </p>
                               {usr.email === "darmawanbayu1@gmail.com" && (
@@ -1006,7 +963,7 @@ export default function AthletesDashboardPage() {
                 <div className="flex items-start gap-2">
                   <MapPin className="h-4 w-4 text-success mt-0.5 shrink-0" />
                   <div className="space-y-1">
-                    <p className="text-sm text-white font-medium">Lokasi presisi (opsional)</p>
+                    <p className="text-sm text-foreground font-medium">Lokasi presisi (opsional)</p>
                     <p className="text-xs text-muted-foreground">
                       Aktivitas login otomatis mencatat kota berdasarkan jaringan.
                       Kalau kamu ingin lokasimu tercatat lebih detail, kamu bisa
@@ -1061,7 +1018,7 @@ export default function AthletesDashboardPage() {
               {isAdmin ? (
                 <Card className="bg-card border-border">
                   <CardHeader>
-                    <CardTitle className="text-white text-base flex items-center gap-2">
+                    <CardTitle className="text-foreground text-base flex items-center gap-2">
                       <Clock className="h-4 w-4 text-success" />
                       Aktivitas Login Terakhir
                     </CardTitle>
@@ -1077,10 +1034,10 @@ export default function AthletesDashboardPage() {
                         {loginLogs.map((log) => (
                           <div
                             key={log.id}
-                            className="flex items-center justify-between gap-3 rounded-lg border border-white/8 bg-black/20 px-3 py-2"
+                            className="flex items-center justify-between gap-3 rounded-lg border border-white/8 bg-background px-3 py-2"
                           >
                             <div className="min-w-0">
-                              <p className="text-sm text-white truncate">{log.name || log.email || "—"}</p>
+                              <p className="text-sm text-foreground truncate">{log.name || log.email || "—"}</p>
                               <p className="text-[11px] text-muted-foreground truncate">{log.email}</p>
                             </div>
                             <div className="text-right shrink-0">

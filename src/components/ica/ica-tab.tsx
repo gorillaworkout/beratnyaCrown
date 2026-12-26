@@ -73,7 +73,7 @@ export function IcaTab({ rows, error, onAction }: { rows: IcaRow[] | null; error
             <li key={r.uid} className="rounded-xl border border-border bg-card p-3 sm:p-4">
               <div className="flex flex-wrap items-start justify-between gap-2">
                 <div className="min-w-0">
-                  <p className="break-words font-semibold text-white">{r.icaName || r.claimedName || r.crownName || r.gmailName || "Tanpa nama"}</p>
+                  <p className="break-words font-semibold text-foreground">{r.icaName || r.claimedName || r.crownName || r.gmailName || "Tanpa nama"}</p>
                   <p className="break-all text-xs text-muted-foreground">{r.email}</p>
                 </div>
                 <span className={`rounded-full border px-2 py-0.5 text-[11px] font-semibold ${style}`}>{label}{r.status === "verified" && r.source !== "ica" ? " (manual)" : ""}</span>

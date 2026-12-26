@@ -65,7 +65,7 @@ export function PaymentMethods() {
     <section className="space-y-4">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h2 className="text-xl font-semibold text-white">Metode Pembayaran</h2>
+          <h2 className="text-xl font-semibold text-foreground">Metode Pembayaran</h2>
           <p className="mt-1 text-sm text-muted-foreground">Pilih QRIS sesuai kota dan tujuan. Ketuk QR untuk memperbesar saat scan.</p>
         </div>
         <span className="inline-flex items-center gap-1.5 rounded-full border border-success/30 bg-success/10 px-3 py-1 text-xs font-medium text-success">
@@ -77,7 +77,7 @@ export function PaymentMethods() {
         {PAYMENTS.map((payment) => (
           <article key={payment.title} className="flex flex-col overflow-hidden rounded-2xl border border-border bg-white/[0.04]">
             <div className="flex items-center justify-between gap-2 px-4 pt-4">
-              <h3 className="font-semibold text-white">{payment.title}</h3>
+              <h3 className="font-semibold text-foreground">{payment.title}</h3>
               <span className={`rounded-md border px-2 py-0.5 text-[10px] font-bold tracking-wider ${payment.accent}`}>{payment.label}</span>
             </div>
 
@@ -91,10 +91,10 @@ export function PaymentMethods() {
             </button>
 
             <div className="grid grid-cols-2 gap-2 px-4 pb-4 pt-3">
-              <button type="button" onClick={() => setOpen(payment)} className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-border bg-white/[0.06] px-3 py-2 text-xs font-medium text-white transition hover:bg-white/[0.12]">
+              <button type="button" onClick={() => setOpen(payment)} className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-border bg-white/[0.06] px-3 py-2 text-xs font-medium text-foreground transition hover:bg-white/[0.12]">
                 <Maximize2 className="h-3.5 w-3.5" /> Perbesar
               </button>
-              <a href={payment.image} download={`QRIS-Crown-${payment.label}.${payment.image.split(".").pop() || "jpg"}`} className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-border bg-white/[0.06] px-3 py-2 text-xs font-medium text-white transition hover:bg-white/[0.12]">
+              <a href={payment.image} download={`QRIS-Crown-${payment.label}.${payment.image.split(".").pop() || "jpg"}`} className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-border bg-white/[0.06] px-3 py-2 text-xs font-medium text-foreground transition hover:bg-white/[0.12]">
                 <Download className="h-3.5 w-3.5" /> Simpan QR
               </a>
             </div>
@@ -126,12 +126,12 @@ export function PaymentMethods() {
             type="button"
             onClick={() => setOpen(null)}
             aria-label="Tutup"
-            className="absolute right-4 top-4 rounded-full bg-secondary p-2.5 text-white hover:bg-secondary"
+            className="absolute right-4 top-4 rounded-full bg-secondary p-2.5 text-foreground hover:bg-secondary"
           >
             <X className="h-5 w-5" />
           </button>
           <div className="text-center">
-            <p className="text-lg font-semibold text-white">QRIS {open.title}</p>
+            <p className="text-lg font-semibold text-foreground">QRIS {open.title}</p>
             <p className="text-sm text-muted-foreground">{open.merchant} · {open.amount}</p>
           </div>
           <img
@@ -151,7 +151,7 @@ function Row({ label, value, strong, mono }: { label: string; value: string; str
   return (
     <div className="flex justify-between gap-3">
       <dt className="shrink-0 text-muted-foreground">{label}</dt>
-      <dd className={`text-right ${strong ? "font-semibold text-white" : "text-foreground"} ${mono ? "font-mono text-[11px]" : ""}`}>{value}</dd>
+      <dd className={`text-right ${strong ? "font-semibold text-foreground" : "text-foreground"} ${mono ? "font-mono text-[11px]" : ""}`}>{value}</dd>
     </div>
   );
 }

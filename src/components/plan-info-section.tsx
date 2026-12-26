@@ -59,7 +59,7 @@ export function PlanInfoSection() {
       </CardHeader>
       <CardContent className="space-y-5 pt-4">
         <div>
-          <p className="mb-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground">Rincian biaya</p>
+          <p className="mb-2 text-xs font-semibold text-muted-foreground">Rincian biaya</p>
           <Table>
             <TableHeader>
               <TableRow className="border-border">
@@ -82,7 +82,7 @@ export function PlanInfoSection() {
           </Table>
         </div>
         <div>
-          <p className="mb-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground">Termin cicilan</p>
+          <p className="mb-2 text-xs font-semibold text-muted-foreground">Termin cicilan</p>
           <div className="flex flex-wrap gap-2">
             {plan.terms.map((term) => (
               <span
